@@ -26,7 +26,14 @@ use Qualimetrix\Analysis\Finding\Contract\Cycle\CycleExplanationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
+use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
+use Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage;
+use Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation;
+use Qualimetrix\Analysis\Finding\Contract\ResolvedRuleOptions;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
+use Qualimetrix\Analysis\Finding\Population\PolicyLedger;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionObligations;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionUseOptions;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -43,11 +50,15 @@ use Qualimetrix\Reporting\Formatter\Json\JsonFindingSection;
 use Qualimetrix\Reporting\Formatter\Json\JsonFormatter;
 use Qualimetrix\Reporting\Formatter\Json\JsonHealthSection;
 use Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection;
+use Qualimetrix\Reporting\Formatter\Prose\GlyphMode;
+use Qualimetrix\Reporting\Formatter\Prose\ProseText;
+use Qualimetrix\Reporting\Formatter\Prose\RuleAbstentionNarrator;
 use Qualimetrix\Reporting\Health\HealthScoreResolver;
 use Qualimetrix\Reporting\ReportBuilder;
 use Qualimetrix\Reporting\ReportSelection;
 use Qualimetrix\Tests\Analysis\Evidence\Prioritization\Support\StubRemediationMinutes;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
+use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
 #[CoversClass(JsonFormatter::class)]
 final class JsonFormatterTest extends TestCase
@@ -156,6 +167,200 @@ final class JsonFormatterTest extends TestCase
             self::assertStringContainsString($detail, $lines[1]);
         }
         self::assertStringContainsString('lib/B.php', $lines[2]);
+    }
+
+    #[Test]
+    public function itKeepsTheOriginalAndReplacementReserveDistinctAcrossSelection(): void
+    {
+        $pair = ['from' => 'client', 'to' => 'api'];
+        $reserve = $pair + ['category' => 'directions'];
+        $document = ArchitectureDocument::compose(
+            ArchitectureDocument::fileLayer([
+                'layers' => [['name' => 'client', 'patterns' => ['Client']], ['name' => 'api', 'patterns' => ['Api']]],
+                'allow' => ['client' => ['api']], 'required_roots' => ['src' => ['client']],
+            ], '/project/grants.yaml'),
+            ArchitectureDocument::fileLayer(['require_use' => [
+                'directions' => [$pair + ['roots' => ['src']]],
+                'reserves' => [$reserve + ['reason' => "Original\nwindow"]],
+            ]], '/project/selection.yaml'),
+            ArchitectureDocument::presetLayer(['require_use' => [
+                'reserves' => [$reserve + ['reason' => 'Replacement']],
+            ]], 'local'),
+        );
+        $project = $document->projectPolicy()->get('architecture');
+        $active = $document->get('architecture');
+        $items = DirectionObligations::resolve($project, $active, null);
+        $options = new ResolvedRuleOptions(['architecture.direction-use' => new DirectionUseOptions(true, $items)], []);
+        $seed = $options->policySeed(static fn(): null => null);
+        self::assertNotNull($seed);
+        $ledger = new PolicyLedger($seed, static fn(): bool => true);
+        $ledger->enterValidator($items[1]->owner, [$items[1]->channel->code]);
+        $ledger->record($items[1]->owner, $items[1]->key, [], [], null);
+        $ledger->verifyValidator([]);
+        $report = ReportBuilder::create()->population(JudgedPopulation::empty()->withPolicy($ledger->freeze()))->build();
+        $data = json_decode($this->formatter->format($report, new FormatterContext())->body, true, flags: \JSON_THROW_ON_ERROR);
+        [$original, $local] = $data['policy']['obligations'];
+        self::assertSame(1, $data['policy']['required']);
+        self::assertSame(1, $data['policy']['skipped']);
+        self::assertSame(0, $data['policy']['evaluated']);
+        self::assertSame('skipped', $original['state']);
+        self::assertStringContainsString('changed require_use', $original['reasons'][0]);
+        self::assertSame("Original\nwindow", $original['declaration']['reserve']);
+        self::assertStringStartsWith('selection.yaml ', $original['declaration']['reserveSource']);
+        self::assertStringStartsWith('grants.yaml ', $original['declaration']['grantSource']);
+        self::assertArrayNotHasKey('evidence', $original);
+        self::assertSame('local:' . $original['key'], $local['key']);
+        self::assertSame('evaluated', $local['state']);
+        self::assertArrayNotHasKey('declaration', $local);
+        $text = implode("\n", RuleAbstentionNarrator::lines($report));
+        self::assertStringContainsString('reserve: Original%0Awindow; reserve source: selection.yaml', $text);
+        self::assertStringNotContainsString('Replacement', $text);
+        $onlyLocal = DirectionObligations::resolve(null, $active, null);
+        self::assertSame($items[1]->directionDeclaration, $onlyLocal[0]->directionDeclaration);
+        self::assertSame('Replacement', $onlyLocal[0]->directionDeclaration['reserve'] ?? null);
+        self::assertStringStartsWith('local ', $onlyLocal[0]->directionDeclaration['reserveSource'] ?? '');
+    }
+
+    #[Test]
+    public function itCopiesDeclarationFieldsAndBoundsOnlyLongDirectionSelectionReasons(): void
+    {
+        $code = 'architecture.direction-use';
+        $root = 'src';
+        $kind = 'new';
+        $source = "policy\xFF.yaml";
+        $reserve = str_repeat('r', 257);
+        $channel = new \Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel($code);
+        $level = \Qualimetrix\Core\Symbol\SymbolLevel::Project;
+        $item = new PolicyObligation($code, 'original', $channel, $level, 'Original', directionDeclaration: [
+            'category' => 'directions', 'view' => 'api', 'from' => 'Client', 'to' => 'Service',
+            'roots' => [&$root], 'relations' => [&$kind], 'source' => &$source,
+            'grantSource' => 'base.yaml', 'reserveSource' => 'reason.yaml', 'reserve' => &$reserve,
+        ]);
+        $root = $kind = $source = $reserve = 'changed';
+        $plain = new PolicyObligation($code, 'plain', $channel, $level, 'Plain');
+        $options = new ResolvedRuleOptions([$code => new DirectionUseOptions(true, [$item, $plain])], []);
+        foreach ([256, 257] as $bytes) {
+            $cause = str_repeat("\x01", $bytes);
+            $seed = $options->policySeed(static fn(): string => $cause);
+            self::assertNotNull($seed);
+            $report = ReportBuilder::create()->population(JudgedPopulation::empty()->withPolicy($seed))->build();
+            $data = json_decode($this->formatter->format($report, new FormatterContext())->body, true, flags: \JSON_THROW_ON_ERROR);
+            [$row, $other] = $data['policy']['obligations'];
+            self::assertSame([$cause], $other['reasons']);
+            self::assertArrayNotHasKey('declaration', $other);
+            self::assertSame(['src'], $row['declaration']['roots']);
+            self::assertSame(['new'], $row['declaration']['relations']);
+            self::assertSame('policy%FF.yaml', $row['declaration']['source']);
+            self::assertSame(str_repeat('r', 257), $row['declaration']['reserve']);
+            self::assertSame(1, $data['invalidUtf8Replaced']);
+            if ($bytes === 256) {
+                self::assertSame([$cause], $row['reasons']);
+            } else {
+                self::assertStringContainsString('notRun', $row['reasons'][0]);
+                self::assertLessThan(256, \strlen($row['reasons'][0]));
+            }
+            self::assertLessThan(4096, \strlen(json_encode($row, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT)));
+        }
+    }
+
+    #[Test]
+    public function itFreezesDirectionSitesAndOriginsBeforePublishingGroupedReports(): void
+    {
+        $code = 'architecture.direction-use';
+        $breach = self::finding(Location::none(), SymbolPath::forProject(), $code, $code, 'Stale reserve', Severity::Error);
+        $item = new PolicyObligation($code, 'pair', $breach->channel(), $breach->level(), 'Client direction');
+        $ledger = new PolicyLedger(new PolicyCoverage(['project.yaml'], [[
+            'obligation' => $item, 'state' => 'unjudged', 'reasons' => ['Pending'], 'breaches' => [],
+        ]]), static fn(): bool => true);
+        $root = 'src';
+        $relation = 'phpdoc';
+        $reserve = "Future\nAPI";
+        $omitted = 'dynamic calls';
+        $path = "src/\xFF.php";
+        $line = 42;
+        $entry = [
+            'category' => 'directions', 'view' => 'api', 'from' => 'Client', 'to' => 'Service',
+            'roots' => [&$root, 'shared'], 'relations' => [&$relation], 'source' => 'policy.yaml',
+            'grantSource' => 'base.yaml', 'reserveSource' => 'reserves.yaml', 'reserve' => &$reserve,
+            'omissions' => [&$omitted], 'status' => 'witnessed', 'partialRanking' => true,
+            'site' => ['declaration' => 'Client\\A', 'target' => 'Service\\B', 'file' => &$path, 'line' => &$line, 'kind' => 'phpdoc'],
+        ];
+        $ledger->enterValidator($code, [$code]);
+        $ledger->record($code, 'pair', [], [$breach], null, evidence: [&$entry]);
+        $ledger->verifyValidator([$breach]);
+        $root = $relation = $reserve = $omitted = $path = 'changed';
+        $line = 99;
+        $policy = $ledger->freeze();
+        $entry['from'] = 'changed';
+        self::assertTrue($policy->complete);
+        $report = ReportBuilder::create()->population(JudgedPopulation::empty()->withPolicy($policy))->addFindings([$breach])->build();
+        $formatted = $this->formatter->format($report, new FormatterContext(groupBy: GroupBy::Rule, options: ['violations' => '0']));
+        $data = json_decode($formatted->body, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame([], $data['violations']);
+        self::assertSame(1, $data['invalidUtf8Replaced']);
+        $row = $data['policy']['obligations'][0];
+        self::assertSame('evaluated', $row['state']);
+        self::assertSame([], $row['reasons']);
+        self::assertSame('Stale reserve', $row['breaches'][0]['message']);
+        self::assertSame([[
+            'category' => 'directions', 'view' => 'api', 'from' => 'Client', 'to' => 'Service',
+            'roots' => ['src', 'shared'], 'relations' => ['phpdoc'], 'source' => 'policy.yaml',
+            'grantSource' => 'base.yaml', 'reserveSource' => 'reserves.yaml', 'reserve' => "Future\nAPI",
+            'omissions' => ['dynamic calls'], 'status' => 'witnessed', 'partialRanking' => true,
+            'site' => ['declaration' => 'Client\\A', 'target' => 'Service\\B', 'file' => 'src/%FF.php', 'line' => 42, 'kind' => 'phpdoc'],
+            'scope' => 'internal-static',
+        ]], $row['evidence']);
+        $text = ProseText::publish(implode("\n", RuleAbstentionNarrator::lines($report)), GlyphMode::Unicode);
+        self::assertSame(1, $text->escapedStrings);
+        self::assertSame(1, substr_count($text->body, $item->describe()));
+        foreach (['Stale reserve', 'witnessed', 'Client -> Service', 'internal static references', 'src, shared', 'relations: phpdoc',
+            'policy.yaml', 'base.yaml', 'reserves.yaml', 'Future%0AAPI', 'dynamic calls', 'partial ranking',
+            'Client\\A -> Service\\B at src/%FF.php:42 (phpdoc)'] as $detail) {
+            self::assertStringContainsString($detail, $text->body);
+        }
+    }
+
+    #[Test]
+    public function itRetainsKnownBreachesAlongsideUnknownDirectionsAndSeparatesLocalAnswers(): void
+    {
+        $code = 'architecture.direction-use';
+        $breach = self::finding(Location::none(), SymbolPath::forProject(), $code, $code, 'Stale reserve', Severity::Error);
+        $project = new PolicyObligation($code, 'pair', $breach->channel(), $breach->level(), 'Original');
+        $local = new PolicyObligation($code, 'local', $breach->channel(), $breach->level(), 'Replacement', true);
+        $ledger = new PolicyLedger(new PolicyCoverage(['project.yaml'], [
+            ['obligation' => $project, 'state' => 'unjudged', 'reasons' => ['Pending'], 'breaches' => []],
+            ['obligation' => $local, 'state' => 'unjudged', 'reasons' => ['Pending'], 'breaches' => []],
+        ]), static fn(): bool => true);
+        $entry = [
+            'category' => 'directions', 'view' => 'api', 'from' => 'Client', 'to' => 'Service',
+            'roots' => ['src'], 'relations' => null, 'source' => 'project.yaml', 'grantSource' => 'base.yaml',
+            'reserveSource' => 'reserve.yaml', 'reserve' => 'Future API', 'omissions' => [],
+            'status' => 'unknown', 'partialRanking' => false, 'site' => null,
+        ];
+        $reason = 'Site exceeds budget';
+        $ledger->enterValidator($code, [$code]);
+        $ledger->record($code, 'pair', [&$reason], [$breach], null, evidence: [$entry]);
+        $ledger->record($code, 'local', [], [], null, evidence: [[...$entry, 'status' => 'exempt', 'source' => 'local.yaml']]);
+        $ledger->verifyValidator([$breach]);
+        $reason = 'changed';
+        $report = ReportBuilder::create()->population(JudgedPopulation::empty()->withPolicy($ledger->freeze()))->build();
+        $data = json_decode($this->formatter->format($report, new FormatterContext())->body, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(1, $data['policy']['unjudged']);
+        self::assertSame(0, $data['policy']['evaluated']);
+        [$first, $second] = $data['policy']['obligations'];
+        self::assertSame(['Site exceeds budget'], $first['reasons']);
+        self::assertSame('Stale reserve', $first['breaches'][0]['message']);
+        self::assertSame([$entry + ['scope' => 'internal-static']], $first['evidence']);
+        self::assertTrue($second['local']);
+        self::assertSame('exempt', $second['evidence'][0]['status']);
+        $text = implode("\n", RuleAbstentionNarrator::lines($report));
+        self::assertSame(1, substr_count($text, $project->describe()));
+        foreach (['unjudged: Site exceeds budget', 'Stale reserve', 'evidence: unknown', 'Future API', 'relations: all',
+            'Local ' . $local->describe(), 'evidence: exempt', 'local.yaml'] as $detail) {
+            self::assertStringContainsString($detail, $text);
+        }
+        self::assertStringNotContainsString('site:', $text);
+        self::assertStringNotContainsString('partial ranking', $text);
     }
 
     #[Test]

@@ -13,7 +13,7 @@ use RuntimeException;
 /**
  * One additional binding, from graph admission through the last explanation.
  *
- * @qmx-threshold coupling.cbo 22 -- Restoration and graph verification charge the same assignment budget as capture before allocating layer facts.
+ * @qmx-threshold coupling.cbo 26 -- Live placement, projected spelling indexes, direction replay and saved assignments share admission checks but own separate allowances.
  */
 final class AssignmentWork
 {
@@ -22,7 +22,7 @@ final class AssignmentWork
     private int $failureCode = 0;
 
     /** @param (Closure(int):void)|null $checkpoint */
-    public function __construct(private int $entries, private int $bytes, public readonly ?Closure $checkpoint = null)
+    public function __construct(public private(set) int $entries, public private(set) int $bytes, public readonly ?Closure $checkpoint = null)
     {
         if (min($entries, $bytes) < 1) {
             throw new AssignmentLimit();

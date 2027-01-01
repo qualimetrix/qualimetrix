@@ -410,6 +410,13 @@ or its producer `architecture.layer-declaration` conflicts with that obligation
 does not. A local replacement cannot fulfil the original project obligation.
 Unresolved roots take precedence (4) over proven placement errors (2).
 
+Each project [direction](../rules/architecture/dependencies.md#direction-use)
+in `require_use.directions` adds a separate obligation in its view, including
+reserved directions. Disabling `architecture.direction-use` or displacing the
+project selection locally leaves a skipped requirement (3). An `unknown`
+answer gives 4 even alongside a stale reserve error. Check the configured
+paths for missing Composer development sources.
+
 ### `--fail-on` { #fail-on }
 
 Set the minimum severity that causes a non-zero exit code. Default: `error`.
@@ -1211,8 +1218,9 @@ Many rules have dedicated CLI flags for quick rule-option configuration:
 
 ### architecture:test-policy
 
-The command checks references in `required_roots` and reports that it skips
-the filesystem checks. Use `check --strict-policy` to verify placement.
+The command checks configuration references in `required_roots` and
+`require_use` and reports skipped live checks. Use `check --strict-policy`
+to verify placement and actual use of selected directions.
 
 Check what the `architecture` configuration allows and refuses, on classes that need not exist. The arguments are YAML files with expectations; see [Policy tests](../rules/architecture/policy-tests.md) for their format:
 

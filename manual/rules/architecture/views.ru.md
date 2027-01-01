@@ -40,9 +40,10 @@ architecture:
 | `refines`                  | Представление, слои которого должны [вмещать](#view-refinement) слои этого представления     |
 | `forbid_reach`             | Запрещённые [обходные пути](reachability.ru.md#forbidden-reach)                              |
 | `required_roots`           | [Обязательные каталоги и разрешённые слои](coverage.ru.md#required-roots)                    |
+| `require_use`              | [Внутренние ссылки для выбранных разрешений](dependencies.ru.md#direction-use)               |
 | `required_root_exceptions` | [Причины пропуска отдельных файлов](coverage.ru.md#root-exceptions)                          |
 
-Если политика одна, пишите `layers`, `allow`, `coverage`, `forbid_reach`, `required_roots` и `required_root_exceptions` прямо под `architecture`: это представление с именем `default`. Смешивать две формы нельзя.
+Если политика одна, пишите `layers`, `allow`, `coverage`, `forbid_reach`, `require_use`, `required_roots` и `required_root_exceptions` прямо под `architecture`: это представление с именем `default`. Смешивать две формы нельзя.
 
 ## Архитектурные представления { #architecture-views }
 

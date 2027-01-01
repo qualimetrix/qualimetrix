@@ -23,7 +23,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\PlacementAlternatives;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\RepeatedFacts;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterionKind;
-use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewPlacement;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -33,7 +33,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
-#[CoversClass(ViewBinding::class)]
+#[CoversClass(ViewPlacement::class)]
 #[CoversClass(RepeatedFacts::class)]
 #[CoversClass(PlacementAlternatives::class)]
 final class RepeatedPlacementTest extends TestCase
@@ -135,7 +135,7 @@ final class RepeatedPlacementTest extends TestCase
     #[Test]
     public function itSkipsOnlyTheClassExceedingEightRepeatedAtoms(): void
     {
-        $refine = ViewBinding::refinement();
+        $refine = ViewPlacement::refinement();
         foreach ([8, 9, 8] as $width) {
             $values = array_map(static fn(int $i): string => '\\I' . $i, range(1, $width));
             $layers = [
@@ -238,7 +238,7 @@ final class RepeatedPlacementTest extends TestCase
         $facts = $mode === 'missing' ? null : new UncontestedFacts($graph, ['base' => true], AssignmentWork::forPlacement());
         $path = $target->logical->symbolPath;
         $ordinary = $view->registry()->possibleOwners($path);
-        [$owners] = ViewBinding::placement($view, $facts, $supported && $answers === null ? ($refine ?? ViewBinding::refinement()) : null);
+        [$owners] = ViewPlacement::placement($view, $facts, $supported && $answers === null ? ($refine ?? ViewPlacement::refinement()) : null);
         $result = $owners($path);
         self::assertIsArray($result);
         self::assertSame($ordinary, $view->registry()->possibleOwners($path));

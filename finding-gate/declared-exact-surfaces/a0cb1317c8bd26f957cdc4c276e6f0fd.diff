@@ -1,0 +1,89 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2448
++visible 931
+@@ -15,34 +15,4 @@
+-                    "rules": [
+-                        {
+-                            "id": "architecture.direction-use",
+-                            "name": "Architecture Direction Use",
+-                            "shortDescription": {
+-                                "text": "Requires an eligible dependency for each selected layer direction and reports obsolete reserves."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Requires an eligible dependency for each selected layer direction and reports obsolete reserves."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/dependencies/",
+-                            "defaultConfiguration": {
+-                                "level": "error"
+-                            }
+-                        }
+-                    ]
+-                }
+-            },
+-            "results": [
+-                {
+-                    "ruleId": "architecture.direction-use",
+-                    "ruleIndex": 0,
+-                    "level": "error",
+-                    "message": {
+-                        "text": "View \"default\", direction billing \u2192 orders: No eligible dependency uses this permission."
+-                    },
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.direction-use:project::15dee495887f8dea"
+-                    }
+-                }
+-            ],
++                    "rules": []
++                }
++            },
++            "results": [],
+@@ -63,1 +33,1 @@
+-invocation-format:sarif 2448
++invocation-format:sarif 931
+@@ -77,34 +47,4 @@
+-                    "rules": [
+-                        {
+-                            "id": "architecture.direction-use",
+-                            "name": "Architecture Direction Use",
+-                            "shortDescription": {
+-                                "text": "Requires an eligible dependency for each selected layer direction and reports obsolete reserves."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Requires an eligible dependency for each selected layer direction and reports obsolete reserves."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/dependencies/",
+-                            "defaultConfiguration": {
+-                                "level": "error"
+-                            }
+-                        }
+-                    ]
+-                }
+-            },
+-            "results": [
+-                {
+-                    "ruleId": "architecture.direction-use",
+-                    "ruleIndex": 0,
+-                    "level": "error",
+-                    "message": {
+-                        "text": "View \"default\", direction billing \u2192 orders: No eligible dependency uses this permission."
+-                    },
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.direction-use:project::15dee495887f8dea"
+-                    }
+-                }
+-            ],
++                    "rules": []
++                }
++            },
++            "results": [],
+@@ -128,1 +68,1 @@
+-2
++0

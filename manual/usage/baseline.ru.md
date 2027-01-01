@@ -171,10 +171,10 @@ target-аннотации сообщается только при достат�
 вектор; occurrence — число. Идентичность включает типизированный субъект, канал,
 необязательные occurrence и ребро зависимости.
 
-Configuration errors включают семь диагностик layer-policy (
+К ошибкам конфигурации относятся восемь диагностик политики слоёв (
 `architecture.coverage-gap`, `architecture.unreachable-layer`,
 `architecture.potential-shadow`, `architecture.view-refinement`, `architecture.empty-template`,
-`architecture.pending-layer-matched`, `architecture.required-root`) и три диагностики inline-директив (
+`architecture.pending-layer-matched`, `architecture.required-root`, `architecture.direction-use`) и три диагностики inline-директив (
 `annotation.unresolved-directive`, `annotation.unsupported-threshold`,
 `annotation.invalid-threshold`).
 
@@ -627,10 +627,10 @@ Suppression "complexity" addresses no channel. Addressable names closest to it: 
 
 Каналом может быть и вычисляемая метрика, например `@qmx-ignore health.cohesion` — это допустимо, пока `computed_metrics:` всё ещё определяет эту метрику. Удаление метрики превращает аннотацию в ошибку: висячая ссылка — та же ошибка, что и опечатка.
 
-!!! warning "Семь ошибок настройки слоёв и события Git"
+!!! warning "Восемь ошибок настройки слоёв и события Git"
     [События Git](#git-events) не подчиняются директивам в коде даже при общем подавлении.
 
-    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`, `architecture.view-refinement`, `architecture.empty-template` и `architecture.required-root` — это конфигурационные ошибки, а не долг: `@qmx-ignore` не может их подавить, а baseline никогда не может их принять. Параметр `coverage: ignore` отключает только диагностику покрытия. `architecture.layer-violation` это не касается — `@qmx-ignore architecture.layer-violation` и записи baseline для него по-прежнему работают.
+    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`, `architecture.view-refinement`, `architecture.empty-template`, `architecture.required-root` и `architecture.direction-use` — это конфигурационные ошибки, а не долг: `@qmx-ignore` не может их подавить, а baseline никогда не может их принять. Параметр `coverage: ignore` отключает только диагностику покрытия. `architecture.layer-violation` это не касается — `@qmx-ignore architecture.layer-violation` и записи baseline для него по-прежнему работают.
 
 ### Когда директива неверна
 

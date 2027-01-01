@@ -1,3 +1,2 @@
 document	from	to	shape	reason
-config	architecture	architecture	required-root	The reference checks layer coverage without the directory constraints on Billing and Orders.
-config	architecture.views	architecture.views	stale-root-exception	The reference checks the domains view without its required root and file exception.
+config	architecture	architecture	direction-use	The reference checks both grants and the required directory without auditing permission use.

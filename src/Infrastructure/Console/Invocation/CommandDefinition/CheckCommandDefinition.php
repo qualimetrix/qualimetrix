@@ -149,7 +149,7 @@ final class CheckCommandDefinition
                 'strict-policy',
                 null,
                 InputOption::VALUE_NONE,
-                'Require proof of all configured project obligations. No paths or policy overrides. Missing or filtered requirements: exit 3; unresolved evidence: exit 4.',
+                'Require proof of all configured project obligations, including require_use directions. No paths or policy overrides. Missing or filtered requirements: exit 3; unresolved evidence: exit 4.',
             )
             ->addOption(
                 'fail-on',

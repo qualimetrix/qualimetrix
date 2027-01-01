@@ -15,6 +15,9 @@
             ],
             "maxItems": 0,
             "properties": {
+                "require_use": {
+                    "$ref": "#/definitions/5474ade19a9c"
+                },
                 "required_roots": {
                     "$ref": "#/definitions/f1ad74cf79c8"
                 },
@@ -66,6 +69,9 @@
                         ],
                         "maxItems": 0,
                         "properties": {
+                            "require_use": {
+                                "$ref": "#/definitions/5474ade19a9c"
+                            },
                             "required_roots": {
                                 "$ref": "#/definitions/f1ad74cf79c8"
                             },
@@ -114,6 +120,9 @@
                             }
                         },
                         "patternProperties": {
+                            "^(?:require-use|requireUse)$": {
+                                "$ref": "#/definitions/5474ade19a9c"
+                            },
                             "^(?:required-roots|requiredRoots)$": {
                                 "$ref": "#/definitions/f1ad74cf79c8"
                             },
@@ -149,6 +158,172 @@
                                 "additionalProperties": {
                                     "type": "string"
                                 }
+                            },
+                            "^(?:require_use|require-use|requireUse)$": {
+                                "type": "object",
+                                "minProperties": 1,
+                                "properties": {
+                                    "directions": {
+                                        "type": [
+                                            "array",
+                                            "object"
+                                        ],
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "from": {
+                                                    "type": "string",
+                                                    "pattern": "^[a-z][a-z0-9_-]*$"
+                                                },
+                                                "to": {
+                                                    "type": "string",
+                                                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                                },
+                                                "roots": {
+                                                    "type": [
+                                                        "array",
+                                                        "object"
+                                                    ],
+                                                    "uniqueItems": true,
+                                                    "minItems": 1,
+                                                    "minProperties": 1
+                                                }
+                                            },
+                                            "anyOf": [
+                                                {
+                                                    "required": [
+                                                        "from",
+                                                        "to",
+                                                        "roots"
+                                                    ]
+                                                },
+                                                {
+                                                    "required": [
+                                                        "<<"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "patternProperties": {
+                                            "^[0-9]+$": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "from": {
+                                                        "type": "string",
+                                                        "pattern": "^[a-z][a-z0-9_-]*$"
+                                                    },
+                                                    "to": {
+                                                        "type": "string",
+                                                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                                    },
+                                                    "roots": {
+                                                        "type": [
+                                                            "array",
+                                                            "object"
+                                                        ],
+                                                        "uniqueItems": true,
+                                                        "minItems": 1,
+                                                        "minProperties": 1
+                                                    }
+                                                },
+                                                "anyOf": [
+                                                    {
+                                                        "required": [
+                                                            "from",
+                                                            "to",
+                                                            "roots"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "required": [
+                                                            "<<"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "minItems": 1,
+                                        "minProperties": 1
+                                    },
+                                    "reserves": {
+                                        "type": [
+                                            "array",
+                                            "object"
+                                        ],
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "from": {
+                                                    "type": "string",
+                                                    "pattern": "^[a-z][a-z0-9_-]*$"
+                                                },
+                                                "to": {
+                                                    "type": "string",
+                                                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                                },
+                                                "category": {
+                                                    "const": "directions"
+                                                },
+                                                "reason": {
+                                                    "type": "string",
+                                                    "pattern": "\\S"
+                                                }
+                                            },
+                                            "anyOf": [
+                                                {
+                                                    "required": [
+                                                        "from",
+                                                        "to",
+                                                        "category",
+                                                        "reason"
+                                                    ]
+                                                },
+                                                {
+                                                    "required": [
+                                                        "<<"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "patternProperties": {
+                                            "^[0-9]+$": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "from": {
+                                                        "type": "string",
+                                                        "pattern": "^[a-z][a-z0-9_-]*$"
+                                                    },
+                                                    "to": {
+                                                        "type": "string",
+                                                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                                    },
+                                                    "category": {
+                                                        "const": "directions"
+                                                    },
+                                                    "reason": {
+                                                        "type": "string",
+                                                        "pattern": "\\S"
+                                                    }
+                                                },
+                                                "anyOf": [
+                                                    {
+                                                        "required": [
+                                                            "from",
+                                                            "to",
+                                                            "category",
+                                                            "reason"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "required": [
+                                                            "<<"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         },
                         "additionalProperties": false
@@ -177,6 +352,9 @@
                 }
             },
             "patternProperties": {
+                "^(?:require-use|requireUse)$": {
+                    "$ref": "#/definitions/5474ade19a9c"
+                },
                 "^(?:required-roots|requiredRoots)$": {
                     "$ref": "#/definitions/f1ad74cf79c8"
                 },
@@ -232,6 +410,172 @@
                     },
                     "additionalProperties": {
                         "type": "string"
+                    }
+                },
+                "^(?:require_use|require-use|requireUse)$": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "properties": {
+                        "directions": {
+                            "type": [
+                                "array",
+                                "object"
+                            ],
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "from": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-z0-9_-]*$"
+                                    },
+                                    "to": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                    },
+                                    "roots": {
+                                        "type": [
+                                            "array",
+                                            "object"
+                                        ],
+                                        "uniqueItems": true,
+                                        "minItems": 1,
+                                        "minProperties": 1
+                                    }
+                                },
+                                "anyOf": [
+                                    {
+                                        "required": [
+                                            "from",
+                                            "to",
+                                            "roots"
+                                        ]
+                                    },
+                                    {
+                                        "required": [
+                                            "<<"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "patternProperties": {
+                                "^[0-9]+$": {
+                                    "type": "object",
+                                    "properties": {
+                                        "from": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9_-]*$"
+                                        },
+                                        "to": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                        },
+                                        "roots": {
+                                            "type": [
+                                                "array",
+                                                "object"
+                                            ],
+                                            "uniqueItems": true,
+                                            "minItems": 1,
+                                            "minProperties": 1
+                                        }
+                                    },
+                                    "anyOf": [
+                                        {
+                                            "required": [
+                                                "from",
+                                                "to",
+                                                "roots"
+                                            ]
+                                        },
+                                        {
+                                            "required": [
+                                                "<<"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "minItems": 1,
+                            "minProperties": 1
+                        },
+                        "reserves": {
+                            "type": [
+                                "array",
+                                "object"
+                            ],
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "from": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-z0-9_-]*$"
+                                    },
+                                    "to": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                    },
+                                    "category": {
+                                        "const": "directions"
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "pattern": "\\S"
+                                    }
+                                },
+                                "anyOf": [
+                                    {
+                                        "required": [
+                                            "from",
+                                            "to",
+                                            "category",
+                                            "reason"
+                                        ]
+                                    },
+                                    {
+                                        "required": [
+                                            "<<"
+                                        ]
+                                    }
+                                ]
+                            },
+                            "patternProperties": {
+                                "^[0-9]+$": {
+                                    "type": "object",
+                                    "properties": {
+                                        "from": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9_-]*$"
+                                        },
+                                        "to": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                        },
+                                        "category": {
+                                            "const": "directions"
+                                        },
+                                        "reason": {
+                                            "type": "string",
+                                            "pattern": "\\S"
+                                        }
+                                    },
+                                    "anyOf": [
+                                        {
+                                            "required": [
+                                                "from",
+                                                "to",
+                                                "category",
+                                                "reason"
+                                            ]
+                                        },
+                                        {
+                                            "required": [
+                                                "<<"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -577,6 +921,14 @@
                     "allOf": [
                         {
                             "$ref": "#/definitions/e107290c7b4b"
+                        }
+                    ]
+                },
+                "architecture.direction-use": {
+                    "description": "Requires an eligible dependency for each selected layer direction and reports obsolete reserves.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/5c92450cf490"
                         }
                     ]
                 },
@@ -5304,6 +5656,52 @@
             },
             "additionalProperties": false
         },
+        "5474ade19a9c": {
+            "type": [
+                "object",
+                "array",
+                "null"
+            ],
+            "maxItems": 0,
+            "properties": {
+                "directions": {
+                    "type": [
+                        "array",
+                        "object",
+                        "null"
+                    ],
+                    "items": {
+                        "$ref": "#/definitions/cb3115d3b20b"
+                    },
+                    "patternProperties": {
+                        "^(?:0|-?[1-9][0-9]*)$": {
+                            "$ref": "#/definitions/cb3115d3b20b"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "reserves": {
+                    "type": [
+                        "array",
+                        "object",
+                        "null"
+                    ],
+                    "items": {
+                        "$ref": "#/definitions/94ad7eca2448"
+                    },
+                    "patternProperties": {
+                        "^(?:0|-?[1-9][0-9]*)$": {
+                            "$ref": "#/definitions/94ad7eca2448"
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            "patternProperties": {
+                "^<<$": true
+            },
+            "additionalProperties": false
+        },
         "5c92450cf490": {
             "type": [
                 "object",
@@ -6018,6 +6416,51 @@
             },
             "additionalProperties": false
         },
+        "94ad7eca2448": {
+            "type": [
+                "object",
+                "array"
+            ],
+            "maxItems": 0,
+            "properties": {
+                "category": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "pattern": "[^ \t\n\r\u0000\u000b]",
+                    "enum": [
+                        "directions",
+                        null
+                    ]
+                },
+                "from": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "pattern": "[^ \t\n\r\u0000\u000b]"
+                },
+                "to": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "pattern": "[^ \t\n\r\u0000\u000b]"
+                },
+                "reason": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "pattern": "[^ \t\n\r\u0000\u000b]"
+                }
+            },
+            "patternProperties": {
+                "^<<$": true
+            },
+            "additionalProperties": false
+        },
         "94d7e0d5f181": {
             "type": [
                 "array",
@@ -6192,6 +6635,36 @@
                 },
                 "additionalProperties": false
             }
+        },
+        "cb3115d3b20b": {
+            "type": [
+                "object",
+                "array"
+            ],
+            "maxItems": 0,
+            "properties": {
+                "from": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "pattern": "[^ \t\n\r\u0000\u000b]"
+                },
+                "to": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "pattern": "[^ \t\n\r\u0000\u000b]"
+                },
+                "roots": {
+                    "$ref": "#/definitions/7a60024335a3"
+                }
+            },
+            "patternProperties": {
+                "^<<$": true
+            },
+            "additionalProperties": false
         },
         "cbed5cb328c4": {
             "type": [

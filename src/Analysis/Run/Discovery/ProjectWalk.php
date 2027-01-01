@@ -24,7 +24,7 @@ final class ProjectWalk
         $run = $request->run;
         $root = $run->projectScope->universe->projectRoot;
         $ledger = new ExcludeSelectorLedger($run->authoredPathExcludes);
-        $outcome = new WalkedEntryOutcome($ledger, $request->capture === null ? null : $request->capture->skipped(...));
+        $outcome = new WalkedEntryOutcome($ledger, $request->capture === null ? null : $request->capture->skipped(...), $request->classmap);
         $runDirectories = [];
         $runFiles = [];
         $selection = new WalkedEntrySelection(

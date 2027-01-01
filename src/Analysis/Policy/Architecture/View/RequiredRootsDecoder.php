@@ -39,7 +39,7 @@ final class RequiredRootsDecoder
 
     private static function rejectMixedViews(ResolvedMapInterface $section, ResolvedMapInterface $named): void
     {
-        foreach (['layers', 'allow', 'coverage', 'forbid_reach', 'required_roots', 'required_root_exceptions'] as $key) {
+        foreach (['layers', 'allow', 'coverage', 'forbid_reach', 'required_roots', 'required_root_exceptions', 'require_use'] as $key) {
             $other = $section->get($key);
             if ($other !== null) {
                 throw Provenance::refusalOf([...$other->contributors(), ...$named->contributors()], \sprintf(

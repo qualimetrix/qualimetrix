@@ -120,10 +120,13 @@ checks each section against the ordered typed tuples sent to storage.
 `ObservationReader::image()` uses the accepted observation only during
 creation. Without one it independently recomputes the assignments.
 
-`snapshot-v5` adds two mandatory counts to each assignment `view` row.
+`snapshot-v6` counts roots, exceptions and selected directions in each assignment `view` row.
 After the reach bans, read each `requiredRoot` path and its counted `value`
 rows, then each `requiredRootException` file and reason. Check byte order,
 static layer references and containment on hydration and independent replay.
+Each subsequent `directionUse` carries its index, endpoints, root count
+and optional reserve reason, followed by ordered `value` rows for the roots.
+Recheck grant uniqueness against the saved `allow` selectors.
 The build check rejects earlier snapshots before lazy reads, including those
 without views. SQLite layout, framing and the history terminal are unchanged.
 
@@ -231,8 +234,8 @@ bindings, installation answers and discovery proofs stay inside Snapshot.
   rows share the same preview limit. `exposes` only tracks declared classes
   exposed by their selected layer. Scope and configuration changes have
   separate flags. Truncating a change list preserves its omitted count.
-  Compare `requiredRoots` and `requiredRootExceptions` as declared policy,
-  even when assignments agree. Export nonempty maps without writer paths.
+  Compare `requiredRoots`, `requiredRootExceptions` and `directionUses` as declared policy,
+  even when assignments agree. Export nonempty collections without writer paths or live verdicts.
   Stored declarations cannot establish current directory or file coverage.
 - `Query/Export/SnapshotExport` projects scope, completeness, failures, coverage,
   view names, definitions, policy, assignments, nodes and edges. Keep one node

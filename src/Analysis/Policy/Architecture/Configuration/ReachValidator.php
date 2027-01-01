@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
+
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\Document\SectionSpot;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 

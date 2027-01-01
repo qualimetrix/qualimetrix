@@ -35,6 +35,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     private ?ViewSet $configured = null;
     private bool $hasDeclaredLayers = false;
     private bool $hasEncapsulation = false;
+    private bool $hasDirectionUses = false;
 
     private ?ViewSet $prepared = null;
     /** @var WeakReference<DependencyGraphInterface>|null */
@@ -70,10 +71,18 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         return $this->hasEncapsulation;
     }
 
+    public function hasDirectionUses(): bool
+    {
+        return $this->hasDirectionUses;
+    }
+
     public function requiredRootPaths(): array
     {
+        if ($this->configured === null) {
+            return [];
+        }
         $paths = [];
-        foreach ($this->configured?->all() ?? [] as $view) {
+        foreach ($this->configured->all() as $view) {
             $paths += $view->declarations->requiredRoots->roots;
         }
 
@@ -104,6 +113,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $this->configured = $this->factory->viewsOf($policy);
         $this->hasDeclaredLayers = $this->configured->count() > 0;
         $this->hasEncapsulation = array_any($this->configured->all(), static fn($view): bool => $view->hasEncapsulation);
+        $this->hasDirectionUses = array_any($this->configured->all(), static fn($view): bool => $view->declarations->directionUses !== []);
     }
 
     /** @phpstan-impure */

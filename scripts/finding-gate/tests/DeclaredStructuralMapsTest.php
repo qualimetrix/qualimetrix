@@ -107,6 +107,24 @@ final class DeclaredStructuralMapsTest extends TestCase
     }
 
     #[Test]
+    public function itRetainsRootCoverageAndPermissionsWhenTranslatingDirectionUse(): void
+    {
+        $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [
+            ['config', 'architecture', 'architecture', 'direction-use', 'Drop direction use only.'],
+        ]);
+        $maps = DeclaredStructuralMaps::load($this->root);
+        $input = Fs::read(\dirname(__DIR__, 3) . '/finding-gate/cases/direction-use/qmx.yaml');
+        $expected = Yaml::parse($input);
+        unset($expected['architecture']['require_use']);
+        self::assertSame($input, $maps->reverseDocument('config', $input, 'other', 'qmx.yaml'));
+        self::assertSame($expected, Yaml::parse($maps->reverseDocument('config', $input, 'direction-use', 'qmx.yaml')));
+        self::assertSame([], $maps->stale());
+        $this->expectException(GateError::class);
+        $this->expectExceptionMessage('witnessed candidate input changed');
+        $maps->reverseDocument('config', str_replace('orders', 'other', $input), 'direction-use', 'qmx.yaml');
+    }
+
+    #[Test]
     public function itProjectsOnlyWitnessedRootPoliciesInTheirOwnViews(): void
     {
         $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [

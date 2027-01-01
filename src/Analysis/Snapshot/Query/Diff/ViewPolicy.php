@@ -27,6 +27,9 @@ final class ViewPolicy
             foreach ($policy['forbidReach'] as $position => $ban) {
                 self::fields($diff, $rows, $view, null, "forbidReach[$position]", $ban);
             }
+            foreach ($policy['directionUses'] as $position => $direction) {
+                self::fields($diff, $rows, $view, null, "directionUses[$position]", $direction);
+            }
             foreach (['requiredRoots' => 'layers', 'requiredRootExceptions' => 'reason'] as $field => $key) {
                 $position = 0;
                 foreach ($policy[$field] as $path => $value) {

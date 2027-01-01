@@ -12,6 +12,24 @@ final class RequiredRootPath
         return str_ends_with($written, '/') ? substr($written, 0, -1) : $written;
     }
 
+    /**
+     * @param list<string> $written
+     *
+     * @return non-empty-list<string>|null A canonical set, or null for empty, repeated or invalid paths.
+     */
+    public static function references(array $written): ?array
+    {
+        $paths = [];
+        foreach ($written as $value) {
+            $path = self::directory($value);
+            if (!self::validDirectory($path) || isset($paths[$path])) {
+                return null;
+            }
+            $paths[$path] = $path;
+        }
+        return $paths === [] ? null : array_values($paths);
+    }
+
     public static function validDirectory(string $path): bool
     {
         return $path === '.' || (!self::numericRoot($path) && self::relative($path));

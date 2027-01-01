@@ -14,13 +14,14 @@ use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse\DirectionWalk;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
 /**
  * Collects dependency-edge layer evidence from one prepared run.
  *
- * @qmx-threshold coupling.instability 0.882354 -- The policy walk joins graph, assignment and population evidence for its owning collector; its few callers are intentional.
+ * @qmx-threshold coupling.instability 0.888889 -- The policy walk joins graph, assignment and population evidence for its owning collector and retains the original sites for late direction checks.
  */
 final readonly class EdgeEvidenceWalk
 {
@@ -71,7 +72,7 @@ final readonly class EdgeEvidenceWalk
     }
 
     /** @return array<string, EdgeWalkEvidence> */
-    public function collect(): array
+    public function collect(?DirectionWalk $directions = null): array
     {
         $tallies = [];
         foreach ($this->views->all() as $view) {
@@ -85,17 +86,32 @@ final readonly class EdgeEvidenceWalk
         if ($graph === null) {
             $this->missingGraph();
         } else {
-            foreach ($graph->getAllDependencies() as $dependency) {
-                foreach ($tallies as $name => $tally) {
-                    [$from, $to] = $tally->endpoints($dependency);
-                    if ($this->declarations !== []) {
-                        $this->judge($name, $tally, $dependency, $from, $to);
-                    }
-                }
-            }
+            $this->observe($graph->getAllDependencies(), $tallies, $directions);
         }
 
         return array_map(static fn(EdgeEvidenceTally $tally): EdgeWalkEvidence => $tally->evidence(), $tallies);
+    }
+
+    /**
+     * @param array<Dependency> $dependencies
+     * @param array<string, EdgeEvidenceTally> $tallies
+     */
+    private function observe(array $dependencies, array $tallies, ?DirectionWalk $directions): void
+    {
+        foreach ($dependencies as $dependency) {
+            foreach ($tallies as $name => $tally) {
+                [$from, $to] = $tally->endpoints($dependency);
+                if ($this->declarations !== []) {
+                    $this->judge($name, $tally, $dependency, $from, $to);
+                }
+            }
+        }
+        if ($directions !== null) {
+            $directions->retain($dependencies);
+            foreach ($directions->questions as $name => $_) {
+                $directions->endpoints($name, $tallies[$name]->assignments());
+            }
+        }
     }
 
     private function missingGraph(): void

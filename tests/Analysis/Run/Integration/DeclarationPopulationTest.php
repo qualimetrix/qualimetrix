@@ -589,8 +589,10 @@ final class DeclarationPopulationTest extends TestCase
             'architecture' => ['coverage' => 'error', 'entry_points' => [['suffix' => 'Rate']],
                 'forbid_reach' => [['name' => 'bridge', 'from' => 'group-billing', 'to' => 'group-orders', 'via' => 'unassigned']],
                 'layers' => [
-                    ['name' => 'domain', 'patterns' => ['Fixtures\AncestryBorderSample\Domain\**']],
-                    ['name' => 'infra', 'patterns' => ['Fixtures\AncestryBorderSample\Infra\**'], 'exposes' => []],
+                    // This fixture has no closed Composer universe. Match Domain and Infra
+                    // by segment width so a missing case variant cannot change either owner.
+                    ['name' => 'domain', 'patterns' => [$selection === ArchitectureChannels::DIRECTION_USE ? '*\*\??????\*' : 'Fixtures\AncestryBorderSample\Domain\**']],
+                    ['name' => 'infra', 'patterns' => [$selection === ArchitectureChannels::DIRECTION_USE ? '*\*\?????\*' : 'Fixtures\AncestryBorderSample\Infra\**'], 'exposes' => []],
                     [
                         'name' => 'library',
                         'patterns' => ['Fixtures\AncestryBorderSample\Library\**'],
@@ -601,11 +603,17 @@ final class DeclarationPopulationTest extends TestCase
                     ['name' => 'group-orders', 'patterns' => ['App\Orders\**']],
                     ['name' => 'group-billing', 'patterns' => ['App\Billing\**']],
                 ], 'allow' => [
-                    'domain' => $selection === ArchitectureChannels::INTERNAL_ACCESS ? ['infra'] : [],
+                    'domain' => \in_array($selection, [ArchitectureChannels::INTERNAL_ACCESS, ArchitectureChannels::DIRECTION_USE], true) ? ['infra'] : [],
                     'infra' => [],
                     'missing' => [],
                     'group-*' => ['group-*'],
-                ]],
+                ], ...($selection === ArchitectureChannels::DIRECTION_USE ? [
+                    'required_roots' => ['Policy/Architecture/Fixtures' => ['domain', 'infra', 'library', 'missing', 'group-orders', 'group-billing']],
+                    'require_use' => [
+                        'directions' => [['from' => 'domain', 'to' => 'infra', 'roots' => ['Policy/Architecture/Fixtures']]],
+                        'reserves' => [['category' => 'directions', 'from' => 'domain', 'to' => 'infra', 'reason' => 'Extension point']],
+                    ],
+                ] : [])],
         ]);
         try {
             $preparation = $fixture->container()->get(RunPreparation::class);

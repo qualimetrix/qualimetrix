@@ -23,6 +23,7 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootG
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootWork;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewPlacement;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -234,7 +235,7 @@ final class UncertainPlacementTest extends TestCase
         [, $prepared] = (new ViewBinding($views))->bind($graph, $classes, null);
         $view = $prepared->get('default');
         [$owners, $layers] = $problem === null
-            ? ViewBinding::placement($view, $index->safe)
+            ? ViewPlacement::placement($view, $index->safe)
             : UncertainPlacement::forEntries($view->entries(), $limit);
         $answer = new RootAnswer('key', 'default', 'src', $view->declarations->requiredRoots, $work);
         $index->judge($owners, $layers, self::FILE, $answer);

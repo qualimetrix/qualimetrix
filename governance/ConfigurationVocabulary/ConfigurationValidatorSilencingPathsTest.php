@@ -20,7 +20,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 /**
  * Selection and suppression doors for every configuration diagnostic.
  * Switching a channel or its producer off silences any of them; no suppression
- * option does. The layer-declaration channels are also exempt from
+ * option does. The architecture validators are also exempt from
  * `only_rules`, while the inline diagnostics keep their selectable role.
  * The registry census prevents a diagnostic from escaping this enumeration.
  */
@@ -36,6 +36,8 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
         ArchitectureChannels::VIEW_REFINEMENT,
         ArchitectureChannels::REQUIRED_ROOT,
     ];
+
+    private const array FILTER_EXEMPT = [...self::LAYER_DIAGNOSTICS, ArchitectureChannels::DIRECTION_USE];
 
     /** The ones that report on an inline directive; each carries its file. */
     private const array DIRECTIVE_DIAGNOSTICS = [
@@ -128,6 +130,14 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
                 namespace: {selection: named, limits: {'subtree:Silencing\Missing': {warning: 2, error: 3}}}
             architecture:
               views:
+                permissions:
+                  layers:
+                    - {name: controller, patterns: ['Silencing\Controller\**']}
+                    - {name: repository, patterns: ['Silencing\Repository\**']}
+                  allow: {controller: [repository]}
+                  required_roots: {src/Controller: [controller]}
+                  require_use:
+                    directions: [{from: controller, to: repository, roots: [src/Controller]}]
                 roles:
                   required_roots: {missing: [controller]}
                   layers:
@@ -272,7 +282,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
     public function itKeepsFilterExemptLayersWhenSelectingOneDiagnostic(string $diagnostic): void
     {
         self::assertSame(
-            \in_array($diagnostic, self::LAYER_DIAGNOSTICS, true) ? self::LAYER_DIAGNOSTICS : [...self::LAYER_DIAGNOSTICS, $diagnostic],
+            \in_array($diagnostic, self::FILTER_EXEMPT, true) ? self::FILTER_EXEMPT : [...self::FILTER_EXEMPT, $diagnostic],
             $this->diagnosticsFrom(['--only-rule' => [$diagnostic]]),
             'A diagnostic filter cannot narrow the filter-exempt layer channels.',
         );
@@ -290,21 +300,20 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
     public function itLeavesExactlyTheDiagnosticsAProducerOwnsWhenSelectingTheProducerOn(string $producer, array $owned): void
     {
         self::assertSame(
-            $producer === self::LAYER_PRODUCER ? $owned : [...self::LAYER_DIAGNOSTICS, ...$owned],
+            array_values(array_unique([...self::FILTER_EXEMPT, ...$owned])),
             $this->diagnosticsFrom(['--only-rule' => [$producer]]),
-            'Positive selection by producer name must reach every diagnostic that producer owns, and no'
-            . ' diagnostic of the other producer.',
+            'Only the selected producer and filter-exempt diagnostics should remain.',
         );
     }
 
     /**
      * Paths 3 and 4: `suppress_paths` and `suppress_namespaces` keyed by the
-     * producer. Neither producer has a finding they could remove, so both are
+     * producer. None of these producers has a finding they could remove, so both are
      * refused at load rather than accepted and inert.
      */
     #[Test]
     #[DataProvider('provideProducerSuppressions')]
-    public function itRefusesPerRuleSuppressionOnEitherProducer(string $producer, string $option, string $value): void
+    public function itRefusesPerRuleSuppressionOnProjectAndDirectiveProducers(string $producer, string $option, string $value): void
     {
         self::assertStringContainsString(
             \sprintf('Option "%s" for rule "%s" can never apply', $option, $producer),
@@ -317,7 +326,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
      */
     public static function provideProducerSuppressions(): iterable
     {
-        foreach ([self::LAYER_PRODUCER, self::DIRECTIVE_PRODUCER] as $producer) {
+        foreach ([self::LAYER_PRODUCER, ArchitectureChannels::DIRECTION_USE, self::DIRECTIVE_PRODUCER] as $producer) {
             yield $producer . ' paths' => [$producer, 'suppress_paths', 'regex:.*'];
             yield $producer . ' namespaces' => [$producer, 'suppress_namespaces', 'subtree:Silencing'];
         }
@@ -358,6 +367,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
     public static function provideProducers(): iterable
     {
         yield self::LAYER_PRODUCER => [self::LAYER_PRODUCER, self::LAYER_DIAGNOSTICS];
+        yield ArchitectureChannels::DIRECTION_USE => [ArchitectureChannels::DIRECTION_USE, [ArchitectureChannels::DIRECTION_USE]];
         yield self::DIRECTIVE_PRODUCER => [self::DIRECTIVE_PRODUCER, self::DIRECTIVE_DIAGNOSTICS];
         foreach (self::LIMIT_DIAGNOSTICS as $producer => $channel) {
             yield $producer => [$producer, [$channel]];
@@ -369,7 +379,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
      */
     private static function allDiagnostics(): array
     {
-        return [...self::LAYER_DIAGNOSTICS, ...self::DIRECTIVE_DIAGNOSTICS, ...array_values(self::LIMIT_DIAGNOSTICS)];
+        return [...self::FILTER_EXEMPT, ...self::DIRECTIVE_DIAGNOSTICS, ...array_values(self::LIMIT_DIAGNOSTICS)];
     }
 
     /**

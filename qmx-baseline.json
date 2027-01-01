@@ -471,7 +471,7 @@
       {
         "channel": "health.coupling",
         "magnitudes": [
-          49.2
+          49.1
         ]
       }
     ],
@@ -509,7 +509,7 @@
       {
         "channel": "health.coupling",
         "magnitudes": [
-          49.0
+          48.9
         ]
       }
     ],
@@ -607,6 +607,14 @@
         ]
       }
     ],
+    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Configuration": [
+      {
+        "channel": "coupling.instability",
+        "magnitudes": [
+          0.9583333333333334
+        ]
+      }
+    ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\Observation": [
       {
         "channel": "coupling.cbo",
@@ -627,7 +635,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          17
+          19
         ]
       },
       {
@@ -651,6 +659,22 @@
         ]
       }
     ],
+    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ClassContext\\Names": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.5454545454545454
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\RequiredRoot": [
+      {
+        "channel": "coupling.instability",
+        "magnitudes": [
+          0.9
+        ]
+      }
+    ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\Pairing": [
       {
         "channel": "coupling.distance",
@@ -663,7 +687,15 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          17
+          19
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Observation\\DirectionUse": [
+      {
+        "channel": "health.maintainability",
+        "magnitudes": [
+          43.7
         ]
       }
     ],
@@ -671,13 +703,13 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          19
+          22
         ]
       },
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.609756
+          0.6231884057971014
         ]
       }
     ],
@@ -1088,6 +1120,14 @@
         "channel": "coupling.cbo",
         "magnitudes": [
           21
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture": [
+      {
+        "channel": "health.maintainability",
+        "magnitudes": [
+          49.4
         ]
       }
     ],

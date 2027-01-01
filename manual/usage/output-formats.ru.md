@@ -1669,6 +1669,39 @@ hider, отсутствующие среди источников селекто
     запись в непроверенные файлы. Поднять стартовый лимит можно командой
     `php -d memory_limit=1G bin/qmx check src/`.
 
+## Доказательства использования направлений { #direction-evidence }
+
+Для [`architecture.direction-use`](../rules/architecture/dependencies.ru.md#direction-use)
+читайте `policy.obligations[].evidence` даже при `--format-opt=violations=0`.
+У каждой записи `category: directions` область проверки — `scope: internal-static`:
+
+- `view`, `from` (потребитель), `to`, `roots`, `relations` (виды связей после
+  раскрытия псевдонимов или `null` для всех) и `omissions` описывают охват проверки.
+- `source`, `grantSource` и `reserveSource` указывают источники выбора направления,
+  разрешения и резерва. `reserve` хранит причину даже для устаревшего резерва.
+  Без резерва оба его поля равны `null`.
+- `status` принимает значения `witnessed`, `unused`, `exempt`, `stale-reference`
+  или `unknown`. Поле `site` равно `null` либо содержит объявление потребителя
+  `declaration`, логическую цель `target`, `file`, `line` и `kind`.
+  `partialRanking: true` означает, что подтверждённую ссылку сохранили до
+  завершения сравнения всех кандидатов.
+
+Смотрите вместе `state`, `reasons` и `breaches` обязательства. Например,
+при `unjudged` уже может быть известна ошибка устаревшего резерва. Для `skipped`
+указана причина пропуска. Локальные ответы (`local: true`) не входят в счётчики проекта.
+
+Для пропущенного направления в `policy.obligations[].declaration` сохраняются
+поля `category`, `view`, `from`, `to`, `roots`, `relations`, `source`, `grantSource`,
+`reserveSource` и `reserve` из конфигурации до отбора. Если локальная настройка
+заменила резерв проекта, здесь видна исходная причина, а локальный ответ идёт
+отдельно. В объявлении нет места фактической ссылки и результата проверки.
+
+Если причина отключения направления длиннее 256 байт, `reasons` указывает,
+где найти полное объяснение. Запустите обычную проверку с `--format=suppressed`
+и посмотрите `statement` и `layer` в записи `notRun` с
+`producer: architecture.direction-use`. При отказе до начала анализа в строгом
+режиме отчёт об обязательствах не формируется.
+
 ## Selection removals и skipped producers
 
 `selection` — восьмой suppression mechanism. Он содержит реально порождённые

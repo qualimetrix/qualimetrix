@@ -1668,6 +1668,40 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
     qmx skips writes to any file it could not verify. To raise the startup
     limit, run `php -d memory_limit=1G bin/qmx check src/`.
 
+## Direction evidence { #direction-evidence }
+<!-- man: guide direction-evidence -->
+
+For [`architecture.direction-use`](../rules/architecture/dependencies.md#direction-use),
+read `policy.obligations[].evidence` even with `--format-opt=violations=0`.
+Each `category: directions` record has `scope: internal-static`:
+
+- `view`, `from` (consumer), `to`, `roots`, `relations` (expanded kinds or
+  `null` for all) and `omissions` describe what was checked.
+- `source`, `grantSource` and `reserveSource` identify the selection, permission
+  and reserve origins. `reserve` keeps the reason even when stale. Both reserve
+  fields are `null` without a reserve.
+- `status` is `witnessed`, `unused`, `exempt`, `stale-reference` or `unknown`.
+  `site` is `null` or contains the source `declaration`, logical `target`,
+  `file`, `line` and `kind`. `partialRanking: true` means a confirmed site
+  was retained before all candidates could be ranked.
+
+Read the obligation's `state`, `reasons` and `breaches` together. For example,
+an `unjudged` answer can still identify a stale reserve. A `skipped` check
+explains why it did not run. Local answers (`local: true`) are separate from
+project counts.
+
+For a skipped direction, `policy.obligations[].declaration` preserves
+`category`, `view`, `from`, `to`, `roots`, `relations`, `source`, `grantSource`,
+`reserveSource` and `reserve` as configured before selection. If a local
+setting replaces a project reserve, read the original reason here and the
+local answer separately. A declaration has no observed site or verdict.
+
+For a direction selection cause longer than 256 bytes, `reasons` points
+to the full explanation. Run an ordinary check with `--format=suppressed`
+and read `statement` and `layer` in the `notRun` entry for
+`producer: architecture.direction-use`. A strict preflight refusal does
+not produce an obligations report.
+
 ## Selection removals and skipped producers
 
 `selection` is the eighth suppression mechanism. It contains actual produced

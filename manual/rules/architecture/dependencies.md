@@ -46,7 +46,7 @@ Layer-violation findings belong to the source declaration. Git reports,
 including `--report-strict`, retain them only when the source file changed.
 Changing only the target does not retain an outgoing violation.
 
-The seven architecture configuration diagnostics — `architecture.coverage-gap`,
+The seven configuration diagnostics of `architecture.layer-declaration` — `architecture.coverage-gap`,
 `architecture.unreachable-layer`, `architecture.pending-layer-matched`,
 `architecture.potential-shadow`,
 `architecture.view-refinement`, `architecture.empty-template` and `architecture.required-root` — have no severity options of their own; they
@@ -329,6 +329,123 @@ Everything referenced inside an attribute's **arguments** — `Repo::class`, `Fo
 
 `attribute_argument` joins no alias. A `relations:` list that used to admit such a reference through `static_access`, `new` or another alias now reports `architecture.layer-violation`, for example `Layer "domain" must not depend on layer "infra" (App\Domain\E → App\Infra\Repo, uses in attribute argument)`. Add `attribute_argument` to `relations:` to allow it. The `edge.type` of the affected baseline entries changes, so each shows up as one stale entry and one new one; see [Baseline](../../usage/baseline.md).
 
+## Does a permission still have a consumer? { #direction-use }
+<!-- man: rule architecture.direction-use -->
+<!-- man: config architecture.require_use -->
+
+**Rule ID:** `architecture.direction-use`
+
+**Severity:** Error (fixed)
+
+Select an exact `allow` direction when you want to remove the permission
+as soon as the last internal reference disappears. This project validator
+is enabled by default and checks only the directions you list. It runs
+independently of `architecture.layer-declaration` and `architecture.layer-violation`.
+Its only rule setting is `enabled`. A project error survives baseline,
+inline and path suppressions, and Git projection.
+
+```yaml
+paths: [src, tests]
+architecture:
+  layers:
+    - {name: orders, patterns: ['App\Orders\**']}
+    - {name: billing, patterns: ['App\Billing\**']}
+  allow:
+    orders:
+      - {target: billing, relations: [type_reference, docblock]}
+  required_roots:
+    src/Orders: [orders]
+  require_use:
+    directions:
+      - {from: orders, to: billing, roots: [src/Orders]}
+```
+
+```bash
+bin/qmx check --strict-policy --format=json
+```
+
+Suppose `OrderService` accepts a Billing `Invoice` and its PHPDoc mentions
+`list<Receipt>` from Billing. Removing the parameter leaves the `docblock`
+reference. Remove that too, keeping both layers populated, and a complete
+check reports `unused`. Remove the permission and its `directions` entry
+together with any matching reserve. If the list becomes empty, remove `require_use`.
+
+### What counts
+
+One direct static reference of a permitted kind between project declarations
+with certain layer assignments suffices. `from` is the consumer layer.
+All its members count, including those outside the listed directories.
+Placement errors remain separate. A forbidden kind cannot prove use.
+Visibility, cycle marks, suppressions, baselines and Git report filters do
+not change the evidence. A reference can also violate `exposes`.
+The check makes no claim about runtime calls, container wiring, indirect
+paths, individual class pairs or use of every exported type.
+
+### Reading the result
+
+| `status`          | Meaning and action                                                                                                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `witnessed`       | Inspect the reported site. If the direction has a reserve, remove the stale reserve (error).                                                                                                 |
+| `unused`          | No eligible reference remains (error). Remove the grant or document a planned use.                                                                                                           |
+| `exempt`          | Absence is proven and a reserve explains it. Review the reason when the design changes.                                                                                                      |
+| `stale-reference` | Complete template expansion shows the named instance is missing (error). Correct the target and its references, even if reserved. `architecture.empty-template` can report it independently. |
+| `unknown`         | Inspect `reasons` and any known `breaches`. A reserve cannot resolve missing evidence.                                                                                                       |
+
+For a planned integration, add this list **inside** `require_use`:
+
+```yaml
+reserves:
+  - {category: directions, from: orders, to: billing, reason: 'Invoice imports start next release'}
+```
+
+Before concluding absence, QMX must establish project declarations on both
+sides, stable ownership and coverage of all possible consumers. Check
+Composer `autoload` and `autoload-dev`, including classmaps and individual
+files. If `tests/` could contain the only consumer, scanning just `src/`
+can give `unknown` even with a passing required root. Include the missing
+paths in project configuration. A file exception does not prove absence.
+An unresolved target, a vendor-only layer or an ambiguous assignment can
+also prevent a decision. A site counts through a gap only if both owners
+are certain. An unscanned directory or a parse failure can hide another
+declaration with different capitalization. If that spelling could change
+a case-sensitive layer match, the answer can be `unknown` even with a
+visible reference. In that case a reserve cannot be declared stale.
+
+Proving absence requires an applicable PSR-4 directory in the project's
+autoload policy. With only PSR-0, `classmap` or `files`, QMX can still show
+a verified use, but absence stays `unknown`. If QMX cannot read all mappings
+or finish checking their targets, `omissions` reports that limitation.
+
+**PSR-4 at the project root.** With `"psr-4": {"App\\": ""}` and
+`paths: [.]`, even an empty `vendor/`, `.git/` or `node_modules/` directory
+prevents QMX from proving absence. QMX skips these directories without
+listing them. Without a verified use, the answer stays `unknown` even with a reserve.
+Adding `exclude` leaves that gap in place. Setting `paths: [src]` leaves
+the declared root unscanned. If the project code lives under `src/`, map
+the prefix to `src/` in Composer and include that directory in the analysis.
+
+The same limit applies to skipped directories inside a PSR or `classmap`
+root. Composer can build optimized classmaps from PSR directories, including
+sources QMX skips such as `.inc`, `.hh` and `.PHP`. Even when optimization
+omits the configured `vendor/` directory, ordinary PSR lookup can still
+reach it. Explicit classmaps and package mappings can also expose files
+independently. QMX does not infer a directory's contents from the loader mode.
+
+On a completed run, a known error gives exit 2 even with `--fail-on=none`.
+If a proven site cannot fit in the report, the answer is `unknown` and
+any stale reserve error remains visible. Under `--strict-policy` an
+unresolved project obligation takes precedence (4). A retained site with
+`partialRanking: true` still proves use. All views share the direction
+check's limits per run: 4,000,000 work units, 128 MiB of accounted memory
+and 8 MiB for site details after escaping. If a limit interrupts the search,
+unchecked candidates prevent a conclusion of `unused` or `exempt`.
+
+**See also:**
+
+- [Architecture configuration](../../getting-started/configuration.md#architecture) — selection, grants and imports
+- [Required roots](coverage.md#required-roots) — check the location of consumers
+- [Policy evidence](../../usage/output-formats.md#direction-evidence) — read the witness and origins
+
 ## Public surfaces { #internal-access }
 <!-- man: rule architecture.internal-access -->
 <!-- man: config architecture.layers.exposes -->
@@ -482,7 +599,7 @@ rules:
       - subtree: src/Legacy
 ```
 
-The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_paths` for producers that report on code before building their Options. Some producers [refuse a non-empty list at load](../../getting-started/configuration.md#per-rule-project-scoped-producers) (exit 3). Among the architecture rules these are `architecture.layer-declaration` and `architecture.unassigned-class`: their findings are about the project and cannot be addressed by path or namespace. For cycles, narrow what counts as an edge with [`ignore-relations`](cycles.md#ignoring-dependency-kinds); the rule's page says what else applies. Per-rule exclusions are counted and reported like those of other rules; see [Visibility](../../getting-started/configuration.md#rules).
+The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_paths` for producers that report on code before building their Options. Some producers [refuse a non-empty list at load](../../getting-started/configuration.md#per-rule-project-scoped-producers) (exit 3). Among the architecture rules these are `architecture.direction-use`, `architecture.layer-declaration` and `architecture.unassigned-class`: their findings are about the project and cannot be addressed by path or namespace. For cycles, narrow what counts as an edge with [`ignore-relations`](cycles.md#ignoring-dependency-kinds); the rule's page says what else applies. Per-rule exclusions are counted and reported like those of other rules; see [Visibility](../../getting-started/configuration.md#rules).
 
 ## Implementation notes
 

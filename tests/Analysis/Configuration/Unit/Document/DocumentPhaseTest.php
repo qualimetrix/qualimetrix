@@ -47,6 +47,31 @@ use Qualimetrix\Tests\Analysis\Configuration\Fixtures\Document\SampleDocument;
 final class DocumentPhaseTest extends TestCase
 {
     #[Test]
+    public function itJudgesExplicitFieldsInEachLayerWithoutRequiringAbsentKeys(): void
+    {
+        $schema = new DocumentSchema([new class implements DocumentSectionSchemaInterface {
+            public function declaration(): SectionDeclaration
+            {
+                $text = NodeSchema::scalar(ScalarForm::String);
+                return new SectionDeclaration('sample', NodeSchema::map([
+                    'some_map' => NodeSchema::map(['value' => $text])->withWording(unwrittenRefusal: 'Expected a value.')->withWording(hint: 'Supply a map.'),
+                    'items' => NodeSchema::list($text)->withWording(unwrittenRefusal: 'Expected a value.')->judgedInEachLayer(static function (): void {}),
+                    'optional' => $text,
+                ]));
+            }
+        }]);
+        $valid = SampleDocument::file(['sample' => ['items' => [], 'optional' => null]]);
+        self::assertSame(['items' => []], DocumentComposer::compose($schema, [$valid])->get('sample')?->plain());
+        foreach ([null, [], ['value' => null]] as $empty) {
+            $lower = SampleDocument::preset(['sample' => ['someMap' => $empty, 'items' => null]]);
+            $error = self::refusal(static fn() => DocumentComposer::compose($schema, [$lower, $valid]));
+            self::assertSame(['sample', 'someMap'], $error->position()?->segments);
+            self::assertCount(1, $error->further());
+            self::assertSame(['sample', 'items'], $error->further()[0]->position()?->segments);
+        }
+    }
+
+    #[Test]
     public function itReadsAKnownKeyWrittenAsTildeAsUnwrittenSoTheLowerLayerStands(): void
     {
         $document = SampleDocument::compose(

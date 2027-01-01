@@ -137,6 +137,36 @@ final class CheckCommandProjectScopedGateTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsTheUnusedDirectionInAnEmptyGitReport(): void
+    {
+        file_put_contents('composer.json', '{"autoload":{"psr-4":{"Demo\\\\":"src/"}}}');
+        file_put_contents('qmx.yaml', <<<'YAML'
+            architecture:
+              layers:
+                - {name: client, patterns: ['Demo\A']}
+                - {name: api, patterns: ['Demo\B']}
+              allow: {client: [api]}
+              required_roots: {src: [client, api]}
+              require_use:
+                directions: [{from: client, to: api, roots: [src]}]
+            YAML);
+        $options = [
+            'paths' => [], '--only-rule' => ['architecture.direction-use'], '--format' => 'json',
+            '--rule-opt' => [], '--fail-on' => 'none',
+        ];
+        $keys = [];
+        foreach ([[], ['--report' => 'git:staged', '--report-strict' => true]] as $report) {
+            $tester = $this->runCheck($options + $report);
+            self::assertSame(self::EXIT_ERROR, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
+            $result = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame(['architecture.direction-use'], array_column($result['violations'], 'channel'));
+            $keys[] = $result['violations'][0]['occurrence'];
+        }
+        self::assertNotEmpty($keys[0]);
+        self::assertSame($keys[0], $keys[1]);
+    }
+
+    #[Test]
     public function itJudgesWorkingCopyPlacementAcrossPartialStagingAndHistoricalReports(): void
     {
         file_put_contents('qmx.yaml', <<<'YAML'

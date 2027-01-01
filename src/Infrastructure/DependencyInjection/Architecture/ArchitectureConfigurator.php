@@ -26,6 +26,7 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
     private const string ARCHITECTURE_POLICY = 'Qualimetrix\\Analysis\\Policy\\Architecture\\ArchitecturePolicy';
     private const string ARCHITECTURE_SECTION = 'Qualimetrix\\Analysis\\Policy\\Architecture\\Configuration\\ArchitectureSection';
     private const string LAYER_DECLARATION_VALIDATOR = 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\LayerDeclarationValidator';
+    private const string DIRECTION_USE_VALIDATOR = 'Qualimetrix\\Analysis\\Policy\\Architecture\\DirectionUse\\DirectionUseValidator';
     private const string LAYER_EVIDENCE_COLLECTOR = 'Qualimetrix\\Analysis\\Policy\\Architecture\\Observation\\LayerEvidenceCollector';
     private const string LAYER_VIOLATION_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerViolation\\LayerViolationRule';
     private const string INTERNAL_ACCESS_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\InternalAccessRule';
@@ -43,7 +44,7 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
     {
         $loader = EvidenceRegistration::loader($container, $this->srcDir);
         $rules = EvidenceRegistration::rules();
-        foreach (['LayerViolation', 'InternalAccess', 'ContractLeak', 'GroupCycle', 'LayerDeclaration', 'Movement', 'Reach', 'EntryPoint'] as $subject) {
+        foreach (['LayerViolation', 'InternalAccess', 'ContractLeak', 'GroupCycle', 'LayerDeclaration', 'DirectionUse', 'Movement', 'Reach', 'EntryPoint'] as $subject) {
             $loader->registerClasses(
                 $rules,
                 'Qualimetrix\\Analysis\\Policy\\Architecture\\' . $subject . '\\',
@@ -88,7 +89,12 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
         $container->register(AssignmentRecordsInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\Records\\AssignmentStream');
     }
 
-    /** Registers observation and the validator before the unassigned-class channel to preserve published order. */
+    /**
+     * Register observation and both validators before the unassigned-class
+     * channel to preserve publication order. The validators must share the
+     * collector: each needs the same final assignments even when the other
+     * producer is disabled.
+     */
     private function registerLayerVerdicts(ContainerBuilder $container): void
     {
         $options = EvidenceRegistration::ruleOptions(self::LAYER_VIOLATION_RULE);
@@ -108,10 +114,12 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
                 '$processor' => new Reference(self::ARCHITECTURE_POLICY),
             ]);
 
-        $container->register(self::LAYER_DECLARATION_VALIDATOR)
-            ->setArguments([new Reference(self::LAYER_EVIDENCE_COLLECTOR)])
-            ->setAutoconfigured(true)
-            ->setAutowired(false)
-            ->setLazy(true);
+        foreach ([self::DIRECTION_USE_VALIDATOR, self::LAYER_DECLARATION_VALIDATOR] as $validator) {
+            $container->register($validator)
+                ->setArguments([new Reference(self::LAYER_EVIDENCE_COLLECTOR)])
+                ->setAutoconfigured(true)
+                ->setAutowired(false)
+                ->setLazy(true);
+        }
     }
 }

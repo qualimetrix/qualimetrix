@@ -89,8 +89,9 @@ details. `--limit` (positive, default 50) shortens the preview only. Missing, in
 or inconsistent snapshots fail with exit 3. `--verify` checks live source
 freshness and is unavailable here.
 
-`snapshot-v5` records [required roots](../rules/architecture/coverage.md#required-roots).
-Fixed reads reject `snapshot-v4` before loading the body, even for projects
+`snapshot-v6` records [required roots](../rules/architecture/coverage.md#required-roots),
+file exceptions and the [direction policy](../rules/architecture/dependencies.md#direction-use).
+Fixed reads reject `snapshot-v5` and earlier before loading the body, even for projects
 without views. Old pins stay in history. Read an old ID with the creating
 build or run `snapshot:create` on the original inputs to get a new ID.
 
@@ -504,11 +505,19 @@ For live exports, repeat `--path` to select analysis roots. A fixed ID rejects
 preview limit. JSON includes `scope`, `complete`, `failures`, `coverage`,
 `views`, `viewDetails` and `assignments`, without private freshness data.
 `viewDetails[].policy` includes nonempty `requiredRoots` (directory to layer
-list) and `requiredRootExceptions` (file to reason). `snapshot:diff` reports
+list) and `requiredRootExceptions` (file to reason). When present, `directionUses`
+lists `from`, `to`, `roots` and the optional `reserve` reason. Relation filters
+remain in `allow`. Run `check` to verify current use. `snapshot:diff` reports
 their changes under `policy` even when membership is unchanged. For example,
 `requiredRoots[0].layers[0]` and `requiredRootExceptions[0].reason` refer
 to entries in byte-sorted path order. Saved policy cannot establish that
 the directories and files are present today.
+
+The export also includes selected directions, their root references and
+reserves with reasons when configured. `snapshot:diff` reports changes to
+this policy even with identical layer assignments. Use `check` on the source
+tree for a live verdict: a snapshot stores neither the selected witness nor
+proof that the permission is unused.
 
 Read `nodes[]` for each declaration, including isolated ones. `status` is
 `declared`, `external` or `unresolved`; `kind`, `file` and `line` are null

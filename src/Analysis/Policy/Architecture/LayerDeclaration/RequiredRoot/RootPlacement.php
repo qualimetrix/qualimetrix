@@ -8,13 +8,13 @@ use Closure;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
-use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewPlacement;
 
 /**
  * Reuse the declaration index across views; never retry a refused allocation.
  *
- * @phpstan-import-type Refinement from ViewBinding
+ * @phpstan-import-type Refinement from ViewPlacement
  */
 final class RootPlacement
 {
@@ -99,11 +99,11 @@ final class RootPlacement
     {
         $problem = $index->evidence->supportProblem;
         if ($problem === null) {
-            if ($this->witnessFailure !== null && ViewBinding::usesWitnessBudget($this->views[$name], $index->safe)) {
+            if ($this->witnessFailure !== null && ViewPlacement::usesWitnessBudget($this->views[$name], $index->safe)) {
                 return $this->witnessFailure;
             }
-            $this->refinement ??= ViewBinding::refinement();
+            $this->refinement ??= ViewPlacement::refinement();
         }
-        return ViewBinding::placement($this->views[$name], $index->safe, $this->refinement, $problem, $this->replayed);
+        return ViewPlacement::placement($this->views[$name], $index->safe, $this->refinement, $problem, $this->replayed);
     }
 }

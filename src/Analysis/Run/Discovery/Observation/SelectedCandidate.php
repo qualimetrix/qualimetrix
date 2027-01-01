@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Discovery\Observation;
 
 use LogicException;
+use Qualimetrix\Analysis\Run\Discovery\Scope\DirectionSources;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateAddress;
 use Qualimetrix\Analysis\Run\Source\SourceStat;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -85,6 +86,44 @@ final readonly class SelectedCandidate
     public function matchesDelivery(string $input, string $published): bool
     {
         return $this->input === $input && $this->published === $published;
+    }
+
+    public function winnerMatches(?string $input, ?DirectionSources $direction): bool
+    {
+        if ($input !== $this->input || $this->binding === null) {
+            return false;
+        }
+        $direction?->coverage->winner($this->binding['canonicalPath']);
+
+        return true;
+    }
+
+    /** @param Sample $sample */
+    public function matchesSurvey(array $sample, ?DirectionSources $direction): bool
+    {
+        if ($this->binding === $sample) {
+            return true;
+        }
+        if ($direction === null) {
+            return false;
+        }
+        $direction->changed($this->published);
+
+        return true;
+    }
+
+    public function confirmedRoute(AbsolutePath $project, ?DirectionSources $direction): bool
+    {
+        $stable = $this->stillMatches();
+        if ($stable) {
+            return $this->publishedAsExpected($project);
+        }
+        if ($direction === null || $this->decision !== 'winner' || !$this->publishedAsExpected($project)) {
+            return false;
+        }
+        $direction->changed($this->published);
+
+        return true;
     }
 
     public function publishedAsExpected(AbsolutePath $root): bool

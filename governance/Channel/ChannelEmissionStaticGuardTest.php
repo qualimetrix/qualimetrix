@@ -443,6 +443,8 @@ final class ChannelEmissionStaticGuardTest extends TestCase
                 'LayerDeclarationRule delegates architecture.unmatched-type findings here.',
             'src/Analysis/Policy/Architecture/LayerDeclaration/RequiredRoot/RootAnswer.php' =>
                 'LayerDeclarationValidator and LayerDeclarationRule delegate root breaches and stale exception warnings here.',
+            'src/Analysis/Policy/Architecture/DirectionUse/DirectionAnswer.php' =>
+                'DirectionUseValidator delegates project permission breaches here.',
             'src/Analysis/Policy/Architecture/LayerDeclaration/DeclaredLayerReachability.php' =>
                 'Reached from LayerDeclarationValidator, a configuration validator rather than a rule, so no'
                 . ' rule class chain leads here at all.',

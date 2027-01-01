@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Discovery\Observation;
 
+use Qualimetrix\Analysis\Run\Discovery\Scope\DirectionSources;
 use Qualimetrix\Analysis\Run\Source\SourceStat;
 use SplFileInfo;
 
@@ -31,7 +32,15 @@ final class CandidatePasses
 
     private ?SelectedCandidate $unreadable = null;
 
+    public private(set) ?DirectionSources $direction = null;
+
     public function __construct(private readonly AssignmentBudget $work) {}
+
+    public function observeDirections(): void
+    {
+        $budget = new InventoryBudget(storageBytes: 134_217_728);
+        $this->direction = new DirectionSources($budget->admit(...));
+    }
 
     /** @param iterable<string> $names */
     public function walked(iterable $names): void
@@ -122,7 +131,7 @@ final class CandidatePasses
                 return;
             }
             if ($decision === 'winner') {
-                if (!isset($files[$name]) || $files[$name]->getPathname() !== $input) {
+                if (!isset($files[$name]) || !$row->winnerMatches($files[$name]->getPathname(), $this->direction)) {
                     $this->fail('Candidate winner differs from the selected input.');
                     return;
                 }
@@ -138,6 +147,10 @@ final class CandidatePasses
         $row = $this->winners[$name] ?? null;
         if ($row?->input === $input) {
             $this->unreadable ??= $row;
+            if ($this->direction !== null) {
+                $this->direction->fail($this->missing($row));
+                unset($this->winners[$name]);
+            }
         }
     }
 
@@ -164,7 +177,7 @@ final class CandidatePasses
             return false;
         }
         foreach ($this->routes as $row) {
-            if (!$pass->confirm($row->input, $row->published) || !$row->stillMatches() || !$row->publishedAsExpected($this->work->project)) {
+            if (!$pass->confirm($row->input, $row->published) || !$row->confirmedRoute($this->work->project, $this->direction)) {
                 $this->fail($pass->explain($pass->stage, 'A candidate route changed after selection.'));
 
                 return false;

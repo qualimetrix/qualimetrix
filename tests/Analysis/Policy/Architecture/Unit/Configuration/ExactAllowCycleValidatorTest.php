@@ -14,8 +14,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\Document\SectionSpot;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ExactAllowCycleValidator;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\SectionSpot;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\AllowListBuilder;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 

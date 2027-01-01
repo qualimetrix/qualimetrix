@@ -1,0 +1,125 @@
+--- candidate
++++ reference (mapped)
+@@ -13,6 +13,6 @@
+-        "violationCount": 1,
+-        "errorCount": 1,
+-        "warningCount": 0,
+-        "infoCount": 0,
+-        "techDebtMinutes": 15,
+-        "debtPer1kLoc": 576.9
++        "violationCount": 0,
++        "errorCount": 0,
++        "warningCount": 0,
++        "infoCount": 0,
++        "techDebtMinutes": 0,
++        "debtPer1kLoc": 0
+@@ -45,85 +45,5 @@
+-        "required": 3,
+-        "evaluated": 3,
+-        "skipped": 0,
+-        "unjudged": 0,
+-        "obligations": [
+-            {
+-                "owner": "architecture.direction-use",
+-                "key": "7:default:directions:7:billing:orders",
+-                "label": "View default, direction billing \u2192 orders",
+-                "channel": "architecture.direction-use",
+-                "level": "project",
+-                "local": false,
+-                "state": "evaluated",
+-                "reasons": [],
+-                "breaches": [
+-                    {
+-                        "reference": "architecture.direction-use:project::15dee495887f8dea",
+-                        "channel": "architecture.direction-use",
+-                        "message": "View \"default\", direction billing \u2192 orders: No eligible dependency uses this permission.",
+-                        "path": "",
+-                        "line": null
+-                    }
+-                ],
+-                "outside": 0,
+-                "evidence": [
+-                    {
+-                        "category": "directions",
+-                        "view": "default",
+-                        "from": "billing",
+-                        "to": "orders",
+-                        "roots": [
+-                            "src/Billing"
+-                        ],
+-                        "relations": null,
+-                        "source": "qmx.yaml architecture.require_use.directions[0]",
+-                        "grantSource": "qmx.yaml architecture.allow.billing[0]",
+-                        "reserveSource": null,
+-                        "reserve": null,
+-                        "omissions": [],
+-                        "status": "unused",
+-                        "partialRanking": false,
+-                        "site": null,
+-                        "scope": "internal-static"
+-                    }
+-                ]
+-            },
+-            {
+-                "owner": "architecture.direction-use",
+-                "key": "7:default:directions:7:billing:receipts",
+-                "label": "View default, direction billing \u2192 receipts",
+-                "channel": "architecture.direction-use",
+-                "level": "project",
+-                "local": false,
+-                "state": "evaluated",
+-                "reasons": [],
+-                "breaches": [],
+-                "outside": 0,
+-                "evidence": [
+-                    {
+-                        "category": "directions",
+-                        "view": "default",
+-                        "from": "billing",
+-                        "to": "receipts",
+-                        "roots": [
+-                            "src/Billing"
+-                        ],
+-                        "relations": null,
+-                        "source": "qmx.yaml architecture.require_use.directions[1]",
+-                        "grantSource": "qmx.yaml architecture.allow.billing[1]",
+-                        "reserveSource": null,
+-                        "reserve": null,
+-                        "omissions": [],
+-                        "status": "witnessed",
+-                        "partialRanking": false,
+-                        "site": {
+-                            "declaration": "declaration:class:Corpus\\Billing\\Invoice@src/Billing/Invoice.php",
+-                            "target": "Corpus\\Receipts\\Receipt",
+-                            "file": "src/Billing/Invoice.php",
+-                            "line": 11,
+-                            "kind": "property_type"
+-                        },
+-                        "scope": "internal-static"
+-                    }
+-                ]
+-            },
++        "required": 1,
++        "evaluated": 1,
++        "skipped": 0,
++        "unjudged": 0,
++        "obligations": [
+@@ -938,11 +858,7 @@
+-    "violations": [
+-        
+-    ],
+-    "violationsMeta": {
+-        "total": 1,
+-        "shown": 1,
+-        "limit": null,
+-        "truncated": false,
+-        "byRule": {
+-            "architecture.direction-use": 1
+-        }
++    "violations": [],
++    "violationsMeta": {
++        "total": 0,
++        "shown": 0,
++        "limit": null,
++        "truncated": false,
++        "byRule": []

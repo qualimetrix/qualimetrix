@@ -6,7 +6,7 @@ namespace Qualimetrix\Infrastructure\Console\RunSetup\Finding;
 
 use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
-
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\ResolvedRunConfiguration;
 use Qualimetrix\Reporting\Contract\OutputFormat;
 use Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions;
@@ -32,13 +32,30 @@ final readonly class CheckResolvedConfiguration
             return $conflict;
         }
         $enablement = $this->findingConfiguration->enablement ?? throw new LogicException('Missing rule selection.');
-        $seed = $this->findingConfiguration->resolvedOptions?->policySeed($enablement->policyOmission(...));
+        // A refusal has no suppressed report. Keep one full import chain for all direction pairs.
+        $longDirectionCause = null;
+        $seed = $this->findingConfiguration->resolvedOptions?->policySeed(
+            static function (string $owner, $channel, $level) use ($enablement, &$longDirectionCause): ?string {
+                if ($owner !== ArchitectureChannels::DIRECTION_USE) {
+                    return $enablement->policyOmission($owner, $channel, $level);
+                }
+                $cause = $longDirectionCause ?? $enablement->policyOmission($owner, $channel, $level);
+                if ($cause === null || \strlen($cause) <= 256) {
+                    return $cause;
+                }
+                $longDirectionCause = $cause;
+                return 'see direction selection below';
+            },
+        );
         $source = implode(', ', $sources);
         if ($seed === null || $seed->required === 0) {
             return "Strict policy (source: $source, required: 0). Configure project obligations before enabling --strict-policy.";
         }
         $conflicts = $seed->conflicts();
         if ($conflicts !== []) {
+            if ($longDirectionCause !== null) {
+                $conflicts[] = "Direction selection: $longDirectionCause";
+            }
             return "Strict policy (source: $source): " . implode('; ', $conflicts);
         }
         return null;

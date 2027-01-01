@@ -10,16 +10,25 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\Assign
 /** Counts duplicate predicates and both sides even when evaluation short-circuits. */
 final readonly class MembershipWork
 {
+    private const int DECLARATION_BYTES = 1_048_576;
+
     public function __construct(private AssignmentWork $work) {}
 
     /** Local allowance: one pathological spelling must not consume the next declaration's work. */
     public static function forDeclaration(int $entries, int $length): self
     {
-        $work = AssignmentWork::forPlacement($entries, 1_048_576);
+        $work = AssignmentWork::forPlacement($entries, self::DECLARATION_BYTES);
         $work->bytes($length, 16);
         $work->checkMemory(16 * $length + 8192);
 
         return new self($work);
+    }
+
+    /** A local refusal still consumed work from the enclosing direction audit. */
+    public function includeDeclaration(?self $scan, int $entries): void
+    {
+        $this->work->reserve($entries - ($scan->work->entries ?? 0));
+        $this->work->bytes(self::DECLARATION_BYTES - ($scan->work->bytes ?? 0));
     }
 
     public function placementStep(int $length, int $owners): void
@@ -53,8 +62,19 @@ final readonly class MembershipWork
         $this->scan($spec, $repetitions);
     }
 
-    /** The comparisons alone, for criteria whose construction is already paid. */
+    /** A prepared layer uses literal comparisons directly. Regex cache misses can still compile. */
+    public function layer(LayerDefinition $layer): void
+    {
+        $this->comparisons($layer->membership, 1, 0);
+    }
+
+    /** Include the initial validation and splitting of patterns in an independent scan. */
     public function scan(MembershipSpec $spec, int $repetitions): void
+    {
+        $this->comparisons($spec, $repetitions, min(1, $repetitions));
+    }
+
+    private function comparisons(MembershipSpec $spec, int $repetitions, int $preparations): void
     {
         foreach ([$spec, $spec->exclude] as $side) {
             if ($side === null) {
@@ -69,12 +89,12 @@ final readonly class MembershipWork
                 }
             }
             foreach ($side->patterns as $pattern) {
-                $this->pattern($pattern, $repetitions);
+                $this->pattern($pattern, $repetitions, $preparations);
             }
         }
     }
 
-    private function pattern(string $pattern, int $repetitions): void
+    private function pattern(string $pattern, int $repetitions, int $preparations): void
     {
         $length = \strlen($pattern);
         if (CapturePattern::needsRegex($pattern)) {
@@ -84,7 +104,7 @@ final readonly class MembershipWork
         }
         // Validation and template splitting compile once. Each comparison charges the pattern's
         // length; the entry reserved above bounds its few passes over the pattern and the name.
-        $this->compilation($length, min(1, $repetitions));
+        $this->compilation($length, $preparations);
         $this->work->bytes($length, $repetitions);
     }
 

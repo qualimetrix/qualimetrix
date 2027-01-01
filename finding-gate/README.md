@@ -519,6 +519,8 @@ layers and `coverage: error` so the moved invoice still has a valid assignment.
 `stale-root-exception` removes only `required_roots` and
 `required_root_exceptions` from the `domains` view. The payment file stays
 in the analysis on both sides.
+`direction-use` removes only `architecture.require_use`. Both permissions,
+the required consumer directory and the dependency on receipts remain intact.
 All retained values come from the case. Product tests judge the new clauses;
 the reference cannot evaluate them. Retire these rows when the reference
 supports the new grammar.

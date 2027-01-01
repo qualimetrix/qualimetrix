@@ -32,7 +32,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Ancestry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
@@ -40,7 +39,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ContextCoverage;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\DeclarationRelationIndex;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\DeclarationRelations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ImplicitStringability;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\NameSpellingIndex;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Names\AnalysedDeclarations;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Names\NameSpellingIndex;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
@@ -229,6 +229,22 @@ final class ClassContextFactoryTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('Missing answer: Lib\ParentType');
         $binding->bindForAssignments($graph, [$a], $source, null, []);
+    }
+
+    #[Test]
+    public function itIndexesOrdinaryEndpointsWithoutRescanningDependencyOccurrences(): void
+    {
+        $source = SymbolPath::fromClassFqn('App\Alpha');
+        $doc = SymbolPath::fromClassFqn('Docs\Only');
+        $builtin = SymbolPath::fromClassFqn('countable');
+        $header = self::graphWith([[$source, $builtin, DependencyType::Implements]])->getAllDependencies();
+        $graph = $this->createMock(DependencyGraphInterface::class);
+        $graph->expects(self::never())->method('getAllDependencies');
+        $graph->expects(self::once())->method('getOrdinaryClasses')->willReturn([$source, $doc]);
+        $graph->expects(self::once())->method('getDeclarationDependencies')->willReturn(array_values($header));
+        $graph->expects(self::once())->method('getClassLikeDeclarations')->willReturn([]);
+        $index = new NameSpellingIndex($graph, [$source]);
+        self::assertSame(['App\Alpha', 'Docs\Only', 'countable'], $index->observedNames());
     }
 
     #[Test]

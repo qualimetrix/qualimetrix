@@ -1,2 +1,2 @@
 kind	key	level	reason
-exit	check	*	The forbidden placement of Invoice under Orders is a validator breach with exit 2.
+exit	check	*	The unused permission from Billing to Orders is a validator breach with exit 2.

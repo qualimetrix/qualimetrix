@@ -9,18 +9,23 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Run\Collection\CollectionObservation;
 use Qualimetrix\Analysis\Run\Collection\SourceReader;
+use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
+use Qualimetrix\Analysis\Run\Contract\Configuration\AuthoredExclude;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
+use Qualimetrix\Analysis\Run\Contract\Configuration\PathsAuthorship;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
@@ -30,6 +35,7 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
+use Qualimetrix\Analysis\Run\Discovery\EntryInspectorInterface;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
 use Qualimetrix\Analysis\Run\Discovery\Observation\AssignmentBudget;
 use Qualimetrix\Analysis\Run\Discovery\Observation\AssignmentInputs;
@@ -37,6 +43,8 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\CandidatePasses;
 use Qualimetrix\Analysis\Run\Discovery\Observation\InventoryBudget;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
+use Qualimetrix\Analysis\Run\Discovery\Scope\ClassmapOmissions;
+use Qualimetrix\Analysis\Run\Discovery\Scope\DirectionCoverage;
 use Qualimetrix\Analysis\Run\Observation\RootCheck;
 use Qualimetrix\Analysis\Run\Preparation\AssignmentVerification;
 use Qualimetrix\Analysis\Run\Preparation\CollectionRequests;
@@ -45,6 +53,9 @@ use Qualimetrix\Analysis\Run\Source\Header\HeaderClassifierInterface;
 use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Core\Pattern\PathPattern;
+use Qualimetrix\Core\Pattern\SelectorDefinition;
+use Qualimetrix\Core\Pattern\SelectorKind;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 use ReflectionMethod;
@@ -58,6 +69,8 @@ use WeakReference;
 #[CoversClass(AssignmentBudget::class)]
 #[CoversClass(CandidatePasses::class)]
 #[CoversClass(AssignmentVerification::class)]
+#[CoversClass(DirectionCoverage::class)]
+#[CoversClass(ClassmapOmissions::class)]
 final class AssignmentInputsTest extends TestCase
 {
     private AbsolutePath $root;
@@ -96,6 +109,9 @@ final class AssignmentInputsTest extends TestCase
         ?int $headerEntries = null,
         ?int $requestEntries = null,
         GeneratedFileFilterInterface $filter = new GeneratedFileFilter(),
+        bool $direction = false,
+        ?string $exclude = null,
+        EntryInspectorInterface $inspector = new EntryInspector(),
     ): void {
         $architecture = $this->createMock(LayerPolicyPreparationInterface::class);
         $architecture->expects(self::once())->method('finishRequiredRoots')->willReturnCallback(function (object $binding, RequiredRootEvidence $evidence): void {
@@ -104,20 +120,333 @@ final class AssignmentInputsTest extends TestCase
         });
         $roots = new RootCheck($architecture, ['required'], $policy, $this->root);
         $this->roots = $roots;
-        $roots->observeAssignments($budget ?? new InventoryBudget(), $headerEntries, $requestEntries);
+        $passes = $roots->observeAssignments($budget ?? new InventoryBudget(), $headerEntries, $requestEntries);
+        if ($direction) {
+            $passes->observeDirections();
+        }
         $this->requests = new CollectionRequests($roots);
-        $provider = $this->requests->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter));
+        $provider = $this->requests->discovery(new ProjectFiles(new ProjectWalk($inspector), $filter));
         $inputs = array_map(fn(string $path): AbsolutePath => AbsolutePath::fromString($this->root->value() . '/' . $path), $paths);
-        $universe = new ProjectScopeUniverse($this->root, true, [], [], [], true, [], (new ComposerManifestReader())->read($this->root));
-        $scope = new ProjectScopeMeasurement($universe, $inputs, ProjectScopeState::Covered, []);
-        $run = new RunConfiguration([], $this->root, $policy, $scope, [], AutoloadDevPolicy::Exclude);
-        $files = $provider->discover($run)->withoutReplay();
+        $reader = new ComposerManifestReader();
+        $scope = !$direction
+            ? new ProjectScopeMeasurement(new ProjectScopeUniverse($this->root, true, [], [], [], true, [], $reader->read($this->root)), $inputs, ProjectScopeState::Covered, [])
+            : (new ProjectScopeCoverage($reader))->measure($this->root, $inputs, AutoloadDevPolicy::Exclude, PathsAuthorship::Authored);
+        $selectors = $exclude === null ? [] : [new AuthoredExclude(
+            new PathPattern(new SelectorDefinition(SelectorKind::Exact, $exclude)),
+            [ConfigurationOrigin::of(ConfigurationSource::ConfigFile, 'qmx.yaml')],
+        )];
+        $run = new RunConfiguration([], $this->root, $policy, $scope, $selectors, AutoloadDevPolicy::Exclude);
+        $files = $provider->discover($run);
+        $scope = $scope->withDiscoveredFiles($files);
+        $files = $files->withoutReplay();
         $published = [];
         foreach ($files->eligibleFiles as $file) {
             $published[$file->getPathname()] = SourceReader::publishedPath($file, $this->root);
         }
         $this->discovery = DiscoveryResult::fromDiscovery($run, $scope, $files, array_values($published), $published);
         $this->requests->selected($this->discovery);
+    }
+
+    #[Test]
+    #[TestWith(['{"classmap":["other"]}'])]
+    #[TestWith(['{"classmap":["other/Base.php"]}'])]
+    #[TestWith(['{"files":["other/Base.php"]}'])]
+    #[TestWith(['{"psr-0":{"Unrelated":"other/"}}'])]
+    #[TestWith(['{"psr-4":{"Unrelated\\\\":"other/"}}'])]
+    public function itRequiresRunVisitsForEachDevelopmentPopulation(string $development): void
+    {
+        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"psr-4":{"":"required"}},"autoload-dev":' . $development . '}');
+        foreach ([['required'], ['other', 'required']] as $paths) {
+            $this->start(GeneratedFilePolicy::Include, paths: $paths, direction: true);
+            $scope = $this->finish($this->collect())->directionScope;
+            self::assertNotNull($scope);
+            self::assertSame(\count($paths) === 2, $scope->problem === null);
+            self::assertSame(\count($paths) === 2, $scope->omissions === []);
+            self::assertCount(\count($paths), $scope->verifiedFiles);
+        }
+    }
+
+    #[Test]
+    #[TestWith(['{"autoload":{"classmap":["other"]}}', false])]
+    #[TestWith(['{"autoload-dev":{"classmap":["missing/child"]}}', true])]
+    #[TestWith(['{"autoload-dev":{"files":["boot.inc"]}}', false])]
+    #[TestWith(['{"autoload-dev":{"files":["missing-link"]}}', false])]
+    #[TestWith(['{"autoload-dev":{"files":["required"]}}', false])]
+    #[TestWith(['{"autoload-dev":{"psr-0":{"X":"required/Invoice.php"}}}', false])]
+    #[TestWith(['{"autoload-dev":{"classmap":["other/*"]}}', false])]
+    #[TestWith(['{"autoload-dev":{"classmap":[1]}}', false])]
+    #[TestWith(['{"autoload-dev":{"classmap":["alias"]}}', true])]
+    public function itSeparatesOutsideProbesDamagedTargetsAndConfirmedAbsence(string $manifest, bool $covered): void
+    {
+        $root = $this->root->value();
+        $records = json_decode($manifest, true, flags: \JSON_THROW_ON_ERROR);
+        $records['autoload']['psr-4'] = ['' => 'required'];
+        file_put_contents($root . '/composer.json', json_encode($records, \JSON_THROW_ON_ERROR));
+        file_put_contents($root . '/boot.inc', '<?php class Boot {}');
+        symlink('required', $root . '/alias');
+        symlink('absent', $root . '/missing-link');
+        $this->start(GeneratedFilePolicy::Include, paths: ['required'], direction: true);
+        $scope = $this->finish($this->collect())->directionScope;
+        self::assertNotNull($scope);
+        self::assertSame($covered, $scope->problem === null, $scope->problem ?? '');
+        self::assertSame(['required/Invoice.php' => true], $scope->verifiedFiles);
+    }
+
+    #[Test]
+    #[TestWith([null, 10, 'unavailable or incomplete'])]
+    #[TestWith(['{', 10, 'unavailable or incomplete'])]
+    #[TestWith(['{"autoload":{"psr-4":{"X":1}}}', 10, 'unavailable or incomplete'])]
+    #[TestWith(['{"autoload":{"psr-4":{"X":["missing","required"]}}}', 1, 'target limit reached'])]
+    #[TestWith(['{"autoload":{"psr-4":{"X":"unresolved*"}}}', 10, 'could not be resolved'])]
+    public function itDoesNotDiagnoseAnAbsentNamespaceMapFromIncompleteEvidence(?string $manifest, int $entries, string $reason): void
+    {
+        if ($manifest !== null) {
+            file_put_contents($this->root->value() . '/composer.json', $manifest);
+        }
+        $facts = (new ComposerManifestReader())->read($this->root);
+        $universe = new ProjectScopeUniverse($this->root, true, [], [], [], $facts->psr4Roots() !== [], [], $facts);
+        $budget = new InventoryBudget(entries: $entries);
+        $coverage = new DirectionCoverage($budget->admit(...));
+        $coverage->begin(AutoloadDevPolicy::Exclude);
+        $coverage->observe($universe, []);
+        $coverage->complete(0, 0);
+
+        self::assertStringContainsString($reason, $coverage->problem ?? '');
+        self::assertSame([$coverage->problem], $coverage->omissions);
+    }
+
+    #[Test]
+    public function itReportsTheMissingProofMapAlongsideAnIndependentDirectoryGap(): void
+    {
+        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"classmap":["other"],"psr-4":{"X":"absent"}}}');
+        $this->start(GeneratedFilePolicy::Include, paths: ['required'], direction: true);
+        $scope = $this->finish($this->collect())->directionScope;
+        self::assertNotNull($scope);
+        self::assertStringContainsString('classmap directory was not scanned', $scope->problem ?? '');
+        self::assertStringContainsString('applicable PSR-4', implode(' ', $scope->omissions));
+    }
+
+    #[Test]
+    #[TestWith([null])]
+    #[TestWith(['other'])]
+    public function itCannotCloseAClassmapContainingAnUnparsedSource(?string $exclude): void
+    {
+        file_put_contents($this->root->value() . '/composer.json', '{"autoload-dev":{"classmap":["other"]}}');
+        mkdir(\dirname($this->base) . '/nested');
+        file_put_contents(\dirname($this->base) . '/nested/boot.inc', '<?php class Boot {}');
+        $this->start(GeneratedFilePolicy::Include, direction: true, exclude: $exclude);
+        $scope = $this->finish($this->collect())->directionScope;
+        self::assertNotNull($scope);
+        self::assertStringContainsString('autoload-dev classmap', $scope->problem ?? '');
+        self::assertArrayHasKey('required/Invoice.php', $scope->verifiedFiles);
+    }
+
+    #[Test]
+    #[TestWith(['vendor', 'classmap'])]
+    #[TestWith(['node_modules', 'classmap'])]
+    #[TestWith(['.git', 'classmap'])]
+    #[TestWith(['vendor', 'psr-4'])]
+    #[TestWith(['node_modules', 'psr-0'])]
+    #[TestWith(['.git', 'psr-4'])]
+    public function itTracksOnlyOverlappingAutoloadFloorsWithoutListingThem(string $directory, string $kind): void
+    {
+        $root = $this->root->value();
+        $blocked = "$root/other/nested/$directory";
+        mkdir($blocked, 0o700, true);
+        file_put_contents("$blocked/Hidden.php", '<?php class Hidden {}');
+        symlink('other', "$root/alias");
+        foreach (['required', 'alias', 'other/nested'] as $map) {
+            $locations = $kind === 'classmap' ? [$map] : ['Dev\\' => $map];
+            file_put_contents("$root/composer.json", json_encode(['autoload' => ['psr-4' => ['' => 'required']], 'autoload-dev' => [$kind => $locations]], \JSON_THROW_ON_ERROR));
+            foreach ([false, true] as $enabled) {
+                $native = new EntryInspector();
+                $spy = self::createStub(EntryInspectorInterface::class);
+                $spy->method('inspect')->willReturnCallback($native->inspect(...));
+                $spy->method('list')->willReturnCallback(static function (string $path) use ($blocked, $native): ?array {
+                    self::assertNotSame($blocked, realpath($path));
+                    return $native->list($path);
+                });
+                $this->start(GeneratedFilePolicy::Include, direction: $enabled, inspector: $spy);
+                $evidence = $this->finish($this->collect());
+                self::assertNull($evidence->supportProblem);
+                self::assertSame([], $this->discovery->skippedFailures);
+                if (!$enabled) {
+                    self::assertNull($evidence->directionScope);
+                    continue;
+                }
+                $scope = $evidence->directionScope;
+                self::assertNotNull($scope);
+                self::assertSame($map === 'required', $scope->problem === null);
+                self::assertSame($map === 'required', $scope->omissions === []);
+                if ($map !== 'required') {
+                    self::assertStringContainsString('autoload-dev ' . $kind, $scope->problem ?? '');
+                }
+                self::assertArrayHasKey('other/Base.php', $scope->verifiedFiles);
+            }
+        }
+    }
+
+    #[Test]
+    #[TestWith(['psr-4', 'other/nested/Only.inc'])]
+    #[TestWith(['psr-0', 'other/nested'])]
+    public function itAttributesAnExcludedOptimizedSourceOnlyToTheEnclosingMap(string $kind, string $exclude): void
+    {
+        $root = $this->root->value();
+        mkdir("$root/other/nested");
+        file_put_contents("$root/target.inc", '<?php class Hidden {}');
+        symlink('../../target.inc', "$root/other/nested/Only.inc");
+        foreach (['required', 'other'] as $map) {
+            $records = ['autoload' => ['psr-4' => ['' => 'required']], 'autoload-dev' => [$kind => ['Dev\\' => $map]]];
+            file_put_contents("$root/composer.json", json_encode($records, \JSON_THROW_ON_ERROR));
+            $this->start(GeneratedFilePolicy::Include, direction: true, exclude: $exclude);
+            $scope = $this->finish($this->collect())->directionScope;
+            self::assertNotNull($scope);
+            self::assertSame($map === 'required', $scope->problem === null);
+            self::assertArrayHasKey('other/Base.php', $scope->verifiedFiles);
+        }
+    }
+
+    #[Test]
+    #[TestWith(['Sole.inc', null, true])]
+    #[TestWith(['Sole.inc', 'other/nested/Sole.inc', true])]
+    #[TestWith(['Sole.HH', 'other/nested', true])]
+    #[TestWith(['Sole.PHP', 'other', true])]
+    #[TestWith(['Sole.txt', null, false])]
+    public function itChecksTheLinkNameInsideTheClassmapEvenWhenRemoved(string $file, ?string $exclude, bool $gap): void
+    {
+        $root = $this->root->value();
+        file_put_contents("$root/composer.json", '{"autoload":{"psr-4":{"":"required"}},"autoload-dev":{"classmap":["other/"]}}');
+        mkdir("$root/other/nested");
+        file_put_contents("$root/target.inc", '<?php class Hidden {}');
+        symlink('../../target.inc', "$root/other/nested/$file");
+        $this->start(GeneratedFilePolicy::Exclude, direction: true, exclude: $exclude);
+        $evidence = $this->finish($this->collect());
+        self::assertNull($evidence->supportProblem);
+        self::assertNotNull($evidence->directionScope);
+        self::assertSame($gap, $evidence->directionScope->problem !== null);
+        self::assertSame([], $this->discovery->skippedFailures);
+    }
+
+    #[Test]
+    #[TestWith(['other/nested'])]
+    #[TestWith(['other'])]
+    public function itCannotBindAnExcludedDirectoryLinkByItsTargetAlone(string $exclude): void
+    {
+        $root = $this->root->value();
+        file_put_contents("$root/composer.json", '{"autoload-dev":{"classmap":["other/"]}}');
+        mkdir("$root/hidden");
+        file_put_contents("$root/hidden/Sole.inc", '<?php class Hidden {}');
+        symlink('../hidden', "$root/other/nested");
+        $this->start(GeneratedFilePolicy::Include, direction: true, exclude: $exclude);
+        $scope = $this->finish($this->collect())->directionScope;
+        self::assertNotNull($scope);
+        self::assertStringContainsString('autoload-dev classmap', $scope->problem ?? '');
+    }
+
+    #[Test]
+    public function itChargesEachOmittedAncestorOnceAndRefusesIncompleteIndexes(): void
+    {
+        $root = $this->root->value();
+        $parent = "$root/other";
+        $entries = 0;
+        $bytes = 0;
+        for ($path = $parent; ; $path = \dirname($path)) {
+            ++$entries;
+            $bytes += \strlen($path) + 1;
+            if ($path === \dirname($path)) {
+                break;
+            }
+        }
+        foreach ([[$entries, $bytes], [$entries - 1, $bytes], [$entries, $bytes - 1]] as [$count, $length]) {
+            $budget = new InventoryBudget(entries: $count, bytes: $length);
+            $omissions = new ClassmapOmissions($budget->admit(...));
+            $omissions->ignored(AbsolutePath::fromString("$parent/link.inc"));
+            $omissions->pruned($parent);
+            self::assertNotNull($omissions->problem($parent));
+            self::assertSame($count === $entries && $length === $bytes, $omissions->problem("$root/required") === null);
+        }
+    }
+
+    #[Test]
+    public function itCannotCertifySourcesWithoutDiscoverySupport(): void
+    {
+        $policy = $this->createMock(LayerPolicyPreparationInterface::class);
+        $policy->expects(self::once())->method('finishRequiredRoots')->willReturnCallback(function (object $binding, RequiredRootEvidence $evidence): void {
+            self::assertSame($this->binding, $binding);
+            self::assertNotNull($evidence->supportProblem);
+            self::assertNotNull($evidence->directionScope);
+            self::assertNotNull($evidence->directionScope->problem);
+            self::assertSame([], $evidence->directionScope->verifiedFiles);
+        });
+        $check = new RootCheck($policy, ['required'], GeneratedFilePolicy::Include, $this->root);
+        $check->observeAssignments()->observeDirections();
+        $requests = new CollectionRequests($check);
+        $requests->accept($this->binding, []);
+        $requests->finish(new AnalysisCoverage([RelativePath::fromString('other/Base.php')], [], []));
+    }
+
+    #[Test]
+    public function itWithholdsEveryDirectionSourceOnGlobalRouteRefusal(): void
+    {
+        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"classmap":["required","other"]}}');
+        $this->start(GeneratedFilePolicy::Include, new InventoryBudget(entries: 1), direction: true);
+        $evidence = $this->finish($this->collect());
+        self::assertNotNull($evidence->supportProblem);
+        self::assertNotNull($evidence->directionScope);
+        self::assertSame([], $evidence->directionScope->verifiedFiles);
+    }
+
+    #[Test]
+    public function itCertifiesOnlyAcceptedDirectionSourcesAfterRetry(): void
+    {
+        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"classmap":["required","other"]}}');
+        $this->start(GeneratedFilePolicy::Include, direction: true);
+        $this->requests->accept(new stdClass(), $this->collect());
+        $this->requests->reject('rejected.php');
+        $scope = $this->finish($this->collect(true))->directionScope;
+        self::assertNotNull($scope);
+        self::assertSame(['required/Invoice.php' => true], $scope->verifiedFiles);
+    }
+
+    #[Test]
+    #[TestWith([null])]
+    #[TestWith(['other'])]
+    public function itSurveysRemovedCodeForDirectionsAlone(?string $exclude): void
+    {
+        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"psr-4":{"":"required"},"classmap":["other"]}}');
+        file_put_contents($this->base, "<?php\n// @generated\nnamespace Removed;\nclass Base {}");
+        $this->start(GeneratedFilePolicy::Exclude, direction: true, exclude: $exclude);
+        $removed = $this->discovery->measuredScope->judgement()->removedCode();
+        self::assertTrue($removed->isKnown());
+        self::assertTrue($removed->mayDeclare('Removed'));
+        $scope = $this->finish($this->collect())->directionScope;
+        self::assertNotNull($scope);
+        self::assertNull($scope->problem);
+        self::assertNotEmpty($scope->omissions);
+        self::assertSame(['required/Invoice.php' => true], $scope->verifiedFiles);
+    }
+
+    #[Test]
+    #[TestWith(['A.php'])]
+    #[TestWith(['Z.php'])]
+    public function itPreservesIndependentSitesAcrossLocalFailuresInEitherOrder(string $file): void
+    {
+        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"classmap":["required","other"]}}');
+        file_put_contents(\dirname($this->base) . '/' . $file, '<?php class Independent {}');
+        foreach (['parser', 'late', 'missing'] as $fault) {
+            file_put_contents($this->base, '<?php class Base {}');
+            $this->start(GeneratedFilePolicy::Exclude, direction: true);
+            $answers = $this->collect($fault === 'parser');
+            if ($fault === 'late') {
+                file_put_contents($this->base, '<?php class Changed {}');
+            } elseif ($fault === 'missing') {
+                unset($answers[$this->base]);
+            }
+            $evidence = $this->finish($answers);
+            self::assertNotNull($evidence->supportProblem);
+            self::assertNotNull($evidence->directionScope);
+            self::assertEquals(['required/Invoice.php' => true, 'other/' . $file => true], $evidence->directionScope->verifiedFiles, $fault);
+        }
     }
 
     /** @return array<string, SourceOutcome> */

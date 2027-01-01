@@ -71,7 +71,7 @@ final readonly class AnalysisContext
     /**
      * @param list<string> $reasons Every unresolved reason, even alongside proven breaches.
      * @param list<\Qualimetrix\Analysis\Finding\Contract\Finding> $breaches The validator findings returned for this obligation.
-     * @param list<Evidence> $evidence Positive observations independent of breaches and unresolved reasons.
+     * @param list<Evidence> $evidence Observations independent of breaches and unresolved reasons.
      */
     public function recordPolicy(string $owner, string $key, array $reasons = [], array $breaches = [], ?string $skipped = null, int $outside = 0, array $evidence = []): void
     {

@@ -7,17 +7,57 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowAliasExpander;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget;
+use Qualimetrix\Analysis\Policy\Architecture\Allow\DirectionGrants;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
+use RuntimeException;
 use UnexpectedValueException;
 
 /** @phpstan-import-type ReachBan from LayerPolicy */
 final class PermissionRecords
 {
+    /**
+     * AssignmentDirections has charged each selector against every selected pair.
+     * Permission decoding already verified possible template names, including
+     * literal instances with no witnesses in this expansion.
+     *
+     * @param non-empty-list<array{from:string,to:string,roots:non-empty-list<string>,reserve?:string}> $uses
+     */
+    public static function verifyGrants(AssignmentInput $input, LayerPolicy $policy, array $uses): void
+    {
+        [$grants, $longest] = self::index($input, $policy);
+        foreach ($uses as $use) {
+            $input->work->checkMemory(4096 + 64 * ($longest + \strlen($use['from']) + \strlen($use['to'])));
+            try {
+                $grant = $grants->unique($use['from'], $use['to']);
+            } catch (RuntimeException) {
+                throw new UnexpectedValueException('Invalid direction selector.');
+            }
+            AssignmentInput::same($grant !== null, true);
+        }
+    }
+
+    /** @return array{DirectionGrants, int} */
+    private static function index(AssignmentInput $input, LayerPolicy $policy): array
+    {
+        $grants = new DirectionGrants();
+        $size = $longest = 0;
+        foreach ($policy->entries() as $entry) {
+            foreach ($entry->targets as $target) {
+                // Either the exact source table, its target table or the pattern list may double.
+                $input->work->checkMemory(2048 + 80 * $size++);
+                $grants->add($entry->source, $target);
+                $longest = max($longest, \strlen($entry->source->originalString()) + \strlen($target->target->originalString()));
+            }
+        }
+
+        return [$grants, $longest];
+    }
+
     /** @param array<string,mixed> $entries */
     public static function decode(AssignmentInput $input, int $count, array $entries, NamedView $view, int $bans): LayerPolicy
     {

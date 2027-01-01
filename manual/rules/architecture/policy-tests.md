@@ -137,6 +137,11 @@ directory checks. Hypothetical classes have no source tree. Even a missing
 directory can pass here. Run `bin/qmx check --strict-policy` on the project
 to check actual files and their placement.
 
+With [`require_use`](dependencies.md#direction-use), the command also
+reports that it skips the check for real references. An expectation that
+Orders may use Billing can pass after the last such reference disappears.
+Run `check` on the merged tree to see whether the permission is still used.
+
 - It does not judge your code. Run `check` as well: mistakes in the layer declaration, such as an empty template, show up only there.
 - Another class of the real project can change an owner when instances of one template overlap. Add it as a witness: `given: {'App\Other\Thing': {}}`.
 - `exclude`, `suppress_paths`, baselines and inline tags do not apply. `paths` select no classes either, but they have to exist, because the Composer install is found from them.

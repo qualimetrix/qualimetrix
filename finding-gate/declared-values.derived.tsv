@@ -1,5 +1,5 @@
 kind	key	subject	from	to
-exit	check	case:required-root|check:output	0	2
-exit	check	case:required-root|format:json	0	2
-exit	check	case:required-root|format:metrics	0	2
-exit	check	case:required-root|format:suppressed	0	2
+exit	check	case:direction-use|check:output	0	2
+exit	check	case:direction-use|format:json	0	2
+exit	check	case:direction-use|format:metrics	0	2
+exit	check	case:direction-use|format:suppressed	0	2

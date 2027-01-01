@@ -49,7 +49,7 @@ final class ViewRecords
      */
     private static function decode(AssignmentInput $input, array $declarations, int $names): array
     {
-        [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions, $bans, $roots, $exceptions] = $input->read('view', 11);
+        [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions, $bans, $roots, $exceptions, $directions] = $input->read('view', 12);
         $named = self::identity($input, $name, $acyclic, $parent);
         [$entries, $layers, $templates, $uncertain, $absorbed] = self::bindings($input, $input->positive($count), $declarations, $provisional);
         $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named, $input->number($bans));
@@ -62,10 +62,18 @@ final class ViewRecords
             array_values($entries),
             $templates,
             named: $named,
-            declarations: new ViewDeclarations(RequiredRootRecords::decode($input, $entries, $input->number($roots), $input->number($exceptions))),
+            declarations: new ViewDeclarations(
+                RequiredRootRecords::decode($input, $entries, $input->number($roots), $input->number($exceptions)),
+                directionUses: DirectionRecords::decode($input, $input->number($directions)),
+            ),
         );
 
-        return [$view->name(), new AssignmentView($view, $uncertain ? [$view->name() => true] : [], $input->work, $names, $absorbed)];
+        $projection = new AssignmentView($view, $uncertain ? [$view->name() => true] : [], $input->work, $names, $absorbed);
+        if ($projection->policy['directionUses'] !== []) {
+            PermissionRecords::verifyGrants($input, $policy, $projection->policy['directionUses']);
+        }
+
+        return [$view->name(), $projection];
     }
 
     /**

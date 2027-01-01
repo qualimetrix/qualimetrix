@@ -670,6 +670,14 @@ exactly once. Order may differ. Supply unresolved reasons alongside known
 breaches. Pass positive observations separately as `evidence` so they never
 change the verdict. Ordinary measured excess stays in the rule's findings. The immutable `PolicyCoverage`
 on `JudgedPopulation` survives even when no population members were admitted.
+`PolicyObligation` copies the optional `directionDeclaration` by value before
+selection, including roots and relations. A skipped obligation keeps its own
+writers and reserve even when another configuration replaces it. The seed
+bounds direction selection causes over 256 bytes; `RuleEnablement::notRun()`
+retains the full producer explanation. `PolicyLedger` copies root exception
+and live direction evidence by value.
+Branch on `category: directions` before reading a direction site or
+reserve; root exceptions retain their original file and reason fields.
 
 ## Selected rule populations
 

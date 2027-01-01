@@ -42,9 +42,10 @@ Settings of one view:
 | `refines`                  | The view whose layers must [contain](#view-refinement) this view's layers                 |
 | `forbid_reach`             | Banned [indirect routes](reachability.md#forbidden-reach)                                 |
 | `required_roots`           | [Required directories and permitted layers](coverage.md#required-roots)                   |
+| `require_use`              | [Internal references for selected permissions](dependencies.md#direction-use)             |
 | `required_root_exceptions` | [Reasons to omit individual files](coverage.md#root-exceptions)                           |
 
-With a single policy, write `layers`, `allow`, `coverage`, `forbid_reach`, `required_roots` and `required_root_exceptions` directly under `architecture`: this is a view named `default`. The two forms cannot be mixed.
+With a single policy, write `layers`, `allow`, `coverage`, `forbid_reach`, `require_use`, `required_roots` and `required_root_exceptions` directly under `architecture`: this is a view named `default`. The two forms cannot be mixed.
 
 ## Architecture views { #architecture-views }
 

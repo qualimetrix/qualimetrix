@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot;
 
+use Qualimetrix\Analysis\Policy\Architecture\View\PolicySource;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
 
 /** @phpstan-import-type ExceptionSite from StaleRootException */
@@ -46,7 +47,7 @@ final readonly class RootExceptionSites
                 'file' => $file,
                 'option' => $option,
                 'reason' => $reason,
-                'source' => $source === null ? $option : RequiredRootSource::label($source) . ($source->line === null ? '' : ':' . $source->line),
+                'source' => $source === null ? $option : PolicySource::label($source) . ($source->line === null ? '' : ':' . $source->line),
             ];
         }
     }

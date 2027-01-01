@@ -1,0 +1,16 @@
+--- candidate
++++ reference (mapped)
+@@ -1,2 +1,2 @@
+-visible 17594
+-65 rules available
++visible 17454
++64 rules available
+@@ -14,1 +14,0 @@
+-  architecture.direction-use               Requires an eligible dependency for each selected layer direction and reports obsolete reserves.
+@@ -246,2 +245,2 @@
+-invocation-rules 17594
+-65 rules available
++invocation-rules 17454
++64 rules available
+@@ -259,1 +258,0 @@
+-  architecture.direction-use               Requires an eligible dependency for each selected layer direction and reports obsolete reserves.

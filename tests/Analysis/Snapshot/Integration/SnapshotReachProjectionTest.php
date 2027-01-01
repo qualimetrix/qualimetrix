@@ -108,6 +108,58 @@ final class SnapshotReachProjectionTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsDirectionPolicyAndDiffsOnlyTheChangedReserveAfterSourceDeletion(): void
+    {
+        $file = $this->root . '/project/qmx.yaml';
+        $config = <<<'YAML'
+            paths: [src]
+            architecture:
+              views:
+                roles:
+                  layers:
+                    - {name: api, suffix: [Controller]}
+                    - {name: data, suffix: [Reader]}
+                    - {name: other, suffix: [Other]}
+                  required_roots: {src/: [api, data, other], ".": [api]}
+                  allow: {api: [{target: data, relations: [runtime_check, docblock]}, other]}
+                  require_use:
+                    directions:
+                      - {from: api, to: other, roots: [src]}
+                      - {from: api, to: data, roots: [src/, "."]}
+                    reserves:
+                      - {category: directions, from: api, to: data, reason: scheduled}
+            YAML;
+        file_put_contents($file, $config);
+        $before = $this->json('create', '--workers=0')['id'];
+        $live = $this->json('export', '--workers=0');
+        self::assertSame($before, $live['id']);
+        file_put_contents($file, str_replace('scheduled', 'deferred', $config));
+        $after = $this->json('create', '--workers=0')['id'];
+        (new Filesystem())->remove([$file, $this->root . '/project/src', $this->root . '/project/composer.json']);
+        $original = $this->json('export', $before);
+        $updated = $this->json('export', $after);
+        self::assertSame($live['viewDetails'], $original['viewDetails']);
+        self::assertSame($original['assignments'], $updated['assignments']);
+        $policy = $original['viewDetails'][0]['policy'];
+        self::assertSame([
+            ['from' => 'api', 'to' => 'other', 'roots' => ['src']],
+            ['from' => 'api', 'to' => 'data', 'roots' => ['.', 'src'], 'reserve' => 'scheduled'],
+        ], $policy['directionUses']);
+        self::assertSame(['catch', 'instanceof', 'docblock'], $policy['allow'][0]['targets'][0]['relations']);
+        self::assertSame('deferred', $updated['viewDetails'][0]['policy']['directionUses'][1]['reserve']);
+        self::assertTrue($this->json('validate', $before)['valid']);
+        self::assertTrue($this->json('validate', $after)['valid']);
+        $diff = $this->json('diff', $before, $after);
+        self::assertTrue($diff['configurationChanged']);
+        foreach (['added' => 'deferred', 'removed' => 'scheduled'] as $side => $reason) {
+            self::assertSame([['view' => 'roles', 'layer' => null, 'field' => 'directionUses[1].reserve', 'value' => $reason]], $diff['policy'][$side]);
+            foreach (['membership', 'exposes', 'expansion', 'dependencies'] as $key) {
+                self::assertSame([], $diff[$key][$side]);
+            }
+        }
+    }
+
+    #[Test]
     public function itKeepsBansInViewPolicyWithoutChangingMembershipOrExposure(): void
     {
         $file = $this->root . '/project/qmx.yaml';
@@ -123,6 +175,7 @@ final class SnapshotReachProjectionTest extends TestCase
         self::assertArrayNotHasKey('forbidReach', $before['viewDetails'][0]['policy']);
         self::assertArrayNotHasKey('requiredRoots', $before['viewDetails'][0]['policy']);
         self::assertArrayNotHasKey('requiredRootExceptions', $before['viewDetails'][0]['policy']);
+        self::assertArrayNotHasKey('directionUses', $before['viewDetails'][0]['policy']);
         foreach (['entryCriteria', 'entryOutcomes', 'maxReachWork'] as $key) {
             self::assertArrayNotHasKey($key, $before);
         }

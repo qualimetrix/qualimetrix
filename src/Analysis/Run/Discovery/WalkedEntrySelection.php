@@ -44,7 +44,7 @@ final class WalkedEntrySelection
             SelectionRoots::variantAdmission($universe->projectRoot, $ledger),
         );
         $this->survey = $request->removedNamespaces;
-        $this->evidence = new RemovedRunPhpEvidence($inspector, $this->survey);
+        $this->evidence = new RemovedRunPhpEvidence($inspector, $this->survey, $request->classmap);
     }
 
     public function namedBase(AbsolutePath $path, EntryKind $kind): ?RelativePath
@@ -63,6 +63,7 @@ final class WalkedEntrySelection
     public function roots(array $roots): ?SelectionRoots
     {
         $universe = $this->request->run->projectScope->universe;
+        $this->request->directions?->observe($universe, $this->visited);
         foreach ($this->directoryCases->confirmed() as $target) {
             $this->visited['run:' . $target] = true;
         }
@@ -117,6 +118,7 @@ final class WalkedEntrySelection
             $this->ledger->bind($relative, $matching);
         }
         if ($relative !== null && SelectionRoots::builtInFloor($relative, $runBase)) {
+            $this->request->pruned($zone, \dirname($path->value()), $originalKind);
             return null;
         }
         if ($matching !== []) {
@@ -174,6 +176,7 @@ final class WalkedEntrySelection
         $beyondRoot = $relative === null && $canonical !== $this->canonical($this->request->run->projectScope->universe->projectRoot)->value();
         foreach ($children as $name) {
             if ($beyondRoot && EntryInspector::reservedName($name)) {
+                $this->request->pruned($zone, $canonical);
                 continue;
             }
             $child = AbsolutePath::fromString($path->value() . '/' . $name);

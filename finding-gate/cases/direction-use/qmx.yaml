@@ -1,0 +1,11 @@
+architecture:
+  layers:
+    - {name: billing, patterns: ['Corpus\Billing\**']}
+    - {name: orders, patterns: ['Corpus\Orders\**']}
+    - {name: receipts, patterns: ['Corpus\Receipts\**']}
+  allow: {billing: [orders, receipts]}
+  required_roots: {src/Billing: [billing]}
+  require_use:
+    directions:
+      - {from: billing, to: orders, roots: [src/Billing]}
+      - {from: billing, to: receipts, roots: [src/Billing]}

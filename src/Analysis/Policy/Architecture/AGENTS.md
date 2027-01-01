@@ -22,9 +22,9 @@ users see them: `manual/rules/architecture/`.
    to the graph; `LayerExpansionStage` turns templates into concrete layers.
 3. **Assign.** `LayerRegistry::evaluate()` walks the layers of a view in order;
    `LayerCriteriaMatcher` answers each criterion with yes, no or undecidable.
-4. **Observe.** `LayerEvidenceCollector` walks edges (`EdgeEvidenceWalk`,
-   `EdgeEvidenceTally`) and classes (`ClassEvidenceWalk`) once per run and hands
-   `LayerEvidence` per view to the rules.
+4. **Observe.** `LayerEvidenceCollector` runs `EdgeEvidenceWalk` and
+   `ClassEvidenceWalk` before `Observation/DirectionUse/DirectionWalk`.
+   Keep direction judgement outside the assignment schedule.
 5. **Report.** Edge rules: `LayerViolation/`, `InternalAccess/`, `ContractLeak/`, `GroupCycle/`.
    Declaration checks: `LayerDeclaration/`. Classes outside every layer:
    `UnassignedClass/`. Indirect routes: `Reach/`.
@@ -32,8 +32,9 @@ users see them: `manual/rules/architecture/`.
 
 `LayerAssignment/` repeats preparation and assignment for snapshots.
 `Expectation/` judges `architecture:test-policy` cases.
-For `required_roots`, trace `Run/Observation/RootCheck` through `RequiredRootEvidence`
-to `LayerDeclaration/RequiredRoot/`. Verify live coverage with `RequiredRootsTest`.
+Trace `Run/Observation/RootCheck` through `RequiredRootEvidence` to
+`LayerDeclaration/RequiredRoot/` and `DirectionUse/`. Verify live coverage
+with `RequiredRootsTest` and `DirectionUseTest`.
 
 ## Common changes
 

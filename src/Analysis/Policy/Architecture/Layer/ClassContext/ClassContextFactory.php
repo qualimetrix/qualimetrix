@@ -6,10 +6,12 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use Closure;
 use LogicException;
-
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Names\AnalysedDeclarations;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Names\BoundNames;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Names\NameSpellingIndex;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
@@ -21,14 +23,14 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * Each ancestry branch includes at most 256 links; a relation beyond that limit
  * is carried as an unresolved cut rather than a complete negative answer.
  *
+ * @qmx-threshold coupling.cbo 21 -- Initial binding and isolated placement both need context creation and observed-only reuse without another installation reader.
+ *
  * @phpstan-import-type Observations from DeclarationRelations
  * @phpstan-import-type Projection from DeclarationRelations
  */
 final class ClassContextFactory
 {
-    private ?DependencyFactsInterface $graph = null;
-
-    private ?NameSpellingIndex $nameSpellings = null;
+    private BoundNames $names;
 
     private ?DeclarationRelations $relations = null;
 
@@ -61,6 +63,7 @@ final class ClassContextFactory
         private readonly ?array $projection = null,
     ) {
         $this->analysed = AnalysedDeclarations::unknown();
+        $this->names = BoundNames::forGraph(null, [], $this->work);
     }
 
     /** @return Observations */
@@ -94,25 +97,38 @@ final class ClassContextFactory
             ? null
             : (\is_array($analysedClasses) ? array_values($analysedClasses) : iterator_to_array($analysedClasses, false));
 
-        $this->graph = $graph;
         $this->installDeclares = $installDeclares;
         $this->analysed = $analysedList === null
             ? AnalysedDeclarations::unknown()
             : AnalysedDeclarations::of($analysedList);
-        $this->nameSpellings = $graph === null ? null : new NameSpellingIndex($graph, $analysedList ?? [], $this->work);
+        $this->names = BoundNames::forGraph($graph, $analysedList ?? [], $this->work);
+        $this->rebuildDerivedFacts();
+    }
+
+    /**
+     * Both live validators cut disputed headers from the same graph.
+     * Only identical cuts preserve the declaration and relation spellings.
+     *
+     * @param list<SymbolPath> $classes
+     */
+    public function bindProjection(self $accepted, DependencyFactsInterface $original, DependencyFactsInterface $cut, array $classes): void
+    {
+        \assert($this->projection !== null);
+        $this->analysed = AnalysedDeclarations::of($classes);
+        $this->names = $accepted->names->project($original, $cut, $classes, $this->projection['conflicts'], $this->work);
         $this->rebuildDerivedFacts();
     }
 
     /** @return list<string> */
     public function observedNames(): array
     {
-        return ($this->nameSpellings ?? throw new LogicException('A bound graph is required for observed names.'))->observedNames();
+        return ($this->names->index ?? throw new LogicException('A bound graph is required for observed names.'))->observedNames();
     }
 
     /** A cold lookup must not change the order in which ancestry facts are learned. */
     public function cachedObserved(string $observedFqn): ?ClassContext
     {
-        $spellings = $this->nameSpellings ?? throw new LogicException('A bound graph is required for context lookup.');
+        $spellings = $this->names->index ?? throw new LogicException('A bound graph is required for context lookup.');
         $spellings->requireObserved($observedFqn);
         $this->work?->observedKey($observedFqn);
 
@@ -145,8 +161,8 @@ final class ClassContextFactory
      */
     public function completeObserved(iterable $metricClasses): void
     {
-        $graph = $this->graph ?? throw new LogicException('Context completion requires a bound graph.');
-        $spellings = $this->nameSpellings;
+        $graph = $this->names->graph ?? throw new LogicException('Context completion requires a bound graph.');
+        $spellings = $this->names->index;
         \assert($spellings !== null);
 
         // The first use of an external parent can affect later Stringable answers.
@@ -160,9 +176,9 @@ final class ClassContextFactory
     /** Compare only the answers already used by the accepted run, without warming either side. */
     public function coversResolved(self $accepted): bool
     {
-        return $this->graph === $accepted->graph
-            && (new ContextCoverage($this->nameSpellings, $this->contextCache))
-                ->covers(new ContextCoverage($accepted->nameSpellings, $accepted->contextCache));
+        return $this->names->graph === $accepted->names->graph
+            && (new ContextCoverage($this->names->index, $this->contextCache))
+                ->covers(new ContextCoverage($accepted->names->index, $accepted->contextCache));
     }
 
     public function build(SymbolPath $class): ClassContext
@@ -183,7 +199,7 @@ final class ClassContextFactory
 
     private function buildUncached(SymbolPath $class, string $fqn, string $cacheKey): ClassContext
     {
-        if ($this->graph === null) {
+        if ($this->names->graph === null) {
             return new ClassContext(
                 $fqn,
                 ClassContext::deriveShortName($fqn),
@@ -259,10 +275,10 @@ final class ClassContextFactory
         }
 
         return [
-            'graph' => $this->graph,
+            'graph' => $this->names->graph,
             'analysed' => $this->analysed,
             'installDeclares' => $installDeclares,
-            'spellings' => $this->nameSpellings,
+            'spellings' => $this->names->index,
             'installSpelling' => $declaredSpelling,
             'work' => $this->work,
         ];
@@ -273,8 +289,8 @@ final class ClassContextFactory
         $this->completedForAssignments = false;
         $this->localHistory = $this->projection === null;
         $this->contextCache = [];
-        $graph = $this->graph;
-        $spellings = $this->nameSpellings;
+        $graph = $this->names->graph;
+        $spellings = $this->names->index;
         if ($graph === null || $spellings === null) {
             $this->relations = null;
             $this->ancestry = null;

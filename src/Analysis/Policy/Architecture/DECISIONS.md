@@ -45,6 +45,8 @@ criterion would be copied into every instance as one net over the whole project.
 
 ## Views and permissions
 
+**Permission audits need both Composer sections.** Required roots cannot bound consumers.
+
 **Views are independent partitions.** Each has its own assignments, permissions
 and findings; the graph and class facts are shared. `refines` checks containment
 and passes on no permission.
@@ -132,8 +134,7 @@ Relation kinds omit visibility.
 cannot repair a policy that no longer covers its intended scope. Idle excludes,
 stale exceptions, unmet types, overlap and doubt remain ordinary findings.
 
-**Each producer is switched on its own.** One evidence walk serves all, but the
-options of one never gate another.
+**Producers share evidence and switch independently.**
 
 **Keep pattern languages separate.** Architecture patterns match type names,
 `allow` selects layers and public selectors address open sets. Mixing them

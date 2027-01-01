@@ -61,6 +61,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  * **What no concrete layer can carry** — templates without instances, their
  * `exclude:` answers and the bindings earlier layers absorbed — travels as
  * {@see TemplateEvidence}.
+ *
+ * @qmx-threshold coupling.instability 0.846154 -- Live binding and isolated replay share tuple extraction, precedence and expansion limits.
  */
 final class LayerExpansionStage
 {

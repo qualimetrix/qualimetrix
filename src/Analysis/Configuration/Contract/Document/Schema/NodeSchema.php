@@ -28,6 +28,7 @@ final readonly class NodeSchema
     public NodeScalarFacts $scalar;
     public NodeMapFacts $map;
     public ?NodeCollectionFacts $collection;
+    public ?self $element;
     public ?self $entry;
     /** @var ?Closure(string): ?self */
     public ?Closure $namedEntrySchema;
@@ -35,7 +36,7 @@ final readonly class NodeSchema
     /**
      * @param (Closure(ResolvedValueInterface, list<string>): void)|IntegerJudgement|null $layerJudge
      * @param array<string, self> $fields
-     * @param self|(Closure(string): ?self)|null $namedEntry
+     * @param self|(Closure(string): ?self)|null $member List element or named entry
      */
     private function __construct(
         public MergePolicy $policy,
@@ -43,14 +44,15 @@ final readonly class NodeSchema
         public NodeWording $wording = new NodeWording(),
         public Closure|IntegerJudgement|null $layerJudge = null,
         public array $fields = [],
-        public ?self $element = null,
-        self|Closure|null $namedEntry = null,
+        private self|Closure|null $member = null,
+        public ?string $unwrittenRefusal = null,
     ) {
         $this->scalar = $facts instanceof NodeScalarFacts ? $facts : new NodeScalarFacts();
         $this->map = $facts instanceof NodeMapFacts ? $facts : new NodeMapFacts(KeyDictionary::none());
         $this->collection = $facts instanceof NodeCollectionFacts ? $facts : null;
-        $this->entry = $namedEntry instanceof self ? $namedEntry : null;
-        $this->namedEntrySchema = $namedEntry instanceof Closure ? $namedEntry : null;
+        $fixed = $member instanceof self ? $member : null;
+        [$this->element, $this->entry] = $this->collection === null ? [null, $fixed] : [$fixed, null];
+        $this->namedEntrySchema = $member instanceof Closure ? $member : null;
     }
 
     public static function scalar(ScalarForm ...$forms): self
@@ -69,12 +71,12 @@ final readonly class NodeSchema
 
     public static function list(self $element): self
     {
-        return new self(MergePolicy::Replace, new NodeCollectionFacts(), element: $element);
+        return new self(MergePolicy::Replace, new NodeCollectionFacts(), member: $element);
     }
 
     public static function set(self $element): self
     {
-        return new self(MergePolicy::Accumulate, new NodeCollectionFacts(), element: $element);
+        return new self(MergePolicy::Accumulate, new NodeCollectionFacts(), member: $element);
     }
 
     /**
@@ -90,13 +92,13 @@ final readonly class NodeSchema
 
         $entry->map->assertRemovalAllowed($entry->policy, $removalNotice);
 
-        return new self(MergePolicy::ByName, new NodeMapFacts(KeyDictionary::none(), names: $names, wholeEntry: $wholeEntry, removalNotice: $removalNotice), namedEntry: $entry);
+        return new self(MergePolicy::ByName, new NodeMapFacts(KeyDictionary::none(), names: $names, wholeEntry: $wholeEntry, removalNotice: $removalNotice), member: $entry);
     }
 
     /** @param Closure(string): ?self $entryForName */
     public static function namedMapOf(Closure $entryForName, NameVocabulary $names): self
     {
-        return new self(MergePolicy::ByName, new NodeMapFacts(KeyDictionary::none(), names: $names), namedEntry: $entryForName);
+        return new self(MergePolicy::ByName, new NodeMapFacts(KeyDictionary::none(), names: $names), member: $entryForName);
     }
 
     public function entryForName(string $name): ?self
@@ -113,8 +115,9 @@ final readonly class NodeSchema
      * Replaces the sentences given; one not given stays. An empty-override notice is for a replaced list only.
      *
      * @param ?list<LiteralHint> $literalHints Advice for exact refused scalars, in place of the general hint.
+     * @param ?string $unwrittenRefusal Refuse this field if explicitly written without a value in any layer.
      */
-    public function withWording(?string $hint = null, ?array $literalHints = null, ?string $emptyOverrideNotice = null, ?string $description = null): self
+    public function withWording(?string $hint = null, ?array $literalHints = null, ?string $emptyOverrideNotice = null, ?string $description = null, ?string $unwrittenRefusal = null): self
     {
         if ($emptyOverrideNotice !== null && $this->policy !== MergePolicy::Replace) {
             throw new LogicException('Only a replaced list can announce an empty override.');
@@ -122,7 +125,7 @@ final readonly class NodeSchema
         $wording = $this->wording->with($hint, $emptyOverrideNotice, $literalHints, $description);
         $wording->assertEveryLiteralHintCanFire($this->scalar->words);
 
-        return $this->recompose(wording: $wording);
+        return $this->recompose(wording: $wording, unwrittenRefusal: $unwrittenRefusal);
     }
 
     /** @param (Closure(ResolvedValueInterface, list<string>): void)|IntegerJudgement $judge */
@@ -200,6 +203,7 @@ final readonly class NodeSchema
         NodeScalarFacts|NodeMapFacts|NodeCollectionFacts|null $facts = null,
         ?NodeWording $wording = null,
         Closure|IntegerJudgement|null $layerJudge = null,
+        ?string $unwrittenRefusal = null,
     ): self {
         return new self(
             $this->policy,
@@ -207,8 +211,8 @@ final readonly class NodeSchema
             $wording ?? $this->wording,
             $layerJudge ?? $this->layerJudge,
             $this->fields,
-            $this->element,
-            $this->entry ?? $this->namedEntrySchema,
+            $this->member,
+            $unwrittenRefusal ?? $this->unwrittenRefusal,
         );
     }
 }

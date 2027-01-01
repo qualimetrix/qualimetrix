@@ -22,16 +22,16 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 final readonly class UncertainPlacement
 {
     /** @param list<LayerDefinition|TemplateLayerDefinition> $entries */
-    private function __construct(private array $entries, private int $limit, private ?ClassSet $witnesses) {}
+    private function __construct(private array $entries, private int $limit, private ?ClassSet $witnesses, private ?MembershipWork $shared) {}
 
     /**
      * @param list<LayerDefinition|TemplateLayerDefinition> $entries Unexpanded, in authored order.
      *
      * @return array{Closure(SymbolPath):(list<string|null>|string), int}
      */
-    public static function forEntries(array $entries, int $limit = 4096, ?ClassSet $witnesses = null): array
+    public static function forEntries(array $entries, int $limit = 4096, ?ClassSet $witnesses = null, ?MembershipWork $shared = null): array
     {
-        return [(new self($entries, $limit, $witnesses))->owners(...), \count($entries)];
+        return [(new self($entries, $limit, $witnesses, $shared))->owners(...), \count($entries)];
     }
 
     /** @return list<string|null>|string Possible owners or a local refusal. */
@@ -42,6 +42,7 @@ final readonly class UncertainPlacement
         if ($context !== null && !$context->graphBacked) {
             return 'No verified class context for placement.';
         }
+        $scan = null;
         try {
             $length = \strlen((string) $declared->namespace) + \strlen((string) $declared->type) + 1;
             $scan = MembershipWork::forDeclaration($this->limit, $length);
@@ -60,6 +61,8 @@ final readonly class UncertainPlacement
             return "Local placement scan (up to {$this->limit} units): " . $limit->getMessage();
         } catch (PatternEvaluationFailed) {
             return 'Local placement pattern evaluation failed.';
+        } finally {
+            $this->shared?->includeDeclaration($scan, $this->limit);
         }
     }
 

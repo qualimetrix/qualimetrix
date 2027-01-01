@@ -22,7 +22,10 @@ final class AssignmentPatterns
     {
         $previous = null;
         $previous = set_error_handler(static function (int $level, string $message, string $file, int $line) use (&$previous): bool {
-            if (str_starts_with($message, 'preg_match():') && $file === \dirname(__DIR__) . '/Layer/CapturePattern.php') {
+            if (str_starts_with($message, 'preg_match():') && \in_array($file, [
+                \dirname(__DIR__) . '/Layer/CapturePattern.php',
+                \dirname(__DIR__) . '/Allow/LayerSelector.php',
+            ], true)) {
                 return true;
             }
 
