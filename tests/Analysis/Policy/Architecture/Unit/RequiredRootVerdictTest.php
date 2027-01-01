@@ -1,0 +1,248 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
+use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Finding\Contract\ResolvedRuleOptions;
+use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Population\PopulationSession;
+use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootAudit;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootWork;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
+use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Core\Symbol\ClassType;
+use Qualimetrix\Core\Symbol\DeclarationOrdinal;
+use Qualimetrix\Core\Symbol\DeclarationPath;
+use Qualimetrix\Core\Symbol\LogicalClassPath;
+use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
+use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
+use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
+
+#[CoversClass(LayerDeclarationValidator::class)]
+#[CoversClass(LayerDeclarationOptions::class)]
+#[CoversClass(RootAudit::class)]
+final class RequiredRootVerdictTest extends TestCase
+{
+    private const array POLICY = [
+        'layers' => [['name' => 'orders', 'patterns' => ['Orders']], ['name' => 'billing', 'patterns' => ['Billing']]],
+        'required_roots' => ['src' => ['orders']],
+    ];
+
+    #[Test]
+    public function itJudgesEveryPhysicalDeclarationAndMissingChildIndependently(): void
+    {
+        $policy = self::POLICY;
+        $policy['required_roots']['src/Billing'] = ['billing'];
+        $original = $this->judge($policy, new RequiredRootEvidence(
+            ['src' => true, 'src/Billing' => true],
+            ['src/Billing/Renamed.php' => 'analyzed', 'src/functions.php' => 'analyzed'],
+            [],
+        ), [self::body('Billing\\Invoice', 'src/Billing/Renamed.php')]);
+        self::assertSame(2, $original->evaluated);
+        self::assertSame([[], []], array_column($original->answers, 'breaches'));
+
+        $file = 'src/Orders/Moved.php';
+        $moved = $this->judge($policy, new RequiredRootEvidence(['src' => true], [$file => 'analyzed'], []), [
+            self::body('Billing\\Invoice', $file), self::body('Billing\\Invoice', $file, 1),
+            self::body('Orders\\Valid', $file), self::body('Other\\Unknown', $file),
+        ]);
+        self::assertSame(2, $moved->evaluated);
+        self::assertCount(3, array_unique(array_column($moved->answers[0]['breaches'], 'reference')));
+        self::assertStringContainsString('unassigned', $moved->answers[0]['breaches'][2]['message']);
+        self::assertStringContainsString('missing', $moved->answers[1]['breaches'][0]['message']);
+    }
+
+    #[Test]
+    public function itRetainsKnownBreachesAlongsideGapsAndNarrowedEvidence(): void
+    {
+        $evidence = new RequiredRootEvidence(['src' => true], [
+            'src/X.php' => 'analyzed', 'src/X/failed.php' => 'omitted', 'src/out.php' => 'omitted',
+        ], ['src/X' => 'unreadable']);
+        $bodies = [self::body('Billing\\Invoice', 'src/X.php')];
+        $answer = $this->judge(self::POLICY, $evidence, $bodies)->answers[0];
+        self::assertSame('unjudged', $answer['state']);
+        self::assertCount(2, $answer['breaches']);
+        self::assertSame(['src/X: unreadable'], $answer['reasons']);
+        $scope = new ProjectScopeJudgement(projectSources: ['changed' => true, 'covered' => true]);
+        $narrow = $this->judge(self::POLICY, $evidence, $bodies, scope: $scope)->answers[0];
+        self::assertCount(2, $narrow['reasons']);
+        self::assertSame([$answer['breaches'][0]], $narrow['breaches']);
+        self::assertSame(1, $this->judge(self::POLICY, null)->unjudged);
+        self::assertSame(1, $this->judge(self::POLICY, new RequiredRootEvidence([], [], ['.' => 'unknown']))->unjudged);
+    }
+
+    #[Test]
+    public function itOnlyExcusesKnownOmissionsInTheDeclaringView(): void
+    {
+        $policy = ['views' => [
+            'first' => self::POLICY + ['required_root_exceptions' => ['src/A.php' => 'ignored', 'src/B.php' => 'generated', 'src/C.php' => 'returned', 'src/δ.php' => 'gone']],
+            'second' => self::POLICY + ['required_root_exceptions' => ['src/B.php' => 'other']],
+        ]];
+        $evidence = new RequiredRootEvidence(['src' => true], ['src/A.php' => 'omitted', 'src/B.php' => 'generated', 'src/C.php' => 'analyzed'], []);
+        $result = $this->judge($policy, $evidence, [self::body('Billing\\Invoice', 'src/C.php')]);
+        [$first, $second] = $result->answers;
+        self::assertCount(1, $first['breaches']);
+        self::assertCount(2, $second['breaches']);
+        self::assertSame(['active', 'active', 'stale', 'stale'], array_column($first['evidence'] ?? [], 'status'));
+        self::assertSame('other', $second['evidence'][0]['reason'] ?? null);
+        self::assertStringNotContainsString('/project/', json_encode($result, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES));
+        $local = $this->judge($policy, $evidence, scope: new ProjectScopeJudgement(projectSources: ['changed' => true, 'covered' => false]));
+        self::assertSame(['unknown'], array_values(array_unique(array_column($local->answers[0]['evidence'] ?? [], 'status'))));
+    }
+
+    #[Test]
+    public function itCutsConflictingAncestorsBeforeJudgingPossibleOwners(): void
+    {
+        $file = 'src/X.php';
+        $invoice = self::body('Orders\\Invoice', $file);
+        $a = self::body('Base', 'lib/A.php');
+        $b = self::body('Base', 'lib/B.php');
+        $edges = [
+            Dependency::ofKind($invoice->declaration, $a->logical, DependencyType::Extends, Location::none()),
+            Dependency::ofKind($a->declaration, new LogicalClassPath(SymbolPath::fromClassFqn('Trusted')), DependencyType::Implements, Location::none()),
+        ];
+        $policy = self::POLICY;
+        array_unshift($policy['layers'], ['name' => 'trusted', 'implements' => ['\\Trusted']]);
+        $evidence = new RequiredRootEvidence(['src' => true], [$file => 'analyzed'], []);
+        foreach ([[$a, $b], [$b, $a]] as $bases) {
+            foreach ([['orders'], ['trusted'], ['trusted', 'orders'], ['billing']] as $allowed) {
+                $policy['required_roots']['src'] = $allowed;
+                $result = $this->judge($policy, $evidence, [$invoice, ...$bases], $edges);
+                self::assertSame((int) ($allowed === ['billing']), \count($result->answers[0]['breaches']));
+                self::assertSame((int) ($allowed === ['orders'] || $allowed === ['trusted']), $result->unjudged);
+            }
+        }
+        $policy['required_roots']['src'] = ['trusted'];
+        self::assertSame(1, $this->judge($policy, $evidence, [$invoice, $a, self::body('Other', 'lib/B.php'), self::body('Other', 'lib/C.php')], $edges)->evaluated);
+    }
+
+    #[Test]
+    public function itSeparatesReplacedProjectAndEffectiveObligations(): void
+    {
+        $changed = self::POLICY;
+        $changed['layers'][0]['patterns'] = ['New'];
+        $result = $this->judge($changed, new RequiredRootEvidence([], [], []), project: self::POLICY);
+        self::assertSame(1, $result->skipped);
+        self::assertSame([], $result->answers[0]['breaches']);
+        self::assertTrue($result->answers[1]['obligation']->local);
+        self::assertCount(1, $result->answers[1]['breaches']);
+        $child = self::POLICY;
+        $child['required_roots']['src/Billing'] = ['billing'];
+        $nested = $this->judge($child, new RequiredRootEvidence([], [], []), project: self::POLICY);
+        self::assertSame(['skipped', 'evaluated', 'evaluated'], array_column($nested->answers, 'state'));
+        self::assertSame(0, $this->judge($child, null, project: [])->required);
+        $this->expectException(ConfigurationRefusal::class);
+        $this->judge($child, null, project: ['required_roots' => ['src' => ['billing']]]);
+    }
+
+    #[Test]
+    public function itRefusesAnOversizedMandatoryAnswerBeforeExecution(): void
+    {
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('policy report budget');
+        $this->judge(self::POLICY + ['required_root_exceptions' => ['src/A.php' => str_repeat('x', 700_000)]], null);
+    }
+
+    #[Test]
+    public function itKeepsPossibleAbsenceAndIndistinguishableBodiesUnjudged(): void
+    {
+        $body = self::body('App\\A', 'src/A.php');
+        $parent = new LogicalClassPath(SymbolPath::fromClassFqn('Unknown'));
+        $edge = Dependency::ofKind($body->declaration, $parent, DependencyType::Extends, Location::none());
+        $policy = ['layers' => [['name' => 'trusted', 'implements' => ['\\Trusted']]], 'required_roots' => ['src' => ['trusted']]];
+        $evidence = new RequiredRootEvidence(['src' => true], ['src/A.php' => 'analyzed'], []);
+        $result = $this->judge($policy, $evidence, [$body], [$edge]);
+        self::assertSame(1, $result->unjudged);
+        self::assertStringContainsString('(unassigned)', $result->answers[0]['reasons'][0]);
+        $ambiguous = $this->judge(self::POLICY, $evidence, [$body, $body]);
+        self::assertSame(1, $ambiguous->unjudged);
+        self::assertSame([], $ambiguous->answers[0]['breaches']);
+    }
+
+    #[Test]
+    public function itPreservesEarlierErrorsOnExhaustionAndSkipsDisabledCoordinates(): void
+    {
+        $evidence = new RequiredRootEvidence(['src' => true], ['src/A.php' => 'omitted', 'src/B.php' => 'generated'], []);
+        $result = $this->judge(self::POLICY, $evidence, budget: new RootWork(3, 10_000));
+        self::assertSame(1, $result->unjudged);
+        self::assertCount(1, $result->answers[0]['breaches']);
+        $limited = $this->judge(self::POLICY, $evidence, budget: new RootWork(reportBytes: 1));
+        self::assertSame(1, $limited->unjudged);
+        self::assertSame([], $limited->answers[0]['breaches']);
+        $disabled = $this->judge(self::POLICY, $evidence, omission: 'disabled');
+        self::assertSame(1, $disabled->skipped);
+        self::assertSame([], $disabled->answers[0]['breaches']);
+    }
+
+    private static function body(string $name, string $file, int $rank = 0): ClassLikeDeclaration
+    {
+        $path = DeclarationPath::of(SymbolPath::fromClassFqn($name), RelativePath::fromString($file), DeclarationOrdinal::fromRank($rank));
+        return ClassLikeDeclaration::of($path, ClassType::Class_, false, false);
+    }
+
+    /**
+     * @param array<string, mixed> $section
+     * @param list<ClassLikeDeclaration> $bodies
+     * @param list<Dependency> $edges
+     * @param array<string, mixed>|null $project
+     */
+    private function judge(
+        array $section,
+        ?RequiredRootEvidence $evidence,
+        array $bodies = [],
+        array $edges = [],
+        ProjectScopeJudgement $scope = new ProjectScopeJudgement(),
+        ?array $project = null,
+        ?RootWork $budget = null,
+        ?string $omission = null,
+    ): PolicyCoverage {
+        $owner = LayerDeclarationValidator::producerRuleName();
+        $document = ArchitectureDocument::file($section);
+        $options = LayerDeclarationOptions::fromDocument(
+            ResolvedOptionsFixture::values(LayerDeclarationOptions::class, []),
+            $project === [] ? null : ArchitectureDocument::file($project ?? $section)->get('architecture'),
+            $document->get('architecture'),
+        );
+        $seed = (new ResolvedRuleOptions([$owner => $options], []))->policySeed(static fn() => $omission);
+        self::assertNotNull($seed);
+        $session = new PopulationSession(static fn(): bool => true);
+        $session->trackPolicy($seed, static fn(): bool => true);
+        $ledger = $session->policy;
+        self::assertNotNull($ledger);
+        $ledger->enterValidator($owner, [ArchitectureChannels::REQUIRED_ROOT]);
+        $graph = AdjacencyGraphBuilder::builder()->build($edges, $bodies)->graph;
+        $policy = new ArchitecturePolicy();
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved($document));
+        $binding = $policy->prepare($graph, array_map(static fn(ClassLikeDeclaration $body) => $body->logical->symbolPath, $bodies));
+        if ($evidence !== null) {
+            $policy->finishRequiredRoots($binding, $evidence);
+        }
+        $context = new AnalysisContext(new InMemoryMetricRepository(), $graph, projectScope: $scope, populationSession: $session);
+        $off = static fn() => new LayerDeclarationOptions(false);
+        $collector = new LayerEvidenceCollector($off, $off, static fn() => $options, $policy, $off, $off, $off);
+        $view = $collector->collect($context)['default']->architecture ?? null;
+        $findings = $budget === null || $view === null ? (new LayerDeclarationValidator($collector))->validate($context)
+            : RootAudit::validate(['default' => [$view->declarations->requiredRoots, $view->registry()]], $context, $evidence, $budget);
+        $ledger->verifyValidator($findings);
+        return $ledger->freeze();
+    }
+}

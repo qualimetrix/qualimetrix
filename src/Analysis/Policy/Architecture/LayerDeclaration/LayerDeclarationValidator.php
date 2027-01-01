@@ -11,12 +11,13 @@ use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootAudit;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
 /**
- * The verdict on the layer *declaration*: five ways a `layers:` block can fail
+ * The verdict on the layer *declaration*: ways a view can fail
  * to describe the code it is supposed to describe.
  *
  * Its sibling {@see \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule} judges the code — a forbidden edge is
@@ -67,7 +68,7 @@ final class LayerDeclarationValidator implements ConfigurationValidatorInterface
     }
 
     /**
-     * Five occurrences: none of the emission sites passes a `metricValue:`,
+     * Occurrences: none of the emission sites passes a `metricValue:`,
      * so there is no magnitude to declare a direction for. That every one of
      * them is a configuration error is not said here — it follows from this
      * class implementing {@see ConfigurationValidatorInterface}, and is
@@ -84,6 +85,7 @@ final class LayerDeclarationValidator implements ConfigurationValidatorInterface
             self::EMPTY_TEMPLATE_DIAGNOSTIC_NAME => 'Reports a template layer without a concrete instance, or a named instance the run did not produce.',
             self::PENDING_LAYER_MATCHED_DIAGNOSTIC_NAME => 'Reports a layer declared pending whose criteria now match code.',
             ArchitectureChannels::VIEW_REFINEMENT => 'Reports classes whose layer cannot be placed inside one layer of the refined view.',
+            ArchitectureChannels::REQUIRED_ROOT => 'Reports missing required directories, omitted PHP files and declarations outside their allowed layers.',
         ];
 
         $declarations = [];
@@ -120,12 +122,20 @@ final class LayerDeclarationValidator implements ConfigurationValidatorInterface
     {
         $views = $this->evidence->collect($context);
         $findings = [];
+        $roots = [];
         foreach ($views as $evidence) {
             array_push($findings, ...self::forView($evidence, $context));
             $parent = $evidence->architecture->refines();
             if ($parent !== null) {
                 array_push($findings, ...ViewRefinementDiagnostic::between($evidence, $views[$parent]));
             }
+            $view = $evidence->architecture;
+            if ($view->declarations->requiredRoots->roots !== []) {
+                $roots[$view->name()] = [$view->declarations->requiredRoots, $view->registry()];
+            }
+        }
+        if ($roots !== []) {
+            array_push($findings, ...RootAudit::validate($roots, $context, $this->evidence->requiredRoots($context)));
         }
         return $findings;
     }
