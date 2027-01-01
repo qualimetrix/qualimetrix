@@ -113,7 +113,7 @@ final class TupleExtractor
         ?Closure $reserveOne = null,
         array $earlier = [],
     ): array {
-        $tally = new WitnessTally($earlier, $work?->checkpoint());
+        $tally = new WitnessTally($earlier, $work);
         $reserve = static function (int $position) use ($template, $reserveOne): void {
             $reserveOne?->__invoke($template->nameTemplate(), $position);
         };

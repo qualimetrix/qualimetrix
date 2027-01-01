@@ -21,6 +21,14 @@ final readonly class ExpansionWork
         return $this->work->checkpoint;
     }
 
+    /** A witness can grow three nested tables before any of the old buckets are released. */
+    public function witnessGrowth(int $outer, int $inner = 0, int $list = 0, int $extra = 0): void
+    {
+        $this->work->checkpoint?->__invoke(
+            AssignmentWork::growth($outer) + AssignmentWork::growth($inner) + AssignmentWork::growth($list, 16) + $extra,
+        );
+    }
+
     public function template(TemplateLayerDefinition $template, int $classes): void
     {
         $this->work->reserve(1 + $classes);
