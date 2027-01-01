@@ -28,6 +28,7 @@ final class CollectionRequests
     public function selected(DiscoveryResult $result): void
     {
         $this->roots?->selected($result->discoveredFiles->eligibleFiles, $result->eligiblePaths);
+        $this->roots?->support?->selected($result->discoveredFiles->eligibleFiles, $result->eligiblePaths, $result->discoveredFiles->generatedExcludedFiles);
     }
 
     public function observe(DiscoveryResult $result): void
@@ -64,7 +65,8 @@ final class CollectionRequests
             $evidence = new RootReconciliation($this->roots, $this->roots->resurvey());
             $evidence->reconcile($coverage, $this->observations);
             $routes = $evidence->routes;
-            $this->roots->finish($this->binding, $routes->directories, $evidence->files, $routes->gaps, $routes->incomplete);
+            $problem = AssignmentVerification::problem($this->roots, $evidence, $coverage, $this->observations);
+            $this->roots->finish($this->binding, $routes->directories, $evidence->files, $routes->gaps, $routes->incomplete, $problem);
         }
     }
 }

@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Run\Preparation;
+
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
+use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
+use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
+use Qualimetrix\Analysis\Run\Discovery\Observation\AssignmentInputs;
+use Qualimetrix\Analysis\Run\Observation\RootCheck;
+
+/** Every selected source may affect logical spelling, ancestry or a template witness. */
+final readonly class AssignmentVerification
+{
+    private function __construct(
+        private RootCheck $check,
+        private RootReconciliation $required,
+        private AssignmentInputs $inputs,
+    ) {}
+
+    /** @param array<string, SourceOutcome> $observations */
+    public static function problem(RootCheck $check, RootReconciliation $required, AnalysisCoverage $coverage, array $observations): ?string
+    {
+        $inputs = $check->support;
+        if ($inputs === null) {
+            return 'Assignment evidence was not requested.';
+        }
+        $problem = $inputs->finalProblem();
+        if ($problem !== null) {
+            return $problem;
+        }
+        $verification = new self($check, $required, $inputs);
+
+        return $verification->verify($coverage, $observations);
+    }
+
+    /** @param array<string, SourceOutcome> $observations */
+    private function verify(AnalysisCoverage $coverage, array $observations): ?string
+    {
+        if (\count($this->inputs->passes->winners) !== $coverage->analyzedFilesCount() + $coverage->generatedExcludedFilesCount()) {
+            return 'Some selected inputs lack a successful terminal observation.';
+        }
+        foreach ($coverage->generatedExcludedFiles as $path) {
+            if (!$this->generated($path->value())) {
+                return 'A generated source supporting assignment could not be verified.';
+            }
+        }
+        foreach ($coverage->analyzedFiles as $path) {
+            if (!$this->analyzed($path->value(), $observations)) {
+                return 'An analyzed source supporting assignment could not be verified.';
+            }
+        }
+
+        return null;
+    }
+
+    private function generated(string $name): bool
+    {
+        if (isset($this->inputs->delivered[$name])) {
+            return false;
+        }
+        if (isset($this->check->initial->files[$name])) {
+            return ($this->required->files[$name] ?? null) === 'generated';
+        }
+
+        return isset($this->inputs->files[$name]) && $this->check->classification($name, $this->inputs->budget) === true;
+    }
+
+    /** @param array<string, SourceOutcome> $observations */
+    private function analyzed(string $name, array $observations): bool
+    {
+        $input = $this->inputs->delivered[$name] ?? null;
+        if ($input === null) {
+            return false;
+        }
+        if (isset($this->check->initial->files[$name])) {
+            return ($this->required->files[$name] ?? null) === 'analyzed';
+        }
+        $budget = $this->inputs->budget;
+        if ($this->check->generated === GeneratedFilePolicy::Exclude && $this->check->classification($name, $budget) !== false) {
+            return false;
+        }
+
+        return CollectionTerminals::verifiedInput($this->inputs->files[$name], $name, $observations[$input] ?? null, $this->check->generated, $budget);
+    }
+}

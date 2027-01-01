@@ -9,10 +9,15 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceBinding;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
+use Qualimetrix\Analysis\Run\Discovery\Observation\InventoryBudget;
 use Qualimetrix\Analysis\Run\Discovery\Observation\RootInventory;
 use Qualimetrix\Analysis\Run\Observation\CurrentSourceDigest;
 
-/** Rebuild the final attempt independently of sorted reporting coverage. */
+/**
+ * Rebuild the final attempt independently of sorted reporting coverage.
+ *
+ * @phpstan-import-type Sample from RootInventory
+ */
 final class CollectionTerminals
 {
     /** @var array<string, true> Successful parser inputs, even if inspection later failed. */
@@ -27,19 +32,18 @@ final class CollectionTerminals
     /** @param Closure(?string ...): bool $reserveRow */
     public function __construct(private readonly Closure $reserveRow) {}
 
-    /** Verify a sparse terminal independently of the optional full roster. */
-    public static function verifiedInput(RootInventory $initial, string $name, ?SourceOutcome $answer, GeneratedFilePolicy $policy): bool
+    /** @param Sample $sample */
+    public static function verifiedInput(array $sample, string $name, ?SourceOutcome $answer, GeneratedFilePolicy $policy, InventoryBudget $budget): bool
     {
         if ($answer === null || $answer->failure !== null || !$answer->isValid() || $answer->slot->publishedPath->value() !== $name) {
             return false;
         }
         $proof = $answer->proof;
-        $sample = $initial->files[$name];
         if ($proof === null || !$policy->accepts($proof->generated) || !$proof->binding->sameAs(new SourceBinding(...$sample))) {
             return false;
         }
 
-        return (new CurrentSourceDigest($proof->sha256, $proof->length, $proof->generated))
+        return $budget->reread($proof->length) && (new CurrentSourceDigest($proof->sha256, $proof->length, $proof->generated))
             ->matches($sample, $answer->slot->lexicalPath);
     }
 

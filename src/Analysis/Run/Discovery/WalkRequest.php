@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Analysis\Run\Discovery\Observation\CandidatePasses;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
 
 /**
@@ -17,5 +18,6 @@ final readonly class WalkRequest
         public RunConfiguration $run,
         public RemovedNamespaceSurvey $removedNamespaces = new RemovedNamespaceSurvey(),
         public ?SelectionCapture $capture = null,
+        public ?CandidatePasses $passes = null,
     ) {}
 }

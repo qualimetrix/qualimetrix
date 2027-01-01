@@ -319,6 +319,24 @@ final class RootReconciliationTest extends TestCase
     }
 
     #[Test]
+    public function itBoundsRequiredRereadsIndependentlyOfSupportingSources(): void
+    {
+        $roots = $this->start(winners: ['A.php']);
+        $a = $roots->initial->files['A.php']['canonicalPath'];
+        $name = RelativePath::fromString('A.php');
+        $roots->selected([new SplFileInfo($a)], [$name]);
+        $answer = $this->read($a);
+        $length = $roots->initial->files['A.php']['size'];
+        foreach ([$length, $length + 1] as $bytes) {
+            $check = new RootReconciliation($roots, $roots->resurvey(), new InventoryBudget(rereadBytes: $bytes));
+            $check->reconcile(new AnalysisCoverage([$name], [], []), [$a => $answer]);
+            self::assertSame($bytes > $length, isset($check->files['A.php']));
+            self::assertSame($bytes === $length, isset($check->routes->gaps['A.php']));
+            self::assertSame('omitted', $check->files['C.php']);
+        }
+    }
+
+    #[Test]
     public function itKeepsTheVerifiedPrefixWhenTheNextFileExceedsTheComparisonBudget(): void
     {
         $roots = $this->start(winners: ['A.php']);

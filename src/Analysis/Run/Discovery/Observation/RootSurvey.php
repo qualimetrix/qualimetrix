@@ -8,7 +8,6 @@ use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\EntryKind;
 use Qualimetrix\Analysis\Run\Source\SourceStat;
 use Qualimetrix\Core\FileTarget\FileIdentity;
-use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\Path\AbsolutePath;
 
 /**
@@ -74,7 +73,7 @@ final class RootSurvey
 
     private function directory(string $path, string $relative, RootRoute $route): void
     {
-        $identity = self::directoryIdentity($path);
+        $identity = SourceStat::directoryIdentity($path);
         if ($identity === null) {
             $this->gaps[$relative] = 'Directory identity could not be established.';
             return;
@@ -86,7 +85,7 @@ final class RootSurvey
         }
         $this->directories[$relative] = $identity;
         $this->children($path, $relative, $route, $names);
-        if (self::directoryIdentity($path)?->sameAs($identity) !== true) {
+        if (SourceStat::directoryIdentity($path)?->sameAs($identity) !== true) {
             $this->gaps[$relative] = 'Directory changed during enumeration.';
         }
     }
@@ -151,17 +150,5 @@ final class RootSurvey
             return;
         }
         $this->files[$relative] = $sample;
-    }
-
-    private static function directoryIdentity(string $path): ?FileIdentity
-    {
-        clearstatcache(true);
-        [[$physical, $stat], $warning] = NativeCall::attempt(static fn(): array => [realpath($path), lstat($path)]);
-        if ($warning !== null || $physical !== $path || $stat === false) {
-            return null;
-        }
-        $identity = FileIdentity::fromStat($stat);
-
-        return $identity->type === 0040000 && $identity->inode !== 0 ? $identity : null;
     }
 }

@@ -8,7 +8,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInte
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
+use Qualimetrix\Analysis\Run\Discovery\Observation\AssignmentInputs;
 use Qualimetrix\Analysis\Run\Discovery\Observation\CandidateObserverInterface;
+use Qualimetrix\Analysis\Run\Discovery\Observation\CandidatePasses;
 use Qualimetrix\Analysis\Run\Discovery\Observation\HeaderObservationInterface;
 use Qualimetrix\Analysis\Run\Discovery\Observation\InventoryBudget;
 use Qualimetrix\Analysis\Run\Discovery\Observation\RootInventory;
@@ -25,6 +27,7 @@ final class RootCheck implements CandidateObserverInterface
     public readonly RootInventory $initial;
     private readonly InventoryBudget $budget;
     private ?RequiredHeaders $headers = null;
+    public private(set) ?AssignmentInputs $support = null;
     /** @var array<string, string> Original publication before header filtering. */
     public private(set) array $winners = [];
     private bool $complete = false;
@@ -45,12 +48,22 @@ final class RootCheck implements CandidateObserverInterface
         $this->budget = $budget ?? new InventoryBudget();
     }
 
+    public function observeAssignments(InventoryBudget $budget = new InventoryBudget()): void
+    {
+        $this->support = new AssignmentInputs($this->project, $budget);
+    }
+
+    public function passes(): ?CandidatePasses
+    {
+        return $this->support?->passes;
+    }
+
     public function discovery(ProjectFilesInterface $ordinary): ProjectFilesInterface
     {
         if (!$ordinary instanceof HeaderObservationInterface || !$this->budget->hasHeadroom()) {
             return $ordinary;
         }
-        if ($this->generated === GeneratedFilePolicy::Exclude && $this->initial->files !== []) {
+        if ($this->generated === GeneratedFilePolicy::Exclude && ($this->initial->files !== [] || $this->support !== null)) {
             $this->headers = new RequiredHeaders($this->initial->files, $this->project, $ordinary->generatedFilter, $this->budget->admit(...));
         }
 
@@ -60,6 +73,10 @@ final class RootCheck implements CandidateObserverInterface
     /** @param array<string, SplFileInfo> $files */
     public function candidates(array $files): void
     {
+        if ($this->support !== null) {
+            $this->support->capture($files, $this->initial);
+            $this->headers?->support($this->support->files, $this->support->links, $this->support->budget->admit(...));
+        }
         $complete = true;
         foreach ($files as $name => $file) {
             if (!$this->relevant($name)) {
@@ -109,7 +126,11 @@ final class RootCheck implements CandidateObserverInterface
     /** @return array<string, true> */
     public function requestedSources(): array
     {
-        return $this->budget->hasHeadroom() ? $this->requested : [];
+        if (!$this->budget->hasHeadroom()) {
+            return [];
+        }
+
+        return $this->support === null ? $this->requested : $this->requested + $this->support->requests();
     }
 
     public function input(string $name): ?string
@@ -119,9 +140,11 @@ final class RootCheck implements CandidateObserverInterface
         return $input !== null && isset($this->requested[$input]) ? $input : null;
     }
 
-    public function classification(string $name): ?bool
+    public function classification(string $name, ?InventoryBudget $budget = null): ?bool
     {
-        return $this->budget->hasHeadroom() ? $this->headers?->verifiedClassification($name) : null;
+        $budget ??= $this->budget;
+
+        return $this->headers?->verifiedClassification($name, $budget->reread(...));
     }
 
     public function relevant(string $name): bool
@@ -146,8 +169,8 @@ final class RootCheck implements CandidateObserverInterface
      * @param array<string, 'analyzed'|'generated'|'omitted'> $files
      * @param array<string, string> $gaps
      */
-    public function finish(object $binding, array $directories, array $files, array $gaps, ?string $incomplete): void
+    public function finish(object $binding, array $directories, array $files, array $gaps, ?string $incomplete, ?string $supportProblem): void
     {
-        $this->policy->finishRequiredRoots($binding, new RequiredRootEvidence($directories, $files, $gaps, $incomplete));
+        $this->policy->finishRequiredRoots($binding, new RequiredRootEvidence($directories, $files, $gaps, $incomplete, $supportProblem));
     }
 }

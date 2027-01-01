@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Run\Source;
 use Closure;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Source\Header\HeaderClassifierInterface;
-use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\Path\AbsolutePath;
 use SplFileInfo;
 
@@ -20,17 +19,30 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
 {
     /** @var array<string, array{path:string, digest:string}|false> False permanently withholds proof. */
     private array $observations = [];
+    private ?self $support = null;
 
     /**
      * @param array<string, Sample> $files
      * @param (Closure(string, string): bool)|null $admit
+     * @param array<string, true> $links
      */
     public function __construct(
         private readonly array $files,
         private readonly AbsolutePath $root,
         private readonly GeneratedFileFilterInterface $ordinary,
         private readonly ?Closure $admit = null,
+        private readonly array $links = [],
     ) {}
+
+    /**
+     * @param array<string, Sample> $files
+     * @param array<string, true> $links
+     * @param Closure(string, string): bool $admit
+     */
+    public function support(array $files, array $links, Closure $admit): void
+    {
+        $this->support = new self($files, $this->root, $this->ordinary, $admit, $links);
+    }
 
     public function isGenerated(SplFileInfo $file, ?string $published = null): ?bool
     {
@@ -40,18 +52,23 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
         $input = $file->getPathname();
         $relative = $published ?? AbsolutePath::fromString($input)->tryRelativizeTo($this->root)?->value();
         if ($relative === null || !isset($this->files[$relative])) {
-            return $this->ordinary->isGenerated($file);
+            return $this->fallback($file, $relative);
         }
         $expected = $this->files[$relative];
-        if (!$this->claim($input, $relative) || !self::matchesRoute($input, $expected)) {
+        if (!$this->claim($input, $relative) || !$this->matchesRoute($input, $relative, $expected)) {
             return $this->ordinary->isGenerated($file);
         }
-        [$classification, $digest] = $this->read($input, $expected);
+        [$classification, $digest] = $this->read($input, $relative, $expected);
         if ($digest !== null) {
             $this->observations[$relative] = ['path' => $input, 'digest' => $digest];
         }
 
         return $classification;
+    }
+
+    private function fallback(SplFileInfo $file, ?string $relative): ?bool
+    {
+        return $this->support === null ? $this->ordinary->isGenerated($file) : $this->support->isGenerated($file, $relative);
     }
 
     private function claim(string $input, string $relative): bool
@@ -65,15 +82,23 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
         return !$repeated;
     }
 
-    public function verifiedClassification(string $relative): ?bool
+    /** @param (Closure(int): bool)|null $fund */
+    public function verifiedClassification(string $relative, ?Closure $fund = null): ?bool
     {
+        if (!isset($this->files[$relative])) {
+            return $this->support?->verifiedClassification($relative, $fund);
+        }
         $observation = $this->observations[$relative] ?? false;
         if ($observation === false) {
             return null;
         }
         $expected = $this->files[$relative];
-        if (self::matchesRoute($observation['path'], $expected)) {
-            [$classification, $digest] = $this->read($observation['path'], $expected);
+        $length = min($expected['size'], HeaderClassifierInterface::BYTES);
+        if ($fund !== null && !$fund($length)) {
+            return null;
+        }
+        if ($this->matchesRoute($observation['path'], $relative, $expected)) {
+            [$classification, $digest] = $this->read($observation['path'], $relative, $expected, $length);
             if ($digest === $observation['digest']) {
                 return $classification;
             }
@@ -84,9 +109,9 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
     }
 
     /** @param Sample $expected */
-    private static function matchesRoute(string $path, array $expected): bool
+    private function matchesRoute(string $path, string $relative, array $expected): bool
     {
-        return SourceStat::capture($path) === $expected && SourceStat::observedLink($path) === false;
+        return SourceStat::capture($path) === $expected && SourceStat::observedLink($path) === isset($this->links[$relative]);
     }
 
     /**
@@ -96,49 +121,16 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
      *
      * @return array{?bool, ?string}
      */
-    private function read(string $path, array $expected): array
+    private function read(string $path, string $relative, array $expected, int $length = HeaderClassifierInterface::BYTES): array
     {
         \assert($this->ordinary instanceof HeaderClassifierInterface);
-        [$stream, $warning] = NativeCall::attempt(static fn() => fopen($path, 'rb'));
-        if ($stream === false) {
+        [$header, $stable] = SourceStream::header($path, $expected, $length);
+        if ($header === null) {
             return [null, null];
         }
-        try {
-            $before = SourceStat::opened($stream, $path, $expected['canonicalPath']);
-            if ($before === false) {
-                return [null, null];
-            }
-            [$header, $readWarning] = NativeCall::attempt(static fn() => fread($stream, HeaderClassifierInterface::BYTES));
-            if ($header === false) {
-                return [null, null];
-            }
-            $stable = $warning === null && $readWarning === null && $before === $expected
-                && self::complete($stream, $header, $path, $expected);
 
-            return [$this->ordinary->classifyHeader($header), $stable ? hash('sha256', $header) : null];
-        } finally {
-            fclose($stream);
-        }
-    }
+        $stable = $stable && SourceStat::observedLink($path) === isset($this->links[$relative]);
 
-    /**
-     * @param resource $stream
-     * @param Sample $expected
-     */
-    private static function complete($stream, string $header, string $path, array $expected): bool
-    {
-        $size = $expected['size'];
-        if (\strlen($header) !== min($size, HeaderClassifierInterface::BYTES)) {
-            return false;
-        }
-        if ($size <= HeaderClassifierInterface::BYTES) {
-            [$end, $warning] = NativeCall::attempt(static fn() => fread($stream, 1));
-            if ($warning !== null || $end !== '' || !feof($stream)) {
-                return false;
-            }
-        }
-
-        return SourceStat::opened($stream, $path, $expected['canonicalPath']) === $expected
-            && SourceStat::observedLink($path) === false;
+        return [$this->ordinary->classifyHeader($header), $stable ? hash('sha256', $header) : null];
     }
 }

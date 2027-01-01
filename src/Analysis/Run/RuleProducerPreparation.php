@@ -60,7 +60,12 @@ final readonly class RuleProducerPreparation
         }
         foreach ([ArchitectureChannels::REQUIRED_ROOT, ArchitectureChannels::STALE_ROOT_EXCEPTION] as $channel) {
             if ($publication->publishes(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel($channel), SymbolLevel::Project)) {
-                return new RootCheck($this->layerPolicyPreparation, $paths, $configuration->generatedFilePolicy, $configuration->projectScope->universe->projectRoot);
+                $check = new RootCheck($this->layerPolicyPreparation, $paths, $configuration->generatedFilePolicy, $configuration->projectScope->universe->projectRoot);
+                if ($channel === ArchitectureChannels::REQUIRED_ROOT) {
+                    $check->observeAssignments();
+                }
+
+                return $check;
             }
         }
 

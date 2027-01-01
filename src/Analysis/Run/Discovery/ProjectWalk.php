@@ -52,6 +52,7 @@ final class ProjectWalk
         }
 
         $request->capture?->walked($outcome);
+        $request->passes?->walked($outcome->candidateNames());
 
         return $outcome->result($namedFilesOnly, $knownUniverse)->withRoots($selection->roots($roots));
     }

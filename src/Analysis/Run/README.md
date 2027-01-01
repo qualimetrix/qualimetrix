@@ -68,6 +68,7 @@ Run/
 │   ├── CollectionAttempts.php
 │   ├── CollectionEvidence.php
 │   ├── CollectionRequests.php  # independent snapshot and live demands, discard on retry
+│   ├── AssignmentVerification.php  # accepted supporting inputs and final source checks
 │   ├── CollectionResult.php
 │   ├── DiscoveryResult.php
 │   ├── PreparedObservations.php
@@ -450,6 +451,30 @@ withholds the whole directory. A failed comparison reservation sets
 `RequiredRootEvidence::$incomplete` and stops further reads. Verified files
 remain available. Missing rows cannot prove absence. A gap at `.` still
 withholds all paths when the project directory itself is uncertain.
+
+**Assignment inputs.** Only a published placement check with roots calls
+`RootCheck::observeAssignments()`. A duplicate spelling, ancestor or template
+witness can live in another selected project file. `CandidatePasses` captures
+walk names and both selection decisions, including discarded routes. It
+samples metadata without flushing the realpath cache during arbitration.
+After selection it confirms regular identities and published names, then
+rechecks them at delivery and finalization. A discarded route needs no
+content read. This pass adds no discovery targets or directory walks.
+
+`AssignmentInputs` admits the extra winners, generated header observations
+and requests for each attempt. `AssignmentVerification` consumes only the
+accepted replies and reuses the required file verdicts for overlapping
+inputs. A failed supporting observation sets `supportProblem`; it cannot
+create a directory obligation or erase a verified required file. The
+stale-only path skips this additional demand.
+
+Supporting work has a separate 100,000-entry, 16 MiB path allowance,
+including repeat visits to candidate routes and retry requests. Final
+required and supporting content reads each have a separate 256 MiB budget.
+Charge the accepted header or parser length plus one EOF probe before
+opening. A header read consumes at most 2 KiB plus that probe. Inputs
+outside ordinary selection and installed dependency sources are not
+re-enumerated or verified by this operation.
 
 `RunConfiguration::withSourceVersions()` binds optional serializable expectations
 to published paths. Full and declaration collection check the parser input on

@@ -13,11 +13,25 @@ final class InventoryBudget
     private readonly int $ceiling;
     private int $storage;
 
-    public function __construct(private int $entries = 100_000, private int $bytes = 16_777_216)
-    {
+    public function __construct(
+        private int $entries = 100_000,
+        private int $bytes = 16_777_216,
+        private int $rereadBytes = 268_435_456,
+    ) {
         $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
         $this->ceiling = $limit > 0 ? $limit - self::HEADROOM : \PHP_INT_MAX;
         $this->storage = $this->ceiling - memory_get_usage(true);
+    }
+
+    /** Charge the accepted byte count and the EOF probe before opening the stream. */
+    public function reread(int $length): bool
+    {
+        if ($length < 0 || $length >= $this->rereadBytes || !$this->hasHeadroom()) {
+            return false;
+        }
+        $this->rereadBytes -= $length + 1;
+
+        return true;
     }
 
     public function admit(string $parent, string $name): bool
