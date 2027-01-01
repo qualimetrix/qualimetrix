@@ -224,7 +224,8 @@ its authored `kind:value` identity rather than the rendered PCRE.
 For configured project obligations, `ProjectScopeJudgement::projectSourcesChanged()`
 identifies an override that skips measurement. A wider run can still satisfy
 `judgesProjectAbsence()` when it proves coverage of every project root.
-Without an override, an incomplete source
+`judgesProjectOmissions` preserves independently verified omissions when
+local options only expand discovery. Without an override, an incomplete source
 proof leaves measurement unjudged. `judgesProjectMeasurement()` requires the
 whole source set, including potential incoming consumers. Collection and
 dependency completeness remain separate checks. For a missing selector require

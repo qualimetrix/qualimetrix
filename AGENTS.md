@@ -88,7 +88,9 @@ everything the tool can do. Check `bin/qmx rules` for registered IDs and the
   design, duplication, code smells, security, layer policy, contract leaks, forbidden routes,
   unreached declarations and dependency cycles.
 - Architecture: match one type by `class(FQN)` in layer and entry point
-  patterns, their exclusions and layer `exposes`.
+  patterns, their exclusions and layer `exposes`. Require physical directories,
+  PHP coverage and permitted layers per view with `required_roots`. Audit
+  exact file exemptions with `required_root_exceptions`.
 - Named namespace limits and unmatched selector audits: `coupling.cbo` and
   `coupling.ce` under `namespace.limits`. Set `namespace.selection` to `all`
   or `named`; remove an inherited pair with `false`. Inspect Ce, CBO and distance decisions
