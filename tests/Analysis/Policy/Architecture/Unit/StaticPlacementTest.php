@@ -77,6 +77,9 @@ final class StaticPlacementTest extends TestCase
         $reference = new LayerRegistry($view->layers(), $forced);
         $facts = new UncontestedFacts($graph, [], AssignmentWork::forPlacement());
         [$owners] = ViewBinding::placement($view, $facts, ViewBinding::refinement());
+        $reusable = $facts->prepareReuse($accepted);
+        self::assertTrue($reusable('Invoice'));
+        self::assertFalse($reusable('iNVOICE'));
         foreach ($reverse ? [3, 2, 1, 0] : [0, 1, 2, 3] as $index) {
             $path = $paths[$index];
             $expected = $reference->possibleOwners($path);
