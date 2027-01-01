@@ -313,6 +313,16 @@ root check. If a trait might supply `__toString()`, a project declaration of
 `Stringable` can also make its parent interfaces possible. Independently
 proven relationships still count.
 
+If a single project declaration shares a PHP name, placement keeps the
+ordinary choice of interface list. An explicit list takes precedence over
+the PHP table. Placement then recomputes implicit `Stringable` from project
+facts without switching lists. For example, adding `__toString()` to a
+project `DOMNodeList` preserves its fallback `Traversable`. Removing the
+method from a project `SimpleXMLElement` cannot introduce `Traversable`
+when ordinary matching had already skipped the fallback. Parent classes
+and attributes keep their independent evidence. Ordinary assignments and
+saved answers retain their original semantics.
+
 Rechecking headers also accounts for previously observed ancestors,
 interfaces and traits, including those outside the roots. Deep hierarchies
 and long names can exhaust the byte allowance before the work-unit limit.
