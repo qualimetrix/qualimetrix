@@ -11,7 +11,10 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Publication\PublishedUtf8;
 
-/** @phpstan-import-type Answer from PolicyCoverage */
+/**
+ * @phpstan-import-type Answer from PolicyCoverage
+ * @phpstan-import-type DirectionEvidence from PolicyCoverage
+ */
 final readonly class RuleAbstentionNarrator
 {
     /** @return list<RuleAbstention> */
@@ -74,8 +77,32 @@ final readonly class RuleAbstentionNarrator
             yield "{$breach['reference']}$place: {$breach['message']}";
         }
         foreach ($answer['evidence'] ?? [] as $entry) {
+            if (isset($entry['category'])) {
+                yield self::direction($entry);
+                continue;
+            }
             yield "evidence: {$entry['status']}; view: {$entry['view']}; root: {$entry['root']}; file: {$entry['file']}; reason: {$entry['reason']}; source: {$entry['source']}";
         }
+    }
+
+    /** @param DirectionEvidence $entry */
+    private static function direction(array $entry): string
+    {
+        $line = "evidence: {$entry['status']}; view: {$entry['view']}; directions: {$entry['from']} -> {$entry['to']}"
+            . '; scope: internal static references; roots: ' . implode(', ', $entry['roots'])
+            . '; relations: ' . ($entry['relations'] === null ? 'all' : implode(', ', $entry['relations']))
+            . "; source: {$entry['source']}; grant source: {$entry['grantSource']}";
+        if ($entry['reserve'] !== null) {
+            $line .= "; reserve: {$entry['reserve']}; reserve source: {$entry['reserveSource']}";
+        }
+        if ($entry['omissions'] !== []) {
+            $line .= '; omissions: ' . implode(', ', $entry['omissions']);
+        }
+        $site = $entry['site'];
+        if ($site !== null) {
+            $line .= "; site: {$site['declaration']} -> {$site['target']} at {$site['file']}:{$site['line']} ({$site['kind']})";
+        }
+        return $entry['partialRanking'] ? $line . '; partial ranking' : $line;
     }
 
     private static function place(string $path, ?int $line): string

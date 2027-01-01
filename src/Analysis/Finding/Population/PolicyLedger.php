@@ -130,7 +130,7 @@ final class PolicyLedger
         $this->answers[] = [
             'obligation' => $item,
             'state' => $skipped !== null ? 'skipped' : ($reasons === [] ? 'evaluated' : 'unjudged'),
-            'reasons' => $skipped === null ? $reasons : [$skipped],
+            'reasons' => $skipped === null ? self::strings($reasons) : [$skipped],
             'breaches' => $details,
             'outside' => $outside,
             ...($observations === [] ? [] : ['evidence' => $observations]),
@@ -146,10 +146,36 @@ final class PolicyLedger
      */
     private static function observation(array $entry): array
     {
+        if (isset($entry['category'])) {
+            $site = $entry['site'];
+            return [
+                'category' => $entry['category'], 'view' => $entry['view'], 'from' => $entry['from'], 'to' => $entry['to'],
+                'roots' => self::strings($entry['roots']),
+                'relations' => $entry['relations'] === null ? null : self::strings($entry['relations']),
+                'source' => $entry['source'], 'grantSource' => $entry['grantSource'],
+                'reserveSource' => $entry['reserveSource'], 'reserve' => $entry['reserve'],
+                'omissions' => self::strings($entry['omissions']), 'status' => $entry['status'],
+                'partialRanking' => $entry['partialRanking'],
+                'site' => $site === null ? null : [
+                    'declaration' => $site['declaration'], 'target' => $site['target'], 'file' => $site['file'],
+                    'line' => $site['line'], 'kind' => $site['kind'],
+                ],
+            ];
+        }
         return [
             'view' => $entry['view'], 'root' => $entry['root'], 'file' => $entry['file'],
             'reason' => $entry['reason'], 'source' => $entry['source'], 'status' => $entry['status'],
         ];
+    }
+
+    /**
+     * @param list<string> $values
+     *
+     * @return list<string>
+     */
+    private static function strings(array $values): array
+    {
+        return array_map(static fn(string $value): string => $value, $values);
     }
 
     /**
