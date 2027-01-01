@@ -127,7 +127,7 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
-    public function itJudgesExceptionFreshnessIndependentlyOfSiblingGapsAndPlacementWork(): void
+    public function itRequiresCompleteSourceObservationOfTheOwningRootEvenForStableFiles(): void
     {
         $reason = "legacy\e[31m\nclient";
         $policy = self::POLICY + ['required_root_exceptions' => ['src/Link/X.php' => 'unknown', 'src/Orders/Z.php' => $reason, 'src/Y.php' => 'generated']];
@@ -136,9 +136,13 @@ final class RequiredRootVerdictTest extends TestCase
             $result = $this->judge($policy, $survey, budget: $budget);
             self::assertSame(1, $result->unjudged);
             $evidence = $result->answers[0]['evidence'] ?? [];
-            self::assertSame(['unknown', 'stale', 'active'], array_column($evidence, 'status'));
+            self::assertSame(['unknown', 'unknown', 'unknown'], array_column($evidence, 'status'));
             self::assertSame($reason, $evidence[1]['reason']);
         }
+        $stable = new RequiredRootEvidence($survey->directories, $survey->files, []);
+        $limited = $this->judge($policy, $stable, budget: new RootWork(entries: 1));
+        self::assertSame(1, $limited->unjudged);
+        self::assertSame(['stale', 'stale', 'active'], array_column($limited->answers[0]['evidence'] ?? [], 'status'));
         $exhausted = new RequiredRootEvidence($survey->directories, $survey->files, ['.' => 'inventory limit']);
         self::assertSame(['unknown', 'unknown', 'unknown'], array_column($this->judge($policy, $exhausted)->answers[0]['evidence'] ?? [], 'status'));
     }

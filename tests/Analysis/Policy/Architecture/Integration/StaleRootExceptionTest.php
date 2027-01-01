@@ -21,8 +21,12 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootAnswer;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootExceptionStatus;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootWork;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\StaleRootException;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions;
+use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\BaselineCeilingStage;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\RunCoverage;
 use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleaner;
@@ -39,6 +43,7 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FixedClock;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\StubRuleCoverage;
 
 #[CoversClass(LayerDeclarationRule::class)]
+#[CoversClass(RootExceptionStatus::class)]
 #[CoversClass(StaleRootException::class)]
 final class StaleRootExceptionTest extends TestCase
 {
@@ -100,15 +105,44 @@ final class StaleRootExceptionTest extends TestCase
     }
 
     #[Test]
-    public function itJudgesIndependentFilesBesideAnUnknownFileAndAChangedDirectory(): void
+    public function itWithholdsEachRootWithAnUnverifiedSiblingOfTheException(): void
     {
         $files = [self::FILE => 'legacy', 'src/B/Foo.php' => 'generated', 'src/BC.php' => 'moved'];
         $survey = new RequiredRootEvidence(self::DIRECTORIES, [self::FILE => 'analyzed'], [self::FILE => 'inspection failed', 'src/BC' => 'changed']);
         [$warnings, $population] = self::judge(['api' => self::view($files)], $survey);
-        self::assertCount(2, $warnings);
-        self::assertSame([self::FILE], array_column($population->withheldValues(), 'pattern'));
-        self::assertSame(['architecture.views.api.required_root_exceptions'], array_column($population->withheldValues(), 'option'));
-        self::assertSame(2, $population->judgedCount());
+        self::assertSame([], $warnings);
+        self::assertSame(['src/B/Foo.php', self::FILE, 'src/BC.php'], array_column($population->withheldValues(), 'pattern'));
+        self::assertSame(0, $population->judgedCount());
+    }
+
+    #[Test]
+    public function itRoutesExactAndDescendantGapsToTheDeepestRootInEachView(): void
+    {
+        $nested = self::view(['src/A.php' => 'parent', self::FILE => 'child', 'src/B/C/D.php' => 'grandchild']);
+        $flat = $nested;
+        unset($flat['required_roots']['src/B']);
+        $nested['required_roots']['src/B/C'] = ['app'];
+        foreach (['src/B' => 1, 'src/B/link' => 2, 'src' => 0] as $path => $count) {
+            $survey = new RequiredRootEvidence(self::DIRECTORIES, [], [$path => 'unverified']);
+            foreach ([['nested' => $nested, 'flat' => $flat], ['flat' => $flat, 'nested' => $nested]] as $views) {
+                [$warnings, $population] = self::judge($views, $survey);
+                self::assertCount($count, $warnings);
+                self::assertCount(6 - $count, $population->withheldValues());
+                foreach ($warnings as $warning) {
+                    self::assertSame('nested', $warning->view());
+                    self::assertStringNotContainsString(self::FILE, $warning->message);
+                }
+            }
+        }
+    }
+
+    #[Test]
+    public function itRetainsStableFreshnessWhenOnlyPlacementSupportIsMissing(): void
+    {
+        $survey = new RequiredRootEvidence(self::DIRECTORIES, [self::FILE => 'analyzed'], [], supportProblem: 'unverified external ancestor');
+        [$warnings, $population] = self::judge(['api' => self::view([self::FILE => 'legacy'])], $survey);
+        self::assertCount(1, $warnings);
+        self::assertSame([], $population->withheldValues());
     }
 
     #[Test]
@@ -121,7 +155,7 @@ final class StaleRootExceptionTest extends TestCase
         [$current, $population] = self::judge(['api' => self::view($old)], new RequiredRootEvidence(
             self::DIRECTORIES,
             [self::FILE => 'analyzed', 'src/BC.php' => 'omitted', 'src/D.php' => 'generated'],
-            ['src/B' => 'unstable'],
+            ['src/B/broken' => 'unstable'],
         ));
         self::assertSame([], $current);
         self::assertSame(2, $population->judgedCount());
@@ -194,13 +228,48 @@ final class StaleRootExceptionTest extends TestCase
         $audit = new StaleRootException(StaleRootException::declaration());
         $site = ['view' => "api\u{202E}", 'root' => "src\u{2028}", 'file' => "src/B/\tβ.php", 'option' => 'required_root_exceptions', 'reason' => "\e[31mlegacy\nnext", 'source' => "qmx\r.yaml"];
         $survey = new RequiredRootEvidence(self::DIRECTORIES, [], []);
-        [$warning] = $audit->findings($context, [$site], $survey);
+        $policy = new RequiredRoots(['src' => ['app']], [$site['file'] => $site['reason']]);
+        [$warning] = $audit->findings($context, [$site], $survey, $policy);
         self::assertDoesNotMatchRegularExpression('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u', $warning->message);
         self::assertStringContainsString('%1B[31mlegacy%0Anext', $warning->message);
         self::assertSame($site['view'], $warning->view());
         $audit->findings($context, [$site], null);
         self::assertSame($site['file'], $session->freeze()->withheldValues()[0]['pattern']);
         self::assertSame($warning->occurrenceKey?->value, $session->freeze()->withheldValues()[0]['occurrence']);
+    }
+
+    #[Test]
+    public function itRoutesOncePerSurveyAndPolicyAndWithholdsTheChannelWhenTheNextViewCannotFit(): void
+    {
+        $session = new PopulationSession(static fn(): bool => true);
+        $context = (new AnalysisContext(new InMemoryMetricRepository()))->withPopulationTrace($session);
+        $survey = new RequiredRootEvidence(self::DIRECTORIES, [], ['other/link' => 'unstable']);
+        $first = new RequiredRoots(['src' => ['app']], [self::FILE => 'legacy']);
+        $next = new RequiredRoots(['src/B' => ['app']], [self::FILE => 'local']);
+        // Each view charges one root, one gap and one exception.
+        $budget = new RootWork(entries: 5);
+        $expected = [self::FILE => 'stale'];
+        self::assertSame($expected, RootExceptionStatus::forView($context, $survey, $first, $budget));
+        self::assertSame($expected, RootExceptionStatus::forView($context, $survey, $first));
+        $unavailable = RootExceptionStatus::forView($context, $survey, $next);
+        self::assertFalse($unavailable);
+        self::assertFalse(RootExceptionStatus::forView($context, $survey, $next));
+        self::assertSame($expected, RootExceptionStatus::forView($context, $survey, $first));
+        $options = new LayerDeclarationOptions();
+        $sites = $options->exceptions->sites('next', $next);
+        $audit = new StaleRootException(StaleRootException::declaration());
+        self::assertSame([], $audit->findings($context, $sites, $survey, $next));
+        self::assertSame([self::CODE], $session->freeze()->channelsWithDataGaps(ArchitectureChannels::GRAPH_GAP_CHANNELS));
+        $answer = new RootAnswer('key', 'next', 'src/B', $next, new RootWork());
+        RootExceptionStatus::attach($context, $survey, $next, ['src/B' => $answer]);
+        self::assertSame('unknown', $answer->exceptions[0]['status']);
+        self::assertStringContainsString('limit', $answer->reasons[0]);
+
+        $retry = new RequiredRootEvidence(self::DIRECTORIES, [self::FILE => 'generated'], []);
+        self::assertSame([self::FILE => 'active'], RootExceptionStatus::forView($context, $retry, $next));
+        self::assertSame([self::FILE => 'active'], RootExceptionStatus::forView($context, $retry, $first));
+        $partial = new AnalysisContext(new InMemoryMetricRepository(), collectionComplete: false);
+        self::assertSame([], RootExceptionStatus::forView($partial, $retry, $first));
     }
 
     #[Test]

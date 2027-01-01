@@ -151,12 +151,7 @@ final class RootAudit
                 $answer->reasons[] = $problem;
             }
         }
-        foreach ($this->policy->exceptions as $file => $reason) {
-            $answer = $this->answers[$this->policy->deepestRoot($file)] ?? null;
-            if ($answer !== null) {
-                $answer->exception($file, $reason, RootExceptionStatus::forFile($this->context, $evidence, $file, $this->gaps));
-            }
-        }
+        RootExceptionStatus::attach($this->context, $evidence, $this->policy, $this->answers);
         foreach ($this->answers as $answer) {
             $this->context->recordPolicy(self::OWNER, $answer->key, $answer->reasons, $answer->breaches, evidence: $answer->exceptions);
             array_push($findings, ...$answer->breaches);

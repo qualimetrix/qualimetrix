@@ -76,9 +76,9 @@ final class LayerDeclarationRule extends AbstractRule
             array_push($findings, ...self::forView($context, $evidence, $declarations));
             $view = $evidence->architecture;
             $policy = $view->declarations->requiredRoots;
-            if ($policy->exceptions !== [] && $exceptions->requested($context)) {
+            if ($policy->exceptions !== []) {
                 $sites = $options->exceptions->sites($view->name(), $policy, $view->sectionPath('required_root_exceptions'));
-                array_push($findings, ...$exceptions->findings($context, $sites, $this->evidence->requiredRoots($context)));
+                array_push($findings, ...$exceptions->findings($context, $sites, $this->evidence->requiredRoots($context), $policy));
             }
         }
         return $findings;

@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -33,8 +34,6 @@ final class StaleRootException
     private const string UNIT = 'configured-root-exception';
 
     private bool $stopped = false;
-    private ?RequiredRootEvidence $survey = null;
-    private RootGaps $gaps;
 
     public function __construct(
         private readonly ChannelDeclaration $declaration,
@@ -48,7 +47,7 @@ final class StaleRootException
         return ChannelDeclaration::occurrence(SymbolLevel::Project)
             ->describedAs('Reports required root exceptions for files that are absent or already analysed.')
             ->withGates(
-                new PopulationGate('exception-roster', $channel, SymbolLevel::Project, self::UNIT, new ContextGuard('preparedEvidenceAvailable'), 'The exception roster could not be enumerated within the reporting budget.', 'invocation'),
+                new PopulationGate('exception-roster', $channel, SymbolLevel::Project, self::UNIT, new ContextGuard('preparedEvidenceAvailable'), 'The exception roster could not be fully judged within the available budget.', 'invocation'),
                 new PopulationGate('exception-status', $channel, SymbolLevel::Project, self::UNIT, new ContextGuard('rootExceptionObserved'), 'The project run could not establish the status of this file.'),
             );
     }
@@ -60,15 +59,21 @@ final class StaleRootException
 
     /**
      * @param iterable<ExceptionSite> $exceptions
+     * @param RequiredRoots|null $policy Displaced project occurrences have no current observation.
      *
      * @return list<Finding>
      */
-    public function findings(AnalysisContext $context, iterable $exceptions, ?RequiredRootEvidence $evidence): array
+    public function findings(AnalysisContext $context, iterable $exceptions, ?RequiredRootEvidence $evidence, ?RequiredRoots $policy = null): array
     {
+        // The validator needs the same answer even if the warning is disabled.
+        $statuses = $policy === null ? [] : RootExceptionStatus::forView($context, $evidence, $policy);
+        if (!$this->requested($context)) {
+            return [];
+        }
         $channel = new FindingChannel(self::CODE);
         $findings = [];
         foreach ($exceptions as $site) {
-            if (!$this->reserve($site)) {
+            if ($statuses === false || !$this->reserve($site)) {
                 $this->stopped = true;
                 $context->admit(self::PRODUCER, $channel, SymbolLevel::Project, PopulationIdentity::invocation(self::PRODUCER), $this->declaration, [GateInput::context('preparedEvidenceAvailable', false)]);
                 break;
@@ -76,22 +81,23 @@ final class StaleRootException
 
             $file = $site['file'];
             $key = OccurrenceKey::semantic('stale-root-exception', ['view' => $site['view'], 'root' => $site['root'], 'file' => $file]);
-            $identity = PopulationIdentity::rootException($file, $site['option'], $key->value);
-            if ($this->survey !== $evidence || !isset($this->gaps)) {
-                $this->survey = $evidence;
-                $this->gaps = new RootGaps($evidence->gaps ?? []);
-            }
-            $status = RootExceptionStatus::forFile($context, $evidence, $file, $this->gaps);
-            $admitted = $context->admit(self::PRODUCER, $channel, SymbolLevel::Project, $identity, $this->declaration, [
-                GateInput::context('preparedEvidenceAvailable', true),
-                GateInput::context('rootExceptionObserved', $status !== 'unknown'),
-            ]);
-            if ($admitted && $status === 'stale') {
+            if ($this->reportable($context, $channel, $site, $key, $statuses[$file] ?? 'unknown')) {
                 $findings[] = self::warning($key, $site, isset($evidence->files[$file]) ? 'already analysed' : 'absent');
             }
         }
 
         return $findings;
+    }
+
+    /** @param ExceptionSite $site */
+    private function reportable(AnalysisContext $context, FindingChannel $channel, array $site, OccurrenceKey $key, string $status): bool
+    {
+        $identity = PopulationIdentity::rootException($site['file'], $site['option'], $key->value);
+        $admitted = $context->admit(self::PRODUCER, $channel, SymbolLevel::Project, $identity, $this->declaration, [
+            GateInput::context('preparedEvidenceAvailable', true),
+            GateInput::context('rootExceptionObserved', $status !== 'unknown'),
+        ]);
+        return $admitted && $status === 'stale';
     }
 
     /** @param ExceptionSite $fields */
