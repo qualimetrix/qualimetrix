@@ -55,13 +55,12 @@ final class RootAudit
             }
             $budget ??= new RootWork();
             $audit = new self($policy, $context, $budget, $gaps, $name, $pending);
-            if ($evidence === null || $context->dependencyGraph === null) {
-                $problem = 'No final evidence for this graph.';
-            } elseif ($problem === null) {
+            if ($problem === null) {
                 try {
-                    $index ??= new PhysicalDeclarations($context->dependencyGraph, $evidence, $budget, $gaps);
-                    $audit->directories($evidence);
-                    $audit->files($evidence, $index, ...ViewBinding::placement($view, $index->safe));
+                    $index = $audit->inspect($view, $evidence, $index);
+                    if ($index === null) {
+                        $problem = 'No final evidence for this graph.';
+                    }
                 } catch (AssignmentLimit) {
                     $problem = 'Required root work or memory limit reached.';
                 }
@@ -69,6 +68,20 @@ final class RootAudit
             array_push($findings, ...$audit->publish($evidence, $problem));
         }
         return $findings;
+    }
+
+    private function inspect(ViewDefinition $view, ?RequiredRootEvidence $evidence, ?PhysicalDeclarations $index): ?PhysicalDeclarations
+    {
+        if ($evidence === null) {
+            return null;
+        }
+        $index ??= PhysicalDeclarations::collect($this->context, $evidence, $this->work, $this->gaps);
+        if ($index !== null) {
+            $this->directories($evidence);
+            $this->files($evidence, $index, ...ViewBinding::placement($view, $index->safe));
+        }
+
+        return $index;
     }
 
     /** @return array<string, string> Pending root => ledger key. */

@@ -5,21 +5,31 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot;
 
 use Closure;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\UncontestedFacts;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
-final class PhysicalDeclarations
+final readonly class PhysicalDeclarations
 {
-    /** @var array<string, array<string, SymbolPath>> */
-    private array $byFile = [];
-    /** @var array<string, true> */
-    private array $ambiguous = [];
-    public readonly ?UncontestedFacts $safe;
+    /**
+     * @param array<string, array<string, SymbolPath>> $byFile
+     * @param array<string, true> $ambiguous
+     */
+    private function __construct(
+        private RootWork $budget,
+        private array $byFile,
+        private array $ambiguous,
+        public ?UncontestedFacts $safe,
+    ) {}
 
-    public function __construct(DependencyFactsInterface $graph, RequiredRootEvidence $evidence, private readonly RootWork $budget, RootGaps $gaps)
+    public static function collect(AnalysisContext $context, RequiredRootEvidence $evidence, RootWork $budget, RootGaps $gaps): ?self
     {
+        $graph = $context->dependencyGraph;
+        if ($graph === null) {
+            return null;
+        }
+        $byFile = $ambiguous = [];
         $work = $budget->assignment;
         $seen = $conflicts = [];
         foreach ($graph->getClassLikeDeclarations() as $body) {
@@ -34,13 +44,15 @@ final class PhysicalDeclarations
             $seen[$name] = true;
             if (($evidence->files[$file] ?? null) === 'analyzed') {
                 $id = $path->toCanonical();
-                if (isset($this->byFile[$file][$id])) {
-                    $this->ambiguous[$id] = true;
+                if (isset($byFile[$file][$id])) {
+                    $ambiguous[$id] = true;
                 }
-                $this->byFile[$file][$id] = $body->logical->symbolPath;
+                $byFile[$file][$id] = $body->logical->symbolPath;
             }
         }
-        $this->safe = $conflicts === [] ? null : new UncontestedFacts($graph, $conflicts, $work);
+        unset($seen);
+
+        return new self($budget, $byFile, $ambiguous, $conflicts === [] ? null : new UncontestedFacts($graph, $conflicts, $work));
     }
 
     /** @param Closure(SymbolPath):non-empty-list<string|null> $owners */
