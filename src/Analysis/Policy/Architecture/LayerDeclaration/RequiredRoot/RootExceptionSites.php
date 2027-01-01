@@ -4,23 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot;
 
-use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
-use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootsDecoder;
 
 /** @phpstan-import-type ExceptionSite from StaleRootException */
 final readonly class RootExceptionSites
 {
-    /** @param array<string, RequiredRoots> $project */
-    public function __construct(private array $project = []) {}
-
-    public static function fromSections(?ResolvedValueInterface $project, ?ResolvedValueInterface $effective): self
-    {
-        if ($project === null || $project === $effective) {
-            return new self();
-        }
-        return new self(RequiredRootsDecoder::fromSection($project));
-    }
+    public function __construct(private RootObligations $obligations) {}
 
     /**
      * @param callable(string): ?RequiredRoots $policyFor
@@ -29,7 +18,7 @@ final readonly class RootExceptionSites
      */
     public function displaced(callable $policyFor): iterable
     {
-        foreach ($this->project as $name => $policy) {
+        foreach ($this->obligations->displaced as $name => $policy) {
             $effective = $policyFor($name);
             if ($effective?->roots === $policy->roots && $effective->exceptions === $policy->exceptions) {
                 continue;

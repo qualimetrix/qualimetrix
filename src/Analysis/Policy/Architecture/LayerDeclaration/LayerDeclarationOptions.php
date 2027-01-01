@@ -18,8 +18,12 @@ final readonly class LayerDeclarationOptions implements DocumentRuleOptionsInter
 {
     use EnablementOptionsTrait;
 
-    /** @param list<PolicyObligation> $obligations */
-    public function __construct(public bool $enabled = true, private array $obligations = [], public RootExceptionSites $exceptions = new RootExceptionSites()) {}
+    public RootExceptionSites $exceptions;
+
+    public function __construct(public bool $enabled = true, private RootObligations $obligations = new RootObligations())
+    {
+        $this->exceptions = new RootExceptionSites($obligations);
+    }
 
     public static function sectionKey(): string
     {
@@ -30,16 +34,13 @@ final readonly class LayerDeclarationOptions implements DocumentRuleOptionsInter
     {
         $enabled = $config->boolean('enabled', true);
         $disabled = $enabled && !$config->projectPolicy()->boolean('enabled', true) ? 'The project disabled layer declaration checks.' : null;
-        return new self(
-            $enabled,
-            RootObligations::resolve($project, $effective, $disabled),
-            RootExceptionSites::fromSections($project, $effective),
-        );
+        return new self($enabled, RootObligations::resolve($project, $effective, $disabled));
     }
 
+    /** @return list<PolicyObligation> */
     public function policyObligations(): array
     {
-        return $this->obligations;
+        return $this->obligations->items;
     }
 
     public function getSeverity(int|float $value): ?Severity
