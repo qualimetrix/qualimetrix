@@ -425,6 +425,42 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itSharesTheEnvelopeWithDisplacedProjectAnswersButCountsIdenticalPolicyOnce(): void
+    {
+        $name = str_repeat('x', 360_000);
+        $policy = ['layers' => [['name' => $name, 'patterns' => ['Orders']]], 'required_roots' => ['src' => [$name]]];
+        $section = ArchitectureDocument::file($policy)->get('architecture');
+        $config = ResolvedOptionsFixture::values(LayerDeclarationOptions::class, []);
+        self::assertCount(1, LayerDeclarationOptions::fromDocument($config, $section, $section)->policyObligations());
+        $policy['layers'][0]['patterns'] = ['Other'];
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('policy report budget');
+        LayerDeclarationOptions::fromDocument($config, $section, ArchitectureDocument::file($policy)->get('architecture'));
+    }
+
+    #[Test]
+    public function itBudgetsRepeatedViewNamesInExceptionSourcesAndStaleReports(): void
+    {
+        $exceptions = [];
+        for ($i = 0; $i < 100; ++$i) {
+            $exceptions["src/G$i.php"] = 'generated';
+        }
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('policy report budget');
+        $this->judge(['views' => [str_repeat('v', 2000) => self::POLICY + ['required_root_exceptions' => $exceptions]]], null);
+    }
+
+    #[Test]
+    public function itChargesSerializedCopiesOfEachBreachBeforeRetainingIt(): void
+    {
+        $evidence = new RequiredRootEvidence(['src' => true], ['src/A.php' => 'omitted', 'src/B.php' => 'generated'], []);
+        $answer = $this->judge(self::POLICY, $evidence, budget: new RootWork(reportBytes: 12_000))->answers[0];
+        self::assertSame('unjudged', $answer['state']);
+        self::assertCount(1, $answer['breaches']);
+        self::assertStringContainsString('src/A.php', $answer['breaches'][0]['message']);
+    }
+
+    #[Test]
     public function itRefusesAnOversizedMandatoryAnswerBeforeExecution(): void
     {
         $this->expectException(ConfigurationRefusal::class);

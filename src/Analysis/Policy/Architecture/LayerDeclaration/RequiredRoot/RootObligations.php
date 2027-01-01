@@ -9,7 +9,6 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
-use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootsDecoder;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
 final class RootObligations
@@ -17,14 +16,17 @@ final class RootObligations
     /** @return list<PolicyObligation> */
     public static function resolve(?ResolvedValueInterface $project, ?ResolvedValueInterface $effective, ?string $disabled): array
     {
-        $declared = RequiredRootsDecoder::fromSection($project);
-        $active = RequiredRootsDecoder::fromSection($effective);
+        [$declared, $sizes] = RootWork::preflight($project);
+        [$active, , $remaining] = RootWork::preflight($effective);
         if ($declared === [] && $active === []) {
             return [];
         }
-        self::checkSize($declared, $project);
-        self::checkSize($active, $effective);
-        return self::reconcile($declared, $active, self::layers($project), self::layers($effective), $disabled);
+        $reasons = self::displaced($declared, $active, self::layers($project), self::layers($effective), $disabled);
+        // Displaced project answers and the invocation's local answers coexist.
+        if (array_sum(array_intersect_key($sizes, $reasons)) > $remaining) {
+            $effective?->refuse(RootWork::REFUSAL);
+        }
+        return self::reconcile($declared, $active, $reasons);
     }
 
     /**
@@ -33,19 +35,33 @@ final class RootObligations
      * @param array<string, mixed> $before
      * @param array<string, mixed> $after
      *
+     * @return array<string, string>
+     */
+    private static function displaced(array $declared, array $active, array $before, array $after, ?string $disabled): array
+    {
+        $reasons = [];
+        foreach ($declared as $name => $policy) {
+            $reason = $disabled ?? self::replacement($policy, $active[$name] ?? null, $before[$name] ?? null, $after[$name] ?? null);
+            if ($reason !== null) {
+                $reasons[$name] = $reason;
+            }
+        }
+        return $reasons;
+    }
+
+    /**
+     * @param array<string, RequiredRoots> $declared
+     * @param array<string, RequiredRoots> $active
+     * @param array<string, string> $reasons
+     *
      * @return list<PolicyObligation>
      */
-    private static function reconcile(array $declared, array $active, array $before, array $after, ?string $disabled): array
+    private static function reconcile(array $declared, array $active, array $reasons): array
     {
         $local = $active;
         $items = [];
         foreach ($declared as $name => $policy) {
-            $reason = $disabled ?? self::replacement(
-                $policy,
-                $active[$name] ?? null,
-                $before[$name] ?? null,
-                $after[$name] ?? null,
-            );
+            $reason = $reasons[$name] ?? null;
             if ($reason === null) {
                 unset($local[$name]);
             }
@@ -72,24 +88,6 @@ final class RootObligations
     {
         return $active?->roots === $project->roots && $active->exceptions === $project->exceptions && $before === $after
             ? null : 'The invocation replaced the required roots, exceptions or layers of this view.';
-    }
-
-    /** @param array<string, RequiredRoots> $views */
-    private static function checkSize(array $views, ?ResolvedValueInterface $section): void
-    {
-        // Even a refused run must be able to publish every unanswered key and exception.
-        $bytes = 0;
-        foreach ($views as $name => $policy) {
-            foreach ($policy->roots as $root => $allowed) {
-                $bytes += 1024 + 6 * (2 * \strlen($name) + 3 * \strlen($root) + \strlen(implode(', ', $allowed)));
-            }
-            foreach ($policy->exceptions as $file => $reason) {
-                $bytes += 1024 + 6 * (\strlen($name) + 3 * \strlen($file) + \strlen($reason));
-            }
-            if ($bytes > 4_194_304) {
-                $section?->refuse('Required root answers and exceptions exceed the policy report budget.');
-            }
-        }
     }
 
     public static function key(string $view, string $path): string

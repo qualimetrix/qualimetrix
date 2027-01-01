@@ -94,9 +94,42 @@ final class JsonFormatterTest extends TestCase
         self::assertSame(['Missing A', 'Missing B'], $row['reasons']);
         self::assertSame([$first->getFingerprint(), $second->getFingerprint()], array_column($row['breaches'], 'reference'));
         $text = implode("\n", \Qualimetrix\Reporting\Formatter\Prose\RuleAbstentionNarrator::lines($report));
+        self::assertSame(4, substr_count($text, $item->describe()));
         foreach (['project.yaml', 'unjudged: 1', 'Missing A', 'Missing B', 'First breach', 'Second breach'] as $detail) {
             self::assertStringContainsString($detail, $text);
         }
+    }
+
+    #[Test]
+    public function itPrintsTheRootLabelOnceAndEscapesEveryPolicyLineWithoutChangingJson(): void
+    {
+        $path = "src\u{202e}abc\u{2028}def";
+        $label = str_repeat('layer', 1000);
+        $item = new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation(
+            'architecture.layer-declaration',
+            $path,
+            new \Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel('architecture.required-root'),
+            \Qualimetrix\Core\Symbol\SymbolLevel::Project,
+            "$path: $label",
+        );
+        $entry = ['view' => 'api', 'root' => $path, 'file' => "$path/A.php", 'reason' => 'generated', 'source' => 'rules.yaml', 'status' => 'active'];
+        $policy = new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage(["project\u{0085}.yaml"], [[
+            'obligation' => $item, 'state' => 'unjudged', 'reasons' => ["missing\u{2029}", "unknown\t"], 'outside' => 1,
+            'breaches' => [['reference' => 'ref', 'channel' => $item->channel->code, 'message' => "denied\e", 'path' => $path, 'line' => null]],
+            'evidence' => array_fill(0, 100, $entry),
+        ]]);
+        $report = ReportBuilder::create()->population(\Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation::empty()->withPolicy($policy))->build();
+        $lines = \Qualimetrix\Reporting\Formatter\Prose\RuleAbstentionNarrator::lines($report);
+        self::assertCount(105, $lines);
+        $text = implode('', $lines);
+        self::assertSame(1, substr_count($text, $label));
+        self::assertDoesNotMatchRegularExpression('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u', $text);
+        foreach (['project%C2%85.yaml', 'src%E2%80%AEabc%E2%80%A8def', 'missing%E2%80%A9', 'unknown%09', 'denied%1B'] as $detail) {
+            self::assertStringContainsString($detail, $text);
+        }
+        $data = json_decode($this->formatter->format($report, new FormatterContext())->body, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame($path, $data['policy']['obligations'][0]['key']);
+        self::assertSame($entry, $data['policy']['obligations'][0]['evidence'][99]);
     }
 
     #[Test]
