@@ -1,0 +1,52 @@
+--- candidate
++++ reference (mapped)
+@@ -1,32 +1,14 @@
+-visible 1690
+-[project] (1 violation)
+-  ERROR
+-    View "default", direction billing → orders: No eligible dependency uses this permission.  [architecture.direction-use]
+-
+-Technical debt by rule:
+-  architecture.direction-use               ~15min    (1 violation)
+-
+-Qualimetrix dev-main: 1 error(s), 0 warning(s) in 3 file(s)
+-Analysis complete: 3 analyzed, 0 generated file(s) excluded.
+-Policy (source: defaults, composer.json, qmx.yaml): required: 3, evaluated: 3, skipped: 0, unjudged: 0
+-  architecture.direction-use / 7:default:directions:7:billing:orders (View default, direction billing → orders) requires architecture.direction-use:project — architecture.direction-use:project::15dee495887f8dea: View "default", direction billing → orders: No eligible dependency uses this permission.
+-    evidence: unused; view: default; directions: billing -> orders; scope: internal static references; roots: src/Billing; relations: all; source: qmx.yaml architecture.require_use.directions[0]; grant source: qmx.yaml architecture.allow.billing[0]
+-  architecture.direction-use / 7:default:directions:7:billing:receipts (View default, direction billing → receipts) requires architecture.direction-use:project — evidence: witnessed; view: default; directions: billing -> receipts; scope: internal static references; roots: src/Billing; relations: all; source: qmx.yaml architecture.require_use.directions[1]; grant source: qmx.yaml architecture.allow.billing[1]; site: declaration:class:Corpus\Billing\Invoice@src/Billing/Invoice.php -> Corpus\Receipts\Receipt at src/Billing/Invoice.php:11 (property_type)
+-Explain a rule: qmx man rule architecture.direction-use
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:text-detail 1690
+-[project] (1 violation)
+-  ERROR
+-    View "default", direction billing → orders: No eligible dependency uses this permission.  [architecture.direction-use]
+-
+-Technical debt by rule:
+-  architecture.direction-use               ~15min    (1 violation)
+-
+-Qualimetrix dev-main: 1 error(s), 0 warning(s) in 3 file(s)
+-Analysis complete: 3 analyzed, 0 generated file(s) excluded.
+-Policy (source: defaults, composer.json, qmx.yaml): required: 3, evaluated: 3, skipped: 0, unjudged: 0
+-  architecture.direction-use / 7:default:directions:7:billing:orders (View default, direction billing → orders) requires architecture.direction-use:project — architecture.direction-use:project::15dee495887f8dea: View "default", direction billing → orders: No eligible dependency uses this permission.
+-    evidence: unused; view: default; directions: billing -> orders; scope: internal static references; roots: src/Billing; relations: all; source: qmx.yaml architecture.require_use.directions[0]; grant source: qmx.yaml architecture.allow.billing[0]
+-  architecture.direction-use / 7:default:directions:7:billing:receipts (View default, direction billing → receipts) requires architecture.direction-use:project — evidence: witnessed; view: default; directions: billing -> receipts; scope: internal static references; roots: src/Billing; relations: all; source: qmx.yaml architecture.require_use.directions[1]; grant source: qmx.yaml architecture.allow.billing[1]; site: declaration:class:Corpus\Billing\Invoice@src/Billing/Invoice.php -> Corpus\Receipts\Receipt at src/Billing/Invoice.php:11 (property_type)
+-Explain a rule: qmx man rule architecture.direction-use
++visible 289
++No violations found.
++
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 3 file(s)
++Analysis complete: 3 analyzed, 0 generated file(s) excluded.
++Policy (source: defaults, composer.json, qmx.yaml): required: 1, evaluated: 1, skipped: 0, unjudged: 0
++Manual: qmx man · https://qualimetrix.dev
++
++invocation-format:text-detail 289
++No violations found.
++
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 3 file(s)
++Analysis complete: 3 analyzed, 0 generated file(s) excluded.
++Policy (source: defaults, composer.json, qmx.yaml): required: 1, evaluated: 1, skipped: 0, unjudged: 0
+@@ -38,1 +20,1 @@
+-2
++0

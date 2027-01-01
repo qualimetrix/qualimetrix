@@ -31,10 +31,11 @@ final class DeclaredStructuralMaps
     /** The value moves as it is. The forms a value can change into are added with the translation that applies them. */
     public const string SHAPE_SAME = 'same';
 
-    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'contract-leak', 'view-refinement', 'forbidden-reach', 'unreached-declaration', 'efferent', 'namespace-limits', 'required-root', 'stale-root-exception'];
+    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'contract-leak', 'view-refinement', 'forbidden-reach', 'unreached-declaration', 'efferent', 'namespace-limits', 'required-root', 'stale-root-exception', 'direction-use'];
 
     // Pin the entire candidate document, including the clauses with no legacy representation.
     private const array PROJECTIONS = [
+        'direction-use' => ['architecture', 'architecture', '58b869dcf306517ee6fc8315a68231a04b75507c6dd350ec353ffe8a4bf00339'],
         'required-root' => ['architecture', 'architecture', 'ba2e89044cd589c785c98632af996485697757b5c427d52437af66352cc5c702'],
         'stale-root-exception' => ['architecture.views', 'architecture.views', '9c39d1328fe94ac75983002064cf3013be5c77e2e9ad959e5770922c146ea95f'],
         'namespace-limits' => ['rules', 'rules', 'eb58b0c1483e841bfe5cddaf819824793e8e94c7e83ea41197064432a992b922'],
@@ -198,6 +199,8 @@ final class DeclaredStructuralMaps
                 unset($item['forbid_reach']);
             } elseif ($row['shape'] === 'required-root') {
                 unset($item['required_roots']);
+            } elseif ($row['shape'] === 'direction-use') {
+                unset($item['require_use']);
             } elseif ($row['shape'] === 'stale-root-exception') {
                 unset($item['domains']['required_roots'], $item['domains']['required_root_exceptions']);
             } elseif ($row['shape'] === 'namespace-limits') {

@@ -1,0 +1,4 @@
+{
+    "name": "finding-gate-corpus/direction-use",
+    "autoload": {"psr-4": {"Corpus\\": "src/"}}
+}

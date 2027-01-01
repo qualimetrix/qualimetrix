@@ -1,0 +1,28 @@
+--- candidate
++++ reference (mapped)
+@@ -1,15 +1,7 @@
+-visible 324
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name=".">
+-    <error line="1" severity="error" message="View &quot;default&quot;: View &quot;default&quot;, direction billing → orders: No eligible dependency uses this permission." source="qmx.architecture.direction-use"/>
+-  </file>
+-</checkstyle>
+-
+-invocation-format:checkstyle 324
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name=".">
+-    <error line="1" severity="error" message="View &quot;default&quot;: View &quot;default&quot;, direction billing → orders: No eligible dependency uses this permission." source="qmx.architecture.direction-use"/>
+-  </file>
+-</checkstyle>
++visible 67
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0"/>
++
++invocation-format:checkstyle 67
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0"/>
+@@ -20,1 +12,1 @@
+-2
++0

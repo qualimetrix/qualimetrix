@@ -1,0 +1,14 @@
+--- candidate
++++ reference (mapped)
+@@ -1,5 +1,3 @@
+-visible 149
+-::error title=architecture.direction-use::View "default": View "default", direction billing → orders: No eligible dependency uses this permission.
+-
+-invocation-format:github 149
+-::error title=architecture.direction-use::View "default": View "default", direction billing → orders: No eligible dependency uses this permission.
++visible 0
++
++invocation-format:github 0
+@@ -10,1 +8,1 @@
+-2
++0
