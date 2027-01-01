@@ -75,7 +75,7 @@ final class ArchitectureChannels
      */
     public const array RETURN_PATH_CHANNELS = [self::GROUP_CYCLE];
 
-    public const array GRAPH_GAP_CHANNELS = [...self::RETURN_PATH_CHANNELS, self::FORBIDDEN_REACH, self::UNREACHED_DECLARATION];
+    public const array GRAPH_GAP_CHANNELS = [...self::RETURN_PATH_CHANNELS, self::FORBIDDEN_REACH, self::UNREACHED_DECLARATION, self::STALE_ROOT_EXCEPTION];
 
     /** @var list<string> Channels exempt from path and namespace suppression. */
     public const array PROJECT_SCOPED_CHANNELS = [

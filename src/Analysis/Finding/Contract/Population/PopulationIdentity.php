@@ -16,7 +16,7 @@ final readonly class PopulationIdentity
     private const array UNITS = [
         'authored-type-occurrence', 'baseline-diagnostic-record', 'callable', 'configuration-site',
         'configured-discovery-selector', 'configured-framework-selector', 'configured-method-selector', 'configured-namespace-limit',
-        'configured-suppression-value-occurrence', 'copy-occurrence', 'cycle', 'declaration',
+        'configured-root-exception', 'configured-suppression-value-occurrence', 'copy-occurrence', 'cycle', 'declaration',
         'declared-exclude-clause', 'dependency-edge', 'directive-site', 'invocation', 'logical-class',
         'namespace', 'occurrence', 'precedence-pair', 'project',
     ];
@@ -91,6 +91,11 @@ final readonly class PopulationIdentity
     public static function namespaceLimit(string $canonical, string $option, string $occurrence): self
     {
         return new self($canonical, 'configured-namespace-limit', compact('option', 'occurrence'));
+    }
+
+    public static function rootException(string $canonical, string $option, string $occurrence): self
+    {
+        return new self($canonical, 'configured-root-exception', compact('option', 'occurrence'));
     }
 
     public static function clause(string $canonical): self

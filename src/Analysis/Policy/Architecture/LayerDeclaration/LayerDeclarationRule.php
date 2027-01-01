@@ -15,11 +15,16 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Rule\AbstractRule;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\StaleRootException;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
-/** Reports observed gaps between declared layer criteria and their effects. */
+/**
+ * Reports observed gaps between declared layer criteria and their effects.
+ *
+ * @phpstan-import-type ExceptionSite from StaleRootException
+ */
 final class LayerDeclarationRule extends AbstractRule
 {
     public const string NAME = ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME;
@@ -44,6 +49,7 @@ final class LayerDeclarationRule extends AbstractRule
     public static function channelDeclarations(): array
     {
         return [
+            ArchitectureChannels::STALE_ROOT_EXCEPTION => StaleRootException::declaration(),
             ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME => ChannelDeclaration::occurrence(SymbolLevel::Project)
                 ->describedAs('Reports a layer\'s exclude clause that removed no class while the layer\'s own criteria matched some.')
                 ->withGates(new PopulationGate('namespace-scope', new FindingChannel(ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME), SymbolLevel::Project, 'declared-exclude-clause', new ContextGuard('namespaceClaimsJudged'), 'Namespace absence cannot be judged.'), ...UnmatchedExcludeDiagnostic::populationGates()),
@@ -61,11 +67,37 @@ final class LayerDeclarationRule extends AbstractRule
     {
         $views = $this->evidence->collect($context);
         $declarations = self::channelDeclarations();
+        $exceptions = new StaleRootException($declarations[ArchitectureChannels::STALE_ROOT_EXCEPTION]);
         $findings = [];
         foreach ($views as $evidence) {
             array_push($findings, ...self::forView($context, $evidence, $declarations));
+            if ($evidence->architecture->declarations->requiredRoots->exceptions !== [] && $exceptions->requested($context)) {
+                array_push($findings, ...$exceptions->findings($context, self::exceptions($evidence), $this->evidence->requiredRoots($context)));
+            }
         }
         return $findings;
+    }
+
+    /** @return iterable<ExceptionSite> */
+    private static function exceptions(LayerEvidence $evidence): iterable
+    {
+        $view = $evidence->architecture;
+        $policy = $view->declarations->requiredRoots;
+        $option = $view->sectionPath('required_root_exceptions');
+        foreach ($policy->exceptions as $file => $reason) {
+            $root = $policy->deepestRoot($file);
+            \assert($root !== null);
+            $source = $policy->exceptionSources[$file] ?? null;
+            $writer = $source?->origin->locator();
+            yield [
+                'view' => $view->name(),
+                'root' => $root,
+                'file' => $file,
+                'option' => $option,
+                'reason' => $reason,
+                'source' => $writer === null ? $option : basename($writer) . ($source->line === null ? '' : ':' . $source->line),
+            ];
+        }
     }
 
     /**

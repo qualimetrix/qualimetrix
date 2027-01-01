@@ -89,7 +89,9 @@ final readonly class JudgedPopulation
         $requested = array_fill_keys($channels, false);
         foreach ($this->partitions as $partition) {
             foreach ($partition['abstentions'] as $absence) {
-                if ($absence->dataGap && isset($requested[$absence->channel->code])) {
+                // Individual root exceptions already travel in withheldValues().
+                // Only a missing roster (invocation) invalidates the entire channel.
+                if ($absence->dataGap && $absence->unit !== 'configured-root-exception' && isset($requested[$absence->channel->code])) {
                     $requested[$absence->channel->code] = true;
                 }
             }
