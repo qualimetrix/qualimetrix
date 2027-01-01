@@ -9,12 +9,13 @@ use Qualimetrix\Analysis\Policy\Architecture\View\PathIndex;
 /** One survey's unknown paths, shared across views. */
 final readonly class RootGaps
 {
+    public const int MAX_ENTRIES = 100_000;
+    public const string UNKNOWN = 'Insufficient resources to verify all parent paths for gaps.';
     private const int HEADROOM = 16_777_216;
-    private const string UNKNOWN = 'Insufficient resources to verify all parent paths for gaps.';
     private ?PathIndex $index;
 
     /** @param array<array-key, string> $gaps */
-    public function __construct(private array $gaps, int $maxEntries = 100_000, int $maxBytes = 16_777_216)
+    public function __construct(private array $gaps, int $maxEntries = self::MAX_ENTRIES, int $maxBytes = 16_777_216)
     {
         $this->index = $this->canIndex($maxEntries, $maxBytes) ? PathIndex::unordered($gaps) : null;
     }

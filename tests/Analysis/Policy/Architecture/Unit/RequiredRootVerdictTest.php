@@ -27,6 +27,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootAudit;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootGaps;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootWork;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 use Qualimetrix\Core\Path\RelativePath;
@@ -499,6 +500,23 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itCannotCertifyADeepFileWhenItsParentGapLookupWasRefused(): void
+    {
+        $file = 'src/' . str_repeat('deep/', 17) . 'Bad.php';
+        foreach (['omitted', 'analyzed'] as $state) {
+            $evidence = new RequiredRootEvidence(['src' => true], [$file => $state, 'src/Other.php' => 'omitted'], ['elsewhere' => 'link']);
+            $bodies = $state === 'analyzed' ? [self::body('Billing\Bad', $file)] : [];
+            $complete = $this->judge(self::POLICY, $evidence, $bodies);
+            self::assertCount(2, $complete->answers[0]['breaches']);
+            $refused = $this->judge(self::POLICY, $evidence, $bodies, budget: new RootWork(), maxGapEntries: 0);
+            self::assertSame(1, $refused->unjudged);
+            self::assertCount(1, $refused->answers[0]['breaches']);
+            self::assertStringContainsString('Other.php', $refused->answers[0]['breaches'][0]['message']);
+            self::assertStringContainsString('Bad.php', $refused->answers[0]['reasons'][0]);
+        }
+    }
+
+    #[Test]
     public function itJudgesEveryDirectoryAndOmissionBeforeIndexingSupportingDeclarations(): void
     {
         $missing = self::POLICY;
@@ -555,6 +573,7 @@ final class RequiredRootVerdictTest extends TestCase
         ?array $project = null,
         ?RootWork $budget = null,
         ?string $omission = null,
+        int $maxGapEntries = RootGaps::MAX_ENTRIES,
     ): PolicyCoverage {
         $owner = LayerDeclarationValidator::producerRuleName();
         $document = ArchitectureDocument::file($section);
@@ -585,7 +604,7 @@ final class RequiredRootVerdictTest extends TestCase
             $views[$name] = $facts->architecture;
         }
         $findings = $budget === null ? (new LayerDeclarationValidator($collector))->validate($context)
-            : RootAudit::validate($views, $context, $evidence, $budget);
+            : RootAudit::validate($views, $context, $evidence, $budget, $maxGapEntries);
         $ledger->verifyValidator($findings);
         return $ledger->freeze();
     }

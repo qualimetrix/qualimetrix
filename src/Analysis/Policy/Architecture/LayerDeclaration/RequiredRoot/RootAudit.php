@@ -41,11 +41,11 @@ final class RootAudit
      *
      * @return list<Finding>
      */
-    public static function validate(array $views, AnalysisContext $context, ?RequiredRootEvidence $evidence, ?RootWork $budget = null): array
+    public static function validate(array $views, AnalysisContext $context, ?RequiredRootEvidence $evidence, ?RootWork $budget = null, int $maxGapEntries = RootGaps::MAX_ENTRIES): array
     {
         $findings = [];
         $audits = [];
-        $gaps = new RootGaps($evidence->gaps ?? []);
+        $gaps = new RootGaps($evidence->gaps ?? [], $maxGapEntries);
         foreach ($views as $name => $view) {
             $policy = $view->declarations->requiredRoots;
             $pending = self::pending($context, $name, $policy);
@@ -128,7 +128,7 @@ final class RootAudit
         foreach ($evidence->files as $file => $state) {
             $this->work->assignment->record([$file]);
             $root = $this->policy->deepestRoot($file);
-            if ($root === null || !isset($this->answers[$root]) || $this->gaps->gap($file) !== null) {
+            if ($root === null || !isset($this->answers[$root]) || !$this->verified($file, $this->answers[$root])) {
                 continue;
             }
             if ($state === 'analyzed') {
@@ -137,6 +137,17 @@ final class RootAudit
                 $this->answers[$root]->breach('omission', $file, "required PHP file was $state");
             }
         }
+    }
+
+    private function verified(string $file, RootAnswer $answer): bool
+    {
+        $gap = $this->gaps->gap($file);
+        // Survey gaps have already been attributed. A lookup refusal has no survey row.
+        if ($gap === RootGaps::UNKNOWN) {
+            $answer->unknown("$file: $gap");
+        }
+
+        return $gap === null;
     }
 
     /** @return list<Finding> */
