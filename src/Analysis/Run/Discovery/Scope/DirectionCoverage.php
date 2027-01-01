@@ -19,11 +19,20 @@ final class DirectionCoverage
     public private(set) array $omissions = [];
     /** @var array<string, string> Physical file targets awaiting a winning candidate. */
     private array $pending = [];
-    /** @var array<string, true> Directories containing classmap inputs outside the PHP selection. */
-    private array $unsupported = [];
+    private ?ClassmapOmissions $classmap = null;
 
     /** @param Closure(string, string): bool $admit */
     public function __construct(private readonly Closure $admit) {}
+
+    public function classmap(ProjectScopeUniverse $universe): ?ClassmapOmissions
+    {
+        $facts = $universe->manifestFacts;
+        if (($facts->production->mappings['classmap'] ?? []) === [] && ($facts->development->mappings['classmap'] ?? []) === []) {
+            return null;
+        }
+
+        return $this->classmap ??= new ClassmapOmissions($this->admit);
+    }
 
     /** @param array<string, true> $visited */
     public function observe(ProjectScopeUniverse $universe, array $visited): void
@@ -88,31 +97,11 @@ final class DirectionCoverage
     /** @param array<string, true> $visited */
     private function directory(string $physical, string $kind, string $label, array $visited): void
     {
-        if ($kind === 'classmap' && isset($this->unsupported[$physical])) {
-            $this->gap($label . ' contains unsupported source extensions.');
+        $problem = $kind === 'classmap' ? $this->classmap?->problem($physical) : null;
+        if ($problem !== null) {
+            $this->gap($label . ' ' . $problem);
         } elseif (!isset($visited['run:' . $physical]) && !self::removed($physical, $visited)) {
             $this->gap($label . ' directory was not scanned.');
-        }
-    }
-
-    public function ignored(AbsolutePath $path): void
-    {
-        $file = $path->value();
-        if (preg_match('/\.(?:php|inc|hh)$/iD', $file) !== 1 || str_ends_with($file, '.php')) {
-            return;
-        }
-        $parent = realpath(\dirname($file));
-        if ($parent === false) {
-            $this->gap('A classmap source directory could not be resolved.');
-            return;
-        }
-        while (!isset($this->unsupported[$parent])) {
-            if (!($this->admit)('', $parent)) {
-                $this->gap('Classmap source index limit reached.');
-                return;
-            }
-            $this->unsupported[$parent] = true;
-            $parent = \dirname($parent);
         }
     }
 
@@ -140,7 +129,7 @@ final class DirectionCoverage
             $this->gap($label . ' file was not selected.');
         }
         $this->pending = [];
-        $this->unsupported = [];
+        $this->classmap = null;
         if ($skipped > 0) {
             $this->gap('Some selected entries could not be inspected.');
         }

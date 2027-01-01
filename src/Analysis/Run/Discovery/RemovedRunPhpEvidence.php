@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Closure;
-use Qualimetrix\Analysis\Run\Discovery\Scope\DirectionCoverage;
+use Qualimetrix\Analysis\Run\Discovery\Scope\ClassmapOmissions;
 use Qualimetrix\Core\Path\AbsolutePath;
 
 /**
@@ -20,7 +20,7 @@ use Qualimetrix\Core\Path\AbsolutePath;
  */
 final readonly class RemovedRunPhpEvidence
 {
-    public function __construct(private EntryInspectorInterface $inspector, private RemovedNamespaceSurvey $survey, private ?DirectionCoverage $directions = null) {}
+    public function __construct(private EntryInspectorInterface $inspector, private RemovedNamespaceSurvey $survey, private ?ClassmapOmissions $classmap = null) {}
 
     /** @return string|null `php-file`, `unlistable` or null */
     public function search(AbsolutePath $path, EntryKind $kind): ?string
@@ -39,6 +39,10 @@ final readonly class RemovedRunPhpEvidence
     /** @param Closure(?string): bool $settled whether the evidence found so far ends a descent the survey no longer needs */
     private function descend(AbsolutePath $path, EntryKind $kind, Closure $settled): ?string
     {
+        if ($kind === EntryKind::DirectoryLink) {
+            // Descendants are surveyed under the target's physical directory, outside the enclosing classmap.
+            $this->classmap?->pruned(\dirname($path->value()));
+        }
         return match ($kind) {
             EntryKind::RegularFile => $this->file($path),
             EntryKind::Directory, EntryKind::DirectoryLink => $this->directory($path, $settled),
@@ -50,7 +54,7 @@ final readonly class RemovedRunPhpEvidence
     private function file(AbsolutePath $path): ?string
     {
         if (!str_ends_with($path->value(), '.php')) {
-            $this->directions?->ignored($path);
+            $this->classmap?->ignored($path);
             return null;
         }
         $this->survey->read($path);
@@ -75,6 +79,7 @@ final readonly class RemovedRunPhpEvidence
             $childKind = $this->inspector->inspect($child->value());
             if ($childKind === EntryKind::DirectoryLink) {
                 // The walk records a traversed directory link as a skipped entry; its code is neither analysed nor read here.
+                $this->classmap?->pruned($path->value());
                 $this->survey->close();
             } else {
                 $evidence = self::stronger($evidence, $this->descend($child, $childKind, $settled));
@@ -87,6 +92,7 @@ final readonly class RemovedRunPhpEvidence
     /** The walk records a non-regular PHP entry as a skipped entry and ignores any other, so only the former hides namespaces. */
     private function nonRegular(AbsolutePath $path): null
     {
+        $this->classmap?->ignored($path);
         if (str_ends_with($path->value(), '.php')) {
             $this->survey->close();
         }

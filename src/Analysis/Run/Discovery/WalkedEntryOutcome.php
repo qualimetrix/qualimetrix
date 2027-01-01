@@ -7,7 +7,7 @@ namespace Qualimetrix\Analysis\Run\Discovery;
 use Closure;
 use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
 use Qualimetrix\Analysis\Run\Discovery\Scope\BeyondRoot;
-use Qualimetrix\Analysis\Run\Discovery\Scope\DirectionCoverage;
+use Qualimetrix\Analysis\Run\Discovery\Scope\ClassmapOmissions;
 use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
 use Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeSelectorLedger;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -42,7 +42,7 @@ final class WalkedEntryOutcome
     private ?AbsolutePath $unlistableOutsideRoot = null;
 
     /** @param (Closure(string, EntryKind, string): void)|null $onSkip */
-    public function __construct(private readonly ExcludeSelectorLedger $ledger, private readonly ?Closure $onSkip = null, private readonly ?DirectionCoverage $directions = null) {}
+    public function __construct(private readonly ExcludeSelectorLedger $ledger, private readonly ?Closure $onSkip = null, private readonly ?ClassmapOmissions $classmap = null) {}
 
     /** @return iterable<string> Walk order without projecting a second unbounded list. */
     public function candidateNames(): iterable
@@ -77,15 +77,26 @@ final class WalkedEntryOutcome
             return;
         }
         if ($relative === null) {
-            if ($zone === 'outside' && $kind === EntryKind::RegularFile && $this->isPhp($path)) {
-                $this->missingBeyondRoot[$path->value()] = true;
-            }
+            $this->recordBeyondRoot($path, $kind, $zone);
             return;
         }
         if ($zone === 'outside') {
             $this->recordOutsideLeaf($path, $kind, $relative);
         } elseif ($zone === 'run') {
             $this->recordRunLeaf($path, $kind, $relative);
+        }
+    }
+
+    private function recordBeyondRoot(AbsolutePath $path, EntryKind $kind, string $zone): void
+    {
+        if ($zone === 'run') {
+            if ($kind === EntryKind::DirectoryLink) {
+                $this->classmap?->pruned(\dirname($path->value()));
+            } else {
+                $this->classmap?->ignored($path);
+            }
+        } elseif ($zone === 'outside' && $kind === EntryKind::RegularFile && $this->isPhp($path)) {
+            $this->missingBeyondRoot[$path->value()] = true;
         }
     }
 
@@ -98,21 +109,19 @@ final class WalkedEntryOutcome
 
     private function recordRunLeaf(AbsolutePath $path, EntryKind $kind, RelativePath $relative): void
     {
+        if (!$this->isPhp($path) && $kind !== EntryKind::DirectoryLink) {
+            $this->classmap?->ignored($path);
+            return;
+        }
         if ($kind === EntryKind::RegularFile) {
-            if ($this->isPhp($path)) {
-                $this->candidates[$relative->value()] ??= new SplFileInfo($path->value());
-            } else {
-                $this->directions?->ignored($path);
-            }
+            $this->candidates[$relative->value()] ??= new SplFileInfo($path->value());
             return;
         }
         if ($kind === EntryKind::DirectoryLink) {
             $this->skip($relative, SkippedEntry::directorySymlink($path, 'Symbolic link to a directory is not traversed'), $kind);
             return;
         }
-        if ($this->isPhp($path)) {
-            $this->skip($relative, $this->skippedLeaf($path, $kind), $kind);
-        }
+        $this->skip($relative, $this->skippedLeaf($path, $kind), $kind);
     }
 
     private function skippedLeaf(AbsolutePath $path, EntryKind $kind): SkippedEntry
