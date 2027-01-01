@@ -14,7 +14,7 @@ final class RootExceptionStatus
     public static function forFile(AnalysisContext $context, ?RequiredRootEvidence $evidence, string $file, RootGaps $gaps): string
     {
         if (!$context->collectionComplete || $context->projectScope->projectSourcesChanged()
-            || !isset($evidence->directories['.']) || $gaps->gap($file) !== null) {
+            || !isset($evidence->directories['.']) || $evidence->incomplete !== null || $gaps->gap($file) !== null) {
             return 'unknown';
         }
 

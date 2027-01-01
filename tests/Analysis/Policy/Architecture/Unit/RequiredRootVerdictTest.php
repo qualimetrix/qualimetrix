@@ -73,6 +73,19 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itRetainsVerifiedOmissionsWithoutProvingAbsenceAfterComparisonExhaustion(): void
+    {
+        $policy = self::POLICY + ['required_root_exceptions' => ['src/Later.php' => 'legacy']];
+        $evidence = new RequiredRootEvidence(['.' => true], ['src/First.php' => 'omitted'], [], 'comparison stopped');
+        $answer = $this->judge($policy, $evidence)->answers[0];
+        self::assertSame('unjudged', $answer['state']);
+        self::assertCount(1, $answer['breaches']);
+        self::assertStringContainsString('First.php', $answer['breaches'][0]['message']);
+        self::assertSame('unknown', $answer['evidence'][0]['status'] ?? null);
+        self::assertStringContainsString('comparison stopped', implode(' ', $answer['reasons']));
+    }
+
+    #[Test]
     public function itRetainsKnownBreachesAlongsideGapsAndNarrowedEvidence(): void
     {
         $evidence = new RequiredRootEvidence(['src' => true], [

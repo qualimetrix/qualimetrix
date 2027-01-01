@@ -91,7 +91,7 @@ final class RootAudit
     {
         foreach ($this->answers as $root => $answer) {
             $this->work->assignment->record([$root]);
-            $gap = $this->gaps->gap($root);
+            $gap = $this->gaps->gap($root) ?? $evidence->incomplete;
             if ($gap !== null) {
                 $answer->unknown("$root: $gap");
             } elseif (!isset($evidence->directories[$root])) {

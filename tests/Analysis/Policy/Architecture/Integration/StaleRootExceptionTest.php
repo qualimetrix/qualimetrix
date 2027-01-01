@@ -83,6 +83,7 @@ final class StaleRootExceptionTest extends TestCase
         self::assertCount(7, array_unique($keys));
         foreach ([
             [null, false, true],
+            [new RequiredRootEvidence(self::DIRECTORIES, [], [], 'comparison stopped'), false, true],
             [new RequiredRootEvidence([], [], []), false, true],
             [new RequiredRootEvidence(self::DIRECTORIES, [], ['.' => 'unknown']), false, true],
             [new RequiredRootEvidence(self::DIRECTORIES, $stable->files, ['src' => 'changed']), false, true],
