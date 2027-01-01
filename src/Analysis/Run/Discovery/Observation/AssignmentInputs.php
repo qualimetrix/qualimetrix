@@ -46,8 +46,12 @@ final class AssignmentInputs
                 }
                 continue;
             }
-            if ($row->binding === null || !$this->budget->admit($row->input, $name)) {
+            if ($row->binding === null) {
                 $this->problem = 'The supporting source inventory is incomplete.';
+                return;
+            }
+            if (!$this->budget->admit($row->input, $name)) {
+                $this->problem = 'Assignment source inventory: ' . $this->budget->refusal;
                 return;
             }
             $this->files[$name] = $row->binding;
@@ -64,8 +68,7 @@ final class AssignmentInputs
      */
     public function selected(array $files, array $paths, array $generated): void
     {
-        if (!$this->passes->confirmed()) {
-            $this->problem = $this->passes->problem ?? 'Candidate selection was not observed.';
+        if (!$this->confirmedSelection()) {
             return;
         }
         $eligible = $excluded = 0;
@@ -82,6 +85,18 @@ final class AssignmentInputs
             ++$eligible;
         }
         $this->selected = $eligible === \count($files) && $excluded === \count($generated);
+    }
+
+    private function confirmedSelection(): bool
+    {
+        if ($this->budget->refusal !== null) {
+            $this->problem ??= 'Assignment header observations: ' . $this->budget->refusal;
+        }
+        if ($this->problem === null && !$this->passes->confirmed()) {
+            $this->problem = $this->passes->problem ?? 'Candidate selection was not observed.';
+        }
+
+        return $this->problem === null;
     }
 
     private function matches(SelectedCandidate $row, SplFileInfo $file, RelativePath $path): bool
@@ -101,7 +116,7 @@ final class AssignmentInputs
                 continue;
             }
             if (!$this->budget->admit($input, $name)) {
-                $this->problem = 'Assignment input requests exceeded the attempt budget.';
+                $this->problem = 'Assignment input requests: ' . $this->budget->refusal;
 
                 return [];
             }

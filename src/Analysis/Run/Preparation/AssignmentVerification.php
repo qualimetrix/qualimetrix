@@ -43,16 +43,25 @@ final readonly class AssignmentVerification
         }
         foreach ($coverage->generatedExcludedFiles as $path) {
             if (!$this->generated($path->value())) {
-                return 'A generated source supporting assignment could not be verified.';
+                return $this->failure($path->value(), 'A generated source supporting assignment could not be verified.');
             }
         }
         foreach ($coverage->analyzedFiles as $path) {
             if (!$this->analyzed($path->value(), $observations)) {
-                return 'An analyzed source supporting assignment could not be verified.';
+                return $this->failure($path->value(), 'An analyzed source supporting assignment could not be verified.');
             }
         }
 
         return null;
+    }
+
+    private function failure(string $name, string $fallback): string
+    {
+        if ($this->inputs->budget->refusal !== null) {
+            return 'Assignment source verification: ' . $this->inputs->budget->refusal;
+        }
+
+        return $this->required->routes->gaps[$name] ?? $this->required->routes->incomplete ?? $fallback;
     }
 
     private function generated(string $name): bool

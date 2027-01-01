@@ -154,6 +154,26 @@ final class RootSurveyTest extends TestCase
     }
 
     #[Test]
+    public function itDistinguishesTheListingLimitsAndSharesMemoryAcrossClonedCounters(): void
+    {
+        foreach ([
+            'entry limit' => new InventoryBudget(entries: 2),
+            'path byte limit' => new InventoryBudget(bytes: 1),
+            'memory reservation limit' => new InventoryBudget(storageBytes: 1),
+        ] as $reason => $budget) {
+            $inventory = RootSurvey::capture($this->project, ['src'], $budget);
+            self::assertStringContainsString($reason, $inventory->gapAt('src/Child') ?? '');
+        }
+
+        $candidates = new InventoryBudget(entries: 1, bytes: 9, storageBytes: 3000);
+        $headers = clone $candidates;
+        self::assertTrue($candidates->admit('src', 'A.php'));
+        self::assertFalse($headers->admit('src', 'A.php'));
+        self::assertStringContainsString('memory reservation limit', $headers->refusal ?? '');
+        self::assertNull($candidates->refusal);
+    }
+
+    #[Test]
     public function itWithholdsTheEntireListingWhenEitherLimitRunsOut(): void
     {
         foreach ([new InventoryBudget(entries: 3), new InventoryBudget(bytes: 1)] as $budget) {

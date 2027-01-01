@@ -72,7 +72,7 @@ final class RootComparison
         if ($this->budget->admit('', $name)) {
             return true;
         }
-        $this->incomplete = 'Insufficient resources to verify the remaining required sources.';
+        $this->incomplete = 'Required root comparison: ' . $this->budget->refusal;
 
         return false;
     }

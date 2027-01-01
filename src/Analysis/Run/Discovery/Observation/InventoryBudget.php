@@ -7,29 +7,41 @@ namespace Qualimetrix\Analysis\Run\Discovery\Observation;
 /** Separate from snapshot admission: live evidence must survive a refused capture. */
 final class InventoryBudget
 {
-    private const int HEADROOM = 16_777_216;
-    // Reserve the listing, hash table growth, a sample or gap and subsequent verification.
-    private const int ENTRY_STORAGE = 2048;
-    private readonly int $ceiling;
-    private int $storage;
+    public private(set) ?string $refusal = null;
+    private int $entriesLeft;
+    private int $bytesLeft;
+    private int $rereadLeft;
+    private readonly InventoryMemory $memory;
 
     public function __construct(
-        private int $entries = 100_000,
-        private int $bytes = 16_777_216,
-        private int $rereadBytes = 268_435_456,
+        private readonly int $entries = 100_000,
+        private readonly int $bytes = 16_777_216,
+        private readonly int $rereadBytes = 268_435_456,
+        int $storageBytes = \PHP_INT_MAX,
     ) {
-        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
-        $this->ceiling = $limit > 0 ? $limit - self::HEADROOM : \PHP_INT_MAX;
-        $this->storage = $this->ceiling - memory_get_usage(true);
+        $this->entriesLeft = $entries;
+        $this->bytesLeft = $bytes;
+        $this->rereadLeft = $rereadBytes;
+        $this->memory = new InventoryMemory($storageBytes);
+    }
+
+    public function explain(string $stage, string $fallback): string
+    {
+        return $this->refusal === null ? $fallback : $stage . ': ' . $this->refusal;
     }
 
     /** Charge the accepted byte count and the EOF probe before opening the stream. */
     public function reread(int $length): bool
     {
-        if ($length < 0 || $length >= $this->rereadBytes || !$this->hasHeadroom()) {
+        if ($length < 0 || $length >= $this->rereadLeft) {
+            $this->refusal = "cumulative reread byte limit reached ({$this->rereadBytes} bytes).";
             return false;
         }
-        $this->rereadBytes -= $length + 1;
+        if (!$this->hasHeadroom()) {
+            return false;
+        }
+        $this->rereadLeft -= $length + 1;
+        $this->refusal = null;
 
         return true;
     }
@@ -37,16 +49,24 @@ final class InventoryBudget
     public function admit(string $parent, string $name): bool
     {
         $length = \strlen($parent) + 1 + \strlen($name);
-        // Charge before retaining even an unsorted name. Its eventual kind is unknown.
-        $this->storage -= self::ENTRY_STORAGE + 4 * $length;
-        $this->bytes -= $length;
+        // A rejected unsorted listing must not leave a name-order-dependent remainder.
+        $this->refusal = match (true) {
+            --$this->entriesLeft < 0 => "entry limit reached ({$this->entries} entries).",
+            ($this->bytesLeft -= $length) < 0 => "path byte limit reached ({$this->bytes} bytes).",
+            default => $this->memory->reserve($length),
+        };
 
-        return --$this->entries >= 0 && $this->bytes >= 0 && $this->storage >= 0 && $this->hasHeadroom();
+        return $this->refusal === null;
     }
 
     /** Recheck actual allocation when consuming a previously reserved entry. */
     public function hasHeadroom(): bool
     {
-        return memory_get_usage(true) < $this->ceiling;
+        if (!$this->memory->hasHeadroom()) {
+            $this->refusal = InventoryMemory::HEADROOM_REFUSAL;
+            return false;
+        }
+
+        return true;
     }
 }

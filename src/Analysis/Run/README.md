@@ -442,11 +442,17 @@ the header recheck. An entry can still change between the last metadata
 check and open; a FIFO substituted in that interval could block. The
 observations cannot establish atomic filesystem isolation.
 
-Reuse the first inventory's routes when selecting candidates.
-Each survey, the invocation's candidate/header/request indexes, and the final
-comparison have separate `InventoryBudget` allowances: 100,000 entries,
-16 MiB of path bytes and 16 MiB process headroom. Reserve storage before
-retaining names, including those in an unsorted listing. A failed listing
+Reuse the first inventory's routes when selecting candidates. Each survey,
+the required candidate/request index, the required header index and the
+final comparison each have an independent allowance of 100,000 entries
+and 16,777,216 path bytes. A required file can consume one entry in each
+index. Count both path components plus a separator per admission. Surveys
+include route prefixes and all names in the directories they list.
+
+`InventoryMemory` reserves 2,048 bytes plus four times the charged path
+length per entry and leaves 16 MiB of process headroom. The candidate
+and header indexes share this storage allowance. Reserve before retaining
+names, including those in an unsorted listing. A failed listing
 withholds the whole directory. A failed comparison reservation sets
 `RequiredRootEvidence::$incomplete` and stops further reads. Verified files
 remain available. Missing rows cannot prove absence. A gap at `.` still
@@ -468,11 +474,17 @@ inputs. A failed supporting observation sets `supportProblem`; it cannot
 create a directory obligation or erase a verified required file. The
 stale-only path skips this additional demand.
 
-Supporting work has a separate 100,000-entry, 16 MiB path allowance,
-including repeat visits to candidate routes and retry requests. Final
-required and supporting content reads each have a separate 256 MiB budget.
+Supporting work has a separate 100,000-entry, 16 MiB path allowance.
+This counts walk names, both selection passes, confirmation, delivery
+and final route checks even for required files, plus extra samples,
+header observations and per-attempt requests. It can run out before the
+required indexes do. `supportProblem` reports that refusal separately.
+Final required and supporting content reads each have a separate
+268,435,456-byte (256 MiB) cumulative budget.
 Charge the accepted header or parser length plus one EOF probe before
-opening. A header read consumes at most 2 KiB plus that probe. Inputs
+opening. A header read consumes at most 2 KiB plus that probe. Refusals
+identify the stage and the exhausted entry, path byte, cumulative reread
+or memory limit. These limits are fixed. Inputs
 outside ordinary selection and installed dependency sources are not
 re-enumerated or verified by this operation.
 

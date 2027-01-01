@@ -228,7 +228,7 @@ final class AssignmentInputsTest extends TestCase
         $this->requests->reject('rejected.php');
         $retry = $this->collect();
         self::assertArrayNotHasKey($this->base, $retry);
-        self::assertNotNull($this->finish($retry)->supportProblem);
+        self::assertStringContainsString('Assignment input requests: entry limit', $this->finish($retry)->supportProblem ?? '');
     }
 
     #[Test]
@@ -301,9 +301,23 @@ final class AssignmentInputsTest extends TestCase
     #[Test]
     public function itKeepsRequiredProofWhenSupportingAdmissionOrRereadsRunOut(): void
     {
-        foreach ([new InventoryBudget(entries: 1), new InventoryBudget(bytes: 1), new InventoryBudget(rereadBytes: 1)] as $budget) {
+        foreach ([
+            'entry limit' => new InventoryBudget(entries: 1),
+            'path byte limit' => new InventoryBudget(bytes: 1),
+            'cumulative reread byte limit' => new InventoryBudget(rereadBytes: 1),
+            'memory reservation limit' => new InventoryBudget(storageBytes: 1),
+        ] as $reason => $budget) {
             $this->start(GeneratedFilePolicy::Include, $budget);
-            self::assertNotNull($this->finish($this->collect())->supportProblem);
+            self::assertStringContainsString($reason, $this->finish($this->collect())->supportProblem ?? '');
         }
+    }
+
+    #[Test]
+    public function itNamesTheAssignmentHeaderBudgetWithoutChargingTheRequiredHeader(): void
+    {
+        // Two walk names, two selection passes, two sealed rows and one outside sample.
+        $this->start(GeneratedFilePolicy::Exclude, new InventoryBudget(entries: 9));
+        $evidence = $this->finish($this->collect());
+        self::assertStringContainsString('Assignment header observations: entry limit', $evidence->supportProblem ?? '');
     }
 }

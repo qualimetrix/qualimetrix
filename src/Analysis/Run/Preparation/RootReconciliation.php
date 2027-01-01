@@ -124,9 +124,9 @@ final class RootReconciliation
     private function excluded(string $name, string $status): void
     {
         if ($status === 'omitted' && !$this->check->omitted($name)) {
-            $this->routes->gap($name, 'No matching collection result for the selected PHP source.');
+            $this->unverified($name, 'No matching collection result for the selected PHP source.');
         } elseif ($status === 'generated' && $this->check->classification($name, $this->budget) !== true) {
-            $this->routes->gap($name, 'Generated header could not be verified.');
+            $this->unverified($name, 'Generated header could not be verified.');
         } else {
             $this->files[$name] = $status;
         }
@@ -138,13 +138,20 @@ final class RootReconciliation
         $input = $this->check->input($name);
         $answer = $input === null ? null : ($observations[$input] ?? null);
         if ($this->check->generated === GeneratedFilePolicy::Exclude && $this->check->classification($name, $this->budget) !== false) {
-            $this->routes->gap($name, 'Header classification differs from the accepted parser input or is unknown.');
+            $this->unverified($name, 'Header classification differs from the accepted parser input or is unknown.');
             return;
         }
         if (!CollectionTerminals::verifiedInput($this->check->initial->files[$name], $name, $answer, $this->check->generated, $this->budget)) {
-            $this->routes->gap($name, 'The analyzed bytes could not be reconciled with the current source.');
+            $this->unverified($name, 'The analyzed bytes could not be reconciled with the current source.');
             return;
         }
         $this->files[$name] = 'analyzed';
+    }
+
+    private function unverified(string $name, string $reason): void
+    {
+        $this->routes->gap($name, $this->budget->refusal !== null
+            ? 'Required source verification: ' . $this->budget->refusal
+            : $this->check->inputProblem($name, $reason));
     }
 }

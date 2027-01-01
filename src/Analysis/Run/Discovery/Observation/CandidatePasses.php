@@ -164,7 +164,7 @@ final class CandidatePasses
         if ($this->problem === null && $this->budget->admit($path, $name)) {
             return true;
         }
-        $this->problem ??= 'Candidate selection exceeded the assignment evidence budget.';
+        $this->problem ??= 'Assignment candidate selection: ' . $this->budget->refusal;
 
         return false;
     }

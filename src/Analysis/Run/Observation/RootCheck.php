@@ -26,6 +26,7 @@ final class RootCheck implements CandidateObserverInterface
     private readonly AbsolutePath $project;
     public readonly RootInventory $initial;
     private readonly InventoryBudget $budget;
+    private readonly InventoryBudget $headerBudget;
     private ?RequiredHeaders $headers = null;
     public private(set) ?AssignmentInputs $support = null;
     /** @var array<string, string> Original publication before header filtering. */
@@ -42,10 +43,12 @@ final class RootCheck implements CandidateObserverInterface
         public readonly GeneratedFilePolicy $generated,
         AbsolutePath $project,
         ?InventoryBudget $budget = null,
+        ?InventoryBudget $headerBudget = null,
     ) {
         $this->project = $project;
         $this->initial = RootSurvey::capture($project, $roots);
         $this->budget = $budget ?? new InventoryBudget();
+        $this->headerBudget = $headerBudget ?? clone $this->budget;
     }
 
     public function observeAssignments(InventoryBudget $budget = new InventoryBudget()): void
@@ -64,7 +67,7 @@ final class RootCheck implements CandidateObserverInterface
             return $ordinary;
         }
         if ($this->generated === GeneratedFilePolicy::Exclude && ($this->initial->files !== [] || $this->support !== null)) {
-            $this->headers = new RequiredHeaders($this->initial->files, $this->project, $ordinary->generatedFilter, $this->budget->admit(...));
+            $this->headers = new RequiredHeaders($this->initial->files, $this->project, $ordinary->generatedFilter, $this->headerBudget->admit(...));
         }
 
         return $ordinary->withGeneratedFilter($this->headers ?? $ordinary->generatedFilter, $this);
@@ -101,6 +104,17 @@ final class RootCheck implements CandidateObserverInterface
     public function omitted(string $name): bool
     {
         return $this->complete && !isset($this->winners[$name]);
+    }
+
+    public function inputProblem(string $name, string $fallback): string
+    {
+        if (!isset($this->winners[$name])) {
+            return $this->budget->explain('Required candidates', $fallback);
+        }
+
+        return $this->headers?->recorded($name) === false
+            ? $this->headerBudget->explain('Required headers', $fallback)
+            : $fallback;
     }
 
     /**
@@ -155,10 +169,12 @@ final class RootCheck implements CandidateObserverInterface
     public function resurvey(): RootInventory
     {
         if ($this->untrackedRoute) {
-            return new RootInventory([], [], ['.' => 'The candidate routes could not be verified.']);
+            $reason = $this->budget->explain('Required candidates', 'The candidate routes could not be verified.');
+
+            return new RootInventory([], [], ['.' => $reason]);
         }
         if (!$this->budget->hasHeadroom()) {
-            return new RootInventory([], [], ['.' => 'Insufficient resources to verify the required roots.']);
+            return new RootInventory([], [], ['.' => 'Required roots: ' . $this->budget->refusal]);
         }
 
         return RootSurvey::capture($this->project, $this->roots);

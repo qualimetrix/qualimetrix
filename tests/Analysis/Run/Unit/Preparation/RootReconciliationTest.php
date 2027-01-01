@@ -247,7 +247,7 @@ final class RootReconciliationTest extends TestCase
         $check = new RootReconciliation($roots, $roots->resurvey());
         $check->reconcile(new AnalysisCoverage($paths, [], []), [$a => $this->read($a)]);
         self::assertSame('analyzed', $check->files['A.php']);
-        self::assertArrayHasKey('B.php', $check->routes->gaps);
+        self::assertStringContainsString('Required candidates: entry limit', $check->routes->gaps['B.php']);
         self::assertArrayNotHasKey('B.php', $check->files);
     }
 
@@ -265,12 +265,13 @@ final class RootReconciliationTest extends TestCase
         $check = new RootReconciliation($roots, $roots->resurvey());
         $check->reconcile(new AnalysisCoverage([], [], []), []);
         self::assertTrue($check->routes->uncertain('gone'));
+        self::assertStringContainsString('entry limit', $check->routes->gaps['.']);
         self::assertNull($check->routes->incomplete);
         self::assertSame([], $check->files);
     }
 
     #[Test]
-    public function itKeepsDiscoveryClassificationButWithholdsUnfundedHeaderEvidence(): void
+    public function itChargesCandidateAndHeaderIndexesSeparately(): void
     {
         $roots = new RootCheck(
             self::createStub(LayerPolicyPreparationInterface::class),
@@ -286,7 +287,33 @@ final class RootReconciliationTest extends TestCase
         self::assertTrue($files->generatedFilter->isGenerated($file));
         $check = new RootReconciliation($roots, $roots->resurvey());
         $check->reconcile(new AnalysisCoverage([], [RelativePath::fromString('B.php')], []), []);
-        self::assertArrayHasKey('B.php', $check->routes->gaps);
+        self::assertSame('generated', $check->files['B.php']);
+        self::assertSame([], $check->routes->gaps);
+    }
+
+    #[Test]
+    public function itIdentifiesAnUnfundedHeaderWithoutLosingAnEarlierProof(): void
+    {
+        $roots = new RootCheck(
+            self::createStub(LayerPolicyPreparationInterface::class),
+            ['.'],
+            GeneratedFilePolicy::Exclude,
+            $this->project,
+            headerBudget: new InventoryBudget(entries: 1),
+        );
+        $files = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()));
+        self::assertInstanceOf(ProjectFiles::class, $files);
+        $a = $roots->initial->files['A.php']['canonicalPath'];
+        $b = $roots->initial->files['B.php']['canonicalPath'];
+        $roots->candidates(['A.php' => new SplFileInfo($a), 'B.php' => new SplFileInfo($b)]);
+        self::assertFalse($files->generatedFilter->isGenerated(new SplFileInfo($a)));
+        self::assertTrue($files->generatedFilter->isGenerated(new SplFileInfo($b)));
+        $paths = [RelativePath::fromString('A.php')];
+        $roots->selected([new SplFileInfo($a)], $paths);
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        $check->reconcile(new AnalysisCoverage($paths, [RelativePath::fromString('B.php')], []), [$a => $this->read($a)]);
+        self::assertSame('analyzed', $check->files['A.php']);
+        self::assertStringContainsString('Required headers: entry limit', $check->routes->gaps['B.php']);
         self::assertArrayNotHasKey('B.php', $check->files);
     }
 
@@ -309,11 +336,12 @@ final class RootReconciliationTest extends TestCase
     {
         $roots = $this->start();
         $final = new RootInventory([], [], ['left' => 'unknown', 'right' => 'unknown']);
-        foreach ([new InventoryBudget(entries: 1), new InventoryBudget(bytes: 5)] as $budget) {
+        foreach (['entry limit' => new InventoryBudget(entries: 1), 'path byte limit' => new InventoryBudget(bytes: 5)] as $reason => $budget) {
             $check = new RootReconciliation($roots, $final, $budget);
             $check->reconcile(new AnalysisCoverage([], [], []), []);
             self::assertSame(['left'], array_keys($check->routes->gaps));
             self::assertNotNull($check->routes->incomplete);
+            self::assertStringContainsString($reason, $check->routes->incomplete);
             self::assertSame([], $check->files);
         }
     }
@@ -332,8 +360,25 @@ final class RootReconciliationTest extends TestCase
             $check->reconcile(new AnalysisCoverage([$name], [], []), [$a => $answer]);
             self::assertSame($bytes > $length, isset($check->files['A.php']));
             self::assertSame($bytes === $length, isset($check->routes->gaps['A.php']));
+            if ($bytes === $length) {
+                self::assertStringContainsString('cumulative reread byte limit', $check->routes->gaps['A.php']);
+            }
             self::assertSame('omitted', $check->files['C.php']);
         }
+    }
+
+    #[Test]
+    public function itDoesNotBlameASeparateReadFailureOnAnEarlierRereadLimit(): void
+    {
+        $roots = $this->start(winners: ['A.php', 'C.php']);
+        $a = $roots->initial->files['A.php']['canonicalPath'];
+        $c = $roots->initial->files['C.php']['canonicalPath'];
+        $paths = [RelativePath::fromString('A.php'), RelativePath::fromString('C.php')];
+        $roots->selected([new SplFileInfo($a), new SplFileInfo($c)], $paths);
+        $check = new RootReconciliation($roots, $roots->resurvey(), new InventoryBudget(rereadBytes: 1));
+        $check->reconcile(new AnalysisCoverage($paths, [], []), [$a => $this->read($a)]);
+        self::assertStringContainsString('cumulative reread byte limit', $check->routes->gaps['A.php']);
+        self::assertStringContainsString('analyzed bytes could not be reconciled', $check->routes->gaps['C.php']);
     }
 
     #[Test]

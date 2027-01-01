@@ -82,6 +82,12 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
         return !$repeated;
     }
 
+    /** A recorded, unstable read is distinct from a refused reservation. */
+    public function recorded(string $relative): bool
+    {
+        return isset($this->observations[$relative]);
+    }
+
     /** @param (Closure(int): bool)|null $fund */
     public function verifiedClassification(string $relative, ?Closure $fund = null): ?bool
     {

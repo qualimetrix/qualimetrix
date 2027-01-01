@@ -36,7 +36,7 @@ final class RootSurvey
         $survey = new self(new EntryInspector(), $budget);
         $routes = self::routes($project, $roots, $budget);
         if ($routes === null) {
-            $survey->gaps['.'] = 'Required root routes exceeded the inventory budget.';
+            $survey->gaps['.'] = 'Required directory routes: ' . $budget->refusal;
         } elseif ($roots !== []) {
             $survey->routes = $routes;
             $survey->directory($project->value(), '.', $routes['.']);
@@ -80,7 +80,7 @@ final class RootSurvey
         }
         $names = $this->inspector->listBounded($path, fn(string $name): bool => $this->budget->admit($path, $name));
         if ($names === null || !$this->budget->hasHeadroom()) {
-            $this->gaps[$relative] = 'Directory listing failed or exceeded the required root budget.';
+            $this->gaps[$relative] = $this->budget->explain('Required directory listing', 'Directory listing failed.');
             return;
         }
         $this->directories[$relative] = $identity;
@@ -105,7 +105,7 @@ final class RootSurvey
     private function visit(string $path, string $relative, RootRoute $route, RootRoute $parent): void
     {
         if (!$this->budget->hasHeadroom()) {
-            $this->gaps[$relative] = 'Insufficient memory for the required root observation.';
+            $this->gaps[$relative] = 'Required root observation: ' . $this->budget->refusal;
             return;
         }
         $kind = $this->inspector->inspect($path);
