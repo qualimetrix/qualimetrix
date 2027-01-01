@@ -205,7 +205,17 @@ final class AssignmentInputsTest extends TestCase
             if ($missing) {
                 unset($answers[$this->base]);
             }
+            $inputs = $this->roots->support;
+            self::assertNotNull($inputs);
+            $row = WeakReference::create($inputs->passes->winners['other/Base.php']);
             self::assertSame($missing, $this->finish($answers)->supportProblem !== null);
+            if ($missing) {
+                self::assertNull($row->get());
+                self::assertSame([], $inputs->files);
+                self::assertSame([], $inputs->delivered);
+                self::assertSame([$this->invoice => true], $this->requests->requestedSources());
+                self::assertStringContainsString('An analyzed source supporting assignment', $inputs->problem ?? '');
+            }
         }
     }
 
@@ -264,10 +274,33 @@ final class AssignmentInputsTest extends TestCase
     }
 
     #[Test]
+    public function itChecksProcessHeadroomEvenForNonRetainingConfirmations(): void
+    {
+        // Capture a ceiling below current usage without allocating any filler.
+        $previous = ini_set('memory_limit', (string) (memory_get_usage(true) + 8_388_608));
+        self::assertNotFalse($previous);
+        try {
+            $budget = new InventoryBudget();
+        } finally {
+            ini_set('memory_limit', $previous);
+        }
+        $work = new AssignmentBudget($this->root, $budget);
+        foreach ([$work->delivery, $work->final] as $pass) {
+            self::assertFalse($pass->confirm($this->base, 'other/Base.php'));
+            self::assertStringContainsString('memory headroom limit', $pass->refusal ?? '');
+        }
+    }
+
+    #[Test]
     public function itDiscountsOnlyTheLiteralVerifiedProjectDirectoryForWork(): void
     {
         $long = $this->root->value() . '/' . str_repeat('x', 180);
         mkdir($long);
+        $alias = $this->root->value() . '/alias';
+        symlink($long, $alias);
+        $unverified = new AssignmentBudget(AbsolutePath::fromString($alias), new InventoryBudget(bytes: 3));
+        self::assertFalse($unverified->choice->admit("$alias/a", "$alias/a"));
+        self::assertStringContainsString('path byte limit', $unverified->choice->refusal ?? '');
         foreach ([$this->root->value(), $long] as $root) {
             $project = AbsolutePath::fromString($root);
             foreach (["$root/a" => 1, "$root-sibling/a" => 0, "$root/../a" => 0, '/outside/a' => 0, 'src/a' => 0] as $path => $relative) {

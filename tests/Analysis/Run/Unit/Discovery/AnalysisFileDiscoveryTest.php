@@ -92,12 +92,13 @@ final class AnalysisFileDiscoveryTest extends TestCase
         foreach (['A.php', 'B.php'] as $name) {
             file_put_contents("$src/$name", '<?php');
         }
-        foreach (['early', 'other', 'false', 'changed', 'include', 'prior'] as $case) {
+        foreach (['early', 'both', 'other', 'false', 'changed', 'include', 'prior'] as $case) {
             $policy = $case === 'include' ? GeneratedFilePolicy::Include : GeneratedFilePolicy::Exclude;
             $filter = $this->createMock(GeneratedFileFilterInterface::class);
             $filter->expects(self::exactly($policy === GeneratedFilePolicy::Include ? 0 : 2))->method('isGenerated')
                 ->willReturnCallback(static fn(SplFileInfo $file): ?bool => match ($case) {
                     'early', 'prior' => $file->getFilename() === 'A.php' ? null : false,
+                    'both' => null,
                     'other' => $file->getFilename() === 'B.php' ? null : false,
                     default => false,
                 });
@@ -108,15 +109,24 @@ final class AnalysisFileDiscoveryTest extends TestCase
             $paths = array_map(static fn(SplFileInfo $file): RelativePath => RelativePath::fromString('src/' . $file->getFilename()), $files);
             if ($case === 'changed') {
                 $files[0] = new SplFileInfo($src . '/renamed.php');
-            } elseif (!\in_array($case, ['early', 'prior'], true)) {
+            } elseif (!\in_array($case, ['early', 'both', 'prior'], true)) {
                 array_shift($files);
                 array_shift($paths);
             }
             $inputs = $roots->support;
             self::assertNotNull($inputs);
+            if ($case === 'both') {
+                self::assertNull($inputs->problem);
+                self::assertCount(2, $inputs->passes->winners);
+                self::assertSame([], $files);
+            }
+            if ($case === 'changed') {
+                // A null callback for the same published name can refer to a different input.
+                $inputs->passes->unreadable('src/A.php', $files[0]->getPathname());
+            }
             $inputs->selected($files, $paths, []);
             self::assertStringContainsString(match ($case) {
-                'early' => 'header',
+                'early', 'both' => 'header',
                 'prior' => 'Assignment candidate walk: entry limit',
                 default => 'delivered inputs differ',
             }, $inputs->finalProblem() ?? '', $case);
