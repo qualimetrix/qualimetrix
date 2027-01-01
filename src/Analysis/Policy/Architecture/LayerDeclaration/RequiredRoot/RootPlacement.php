@@ -35,8 +35,8 @@ final class RootPlacement
                     return;
                 }
                 $this->problem = 'No dependency graph for placement.';
-            } catch (AssignmentLimit) {
-                $this->problem = 'Required root work or memory limit reached.';
+            } catch (AssignmentLimit $failure) {
+                $this->problem = $failure->getMessage() === '' ? 'Required root placement could not be verified.' : $failure->getMessage();
             }
         }
         foreach ($pending as $answer) {

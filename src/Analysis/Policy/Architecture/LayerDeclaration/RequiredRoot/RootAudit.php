@@ -77,8 +77,8 @@ final class RootAudit
         try {
             $this->directories($evidence);
             $this->selection($evidence);
-        } catch (AssignmentLimit) {
-            $this->problem = 'Required root work or memory limit reached.';
+        } catch (AssignmentLimit $failure) {
+            $this->problem = $failure->getMessage() === '' ? 'Required root inventory could not be verified.' : $failure->getMessage();
         }
     }
 

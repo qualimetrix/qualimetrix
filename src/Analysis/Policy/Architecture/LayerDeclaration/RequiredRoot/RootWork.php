@@ -45,7 +45,7 @@ final class RootWork
             $bytes += self::ESCAPED * 3 * \strlen($parts[0]);
         }
         if (($this->reportBytes -= $bytes) < 0) {
-            throw new AssignmentLimit();
+            throw new AssignmentLimit(self::REFUSAL);
         }
         // Allow both the retained report and its serialized copy at publication.
         $this->reserved += $bytes;

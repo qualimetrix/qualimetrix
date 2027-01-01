@@ -36,7 +36,7 @@ final class AssignmentWork
 
         return new self($entries, $bytes, static function (int $upcoming) use ($ceiling): void {
             if (memory_get_usage() + $upcoming >= $ceiling) {
-                throw new AssignmentLimit();
+                throw new AssignmentLimit('Placement memory limit reached.');
             }
         });
     }
@@ -105,18 +105,18 @@ final class AssignmentWork
     public function reserve(int $count, int $repeat = 1, int $upcoming = 0): void
     {
         $this->checkMemory($upcoming);
-        self::charge($this->entries, $count, $repeat);
+        self::charge($this->entries, $count, $repeat, 1, 'Assignment work units exhausted.');
     }
 
     public function bytes(int $length, int $repeat = 1, int $copies = 1): void
     {
-        self::charge($this->bytes, $length, $repeat, $copies);
+        self::charge($this->bytes, $length, $repeat, $copies, 'Assignment byte budget exhausted.');
     }
 
-    private static function charge(int &$remaining, int $amount, int $repeat, int $copies = 1): void
+    private static function charge(int &$remaining, int $amount, int $repeat, int $copies, string $reason): void
     {
         if (min($amount, $repeat) < 0 || $copies < 1 || ($repeat > 0 && $amount > intdiv(intdiv($remaining, $copies), $repeat))) {
-            throw new AssignmentLimit();
+            throw new AssignmentLimit($reason);
         }
         $remaining -= $amount * $repeat * $copies;
     }

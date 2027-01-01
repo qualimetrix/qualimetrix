@@ -175,6 +175,29 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itNamesTheExpansionCeilingWhenAContestedExclusionRestoresAnInstance(): void
+    {
+        $file = 'src/O.php';
+        $order = self::body('Orders\\O', $file);
+        $duplicate = self::body('Orders\\O', 'lib/O.php');
+        $other = self::body('Billing\\B', 'lib/B.php');
+        $trusted = Dependency::ofKind($duplicate->declaration, new LogicalClassPath(SymbolPath::fromClassFqn('Trusted')), DependencyType::Implements, Location::none());
+        $policy = [
+            'layers' => [
+                ['name' => 'region-{m}', 'patterns' => ['{m}\\**'], 'exclude' => ['implements' => ['\\Trusted']]],
+                ['name' => 'other', 'patterns' => ['**']],
+            ],
+            'required_roots' => ['src' => ['other']],
+        ];
+        $evidence = new RequiredRootEvidence(['src' => true], [$file => 'analyzed'], []);
+        foreach ([1, 2] as $limit) {
+            $result = $this->judge($policy + ['max_expanded_layers' => $limit], $evidence, [$order, $duplicate, $other], [$trusted]);
+            $reasons = implode(' ', $result->answers[0]['reasons']);
+            self::assertSame($limit === 1, str_contains($reasons, 'architecture.max_expanded_layers (1)'), $reasons);
+        }
+    }
+
+    #[Test]
     public function itReplaysTemplateExclusionAndEarlierOwnershipWithoutMergedAncestorFacts(): void
     {
         $file = 'src/Orders/O.php';
@@ -543,9 +566,13 @@ final class RequiredRootVerdictTest extends TestCase
         $evidence = new RequiredRootEvidence(['src' => true], ['src/A.php' => 'omitted', 'src/B.php' => 'generated'], []);
         $result = $this->judge(self::POLICY, $evidence, budget: new RootWork(3, 10_000));
         self::assertSame(1, $result->unjudged);
+        self::assertStringContainsString('work units', $result->answers[0]['reasons'][0]);
+        $small = $this->judge(self::POLICY, $evidence, budget: new RootWork(bytes: 1));
+        self::assertStringContainsString('byte budget', $small->answers[0]['reasons'][0]);
         self::assertCount(1, $result->answers[0]['breaches']);
         $limited = $this->judge(self::POLICY, $evidence, budget: new RootWork(reportBytes: 1));
         self::assertSame(1, $limited->unjudged);
+        self::assertStringContainsString('report budget', $limited->answers[0]['reasons'][0]);
         self::assertSame([], $limited->answers[0]['breaches']);
         $disabled = $this->judge(self::POLICY, $evidence, omission: 'disabled');
         self::assertSame(1, $disabled->skipped);
