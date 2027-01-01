@@ -56,6 +56,32 @@ final class UncontestedFactsTest extends TestCase
     }
 
     #[Test]
+    public function itRetriesASharedSourceReachedByAShorterPathWithinTheSameSearch(): void
+    {
+        $links = ['Detour' => ['Tail'], 'Tail' => ['T1']];
+        for ($i = 1; $i <= 254; ++$i) {
+            $links["T$i"] = [$i === 254 ? 'mArked' : 'T' . ($i + 1)];
+        }
+        $links['Bridge'] = ['Absent', 'Detour', 'Tail'];
+        // Observe the last header independently: the accepted walk stops on the detour.
+        $this->checkInstalledProofs($links, ['Bridge' => true, 'T254' => true], true);
+    }
+
+    #[Test]
+    public function itSharesAnExhaustivelyUnknownChainAcrossDifferentParents(): void
+    {
+        $links = $expected = [];
+        for ($i = 0; $i < 150; ++$i) {
+            $links["Bridge$i"] = ['T0'];
+            $expected["Bridge$i"] = false;
+        }
+        for ($i = 0; $i < 110; ++$i) {
+            $links["T$i"] = $i === 109 ? ['emptyTrait', 'Absent'] : ['T' . ($i + 1)];
+        }
+        $this->checkInstalledProofs($links, $expected, false);
+    }
+
+    #[Test]
     public function itKeepsThePositiveExitFromACycleAndDoesNotTurnAClosedCycleIntoAbsence(): void
     {
         $links = [

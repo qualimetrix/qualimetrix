@@ -12,8 +12,9 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
  */
 final class InstalledMethodProofs
 {
-    /** @var array<string, Proof|null> Null is retained only after a full-depth search from that name. */
+    /** @var array<string, Proof|null> Null means no proof even with the full depth allowance. */
     private array $proofs = [];
+    private bool $depthLimited = false;
 
     public function __construct(private readonly DeclarationRelations $relations, private readonly int $depth) {}
 
@@ -21,13 +22,21 @@ final class InstalledMethodProofs
     public function status(string $name, array $statuses): ?bool
     {
         $seen = [];
+        $this->depthLimited = false;
         $proof = $this->visit($name, $this->depth, $statuses, $seen);
-        if ($proof === null) {
+        if ($proof !== null) {
+            return $proof['status'];
+        }
+        // Only an exhaustive miss rules out a witness from every open branch.
+        // Otherwise a later search starting closer to the leaf may still succeed.
+        $open = $this->depthLimited ? [$name => true] : $seen;
+        $this->relations->work?->reserve(\count($open));
+        foreach ($open as $source => $_) {
             $this->relations->work?->growing(\count($this->proofs));
-            $this->proofs[$name] = null;
+            $this->proofs[$source] ??= null;
         }
 
-        return $proof['status'] ?? null;
+        return null;
     }
 
     /**
@@ -54,6 +63,7 @@ final class InstalledMethodProofs
             if ($proof === null || $proof['depth'] <= $remaining) {
                 return $proof;
             }
+            $this->depthLimited = true;
         }
 
         return $this->search($name, $remaining, $statuses, $seen);
@@ -69,7 +79,11 @@ final class InstalledMethodProofs
     {
         // A back edge always has less depth. An inconclusive diamond only needs
         // another visit when a shorter path gives it more room.
-        if ($remaining === 0 || ($seen[$name] ?? 0) >= $remaining) {
+        if ($remaining === 0) {
+            $this->depthLimited = true;
+            return null;
+        }
+        if (($seen[$name] ?? 0) >= $remaining) {
             return null;
         }
         $work = $this->relations->work;
