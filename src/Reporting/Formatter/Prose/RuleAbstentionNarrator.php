@@ -46,10 +46,8 @@ final readonly class RuleAbstentionNarrator
             $prefix = '  ' . ($item->local ? 'Local ' : '') . $item->describe() . ' — ';
             foreach (self::details($answer) as $detail) {
                 $lines[] = PublishedUtf8::singleLine($prefix . $detail);
-                // A root's layer list can be much larger than all its observations.
-                if ($item->channel->code === 'architecture.required-root') {
-                    $prefix = '    ';
-                }
+                // A policy label can be much larger than all its observations.
+                $prefix = '    ';
             }
         }
         return $lines;

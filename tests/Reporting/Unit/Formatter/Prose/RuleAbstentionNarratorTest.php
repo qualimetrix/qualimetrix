@@ -107,7 +107,7 @@ final class RuleAbstentionNarratorTest extends TestCase
             population: $trace->freeze(),
         )));
         $unknown = new PopulationTrace();
-        $unknown->record('fixture.rule', $channel, SymbolLevel::Project, PopulationIdentity::selector("project:\xFF", 'project'), 'published', 'Value absent.');
+        $unknown->record('fixture.rule', $channel, SymbolLevel::Project, PopulationIdentity::selector("project:\xFF\u{202E}\n", 'project'), 'published', 'Value absent.');
         $report = new Report(
             fileNamespaces: \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null),
             findings: [],
@@ -118,7 +118,7 @@ final class RuleAbstentionNarratorTest extends TestCase
         );
         $published = ProseText::publish(implode("\n", RuleAbstentionNarrator::verboseLines($report)), GlyphMode::Unicode);
         self::assertSame(1, $published->escapedStrings);
-        self::assertStringContainsString('project:%FF', $published->body);
+        self::assertStringContainsString('project:%FF%E2%80%AE%0A', $published->body);
         self::assertTrue(mb_check_encoding($published->body, 'UTF-8'));
     }
 }
