@@ -101,7 +101,7 @@ final class RootAudit
             }
             if ($state === 'analyzed') {
                 $index->judge($this->registry, $file, $answer);
-            } elseif (!isset($this->policy->exceptions[$file]) && !$this->context->projectScope->projectSourcesChanged()) {
+            } elseif (!isset($this->policy->exceptions[$file]) && $this->context->projectScope->judgesProjectOmissions) {
                 $answer->breach('omission', $file, "required PHP file was $state");
             }
         }

@@ -124,6 +124,23 @@ final class RequiredRootsTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsProjectOmissionsWhenLocalOptionsOnlyAddInputs(): void
+    {
+        file_put_contents($this->root . '/qmx.yaml', self::CONFIG . "\nexclude: [{exact: src/Billing/Invoice.php}]\n");
+        foreach (['--include-generated', '--include-autoload-dev'] as $option) {
+            $report = $this->check(2, $option);
+            self::assertSame(2, $report['policy']['unjudged']);
+            self::assertSame(['architecture.required-root'], array_column($report['violations'], 'channel'));
+            self::assertStringContainsString('src/Billing/Invoice.php', $report['violations'][0]['message']);
+        }
+        file_put_contents($this->root . '/qmx.yaml', self::CONFIG);
+        $local = $this->check(0, '--include-generated', '--exclude=exact:src/Billing/Invoice.php');
+        self::assertSame(2, $local['policy']['unjudged']);
+        self::assertSame([], $local['violations']);
+        $this->check(0, '--include-generated', 'src/Orders');
+    }
+
+    #[Test]
     public function itInspectsRequiredFilesOutsideAutoloadAndBeforeAuthoredExclusions(): void
     {
         file_put_contents($this->root . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src"}}}');

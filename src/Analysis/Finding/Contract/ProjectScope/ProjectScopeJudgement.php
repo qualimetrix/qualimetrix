@@ -13,6 +13,9 @@ use LogicException;
  */
 final readonly class ProjectScopeJudgement
 {
+    /** Expanding discovery alone cannot explain why a stable required input was omitted. */
+    public bool $judgesProjectOmissions;
+
     /**
      * @param list<ProjectScopeDoor> $namespaceWithheldBy
      * @param list<ProjectScopeDoor> $selectorsWithheldBy
@@ -21,7 +24,7 @@ final readonly class ProjectScopeJudgement
      *                                                established, which counts as unknown: a caller that
      *                                                knows nothing was removed passes `none()`
      * @param array{declared: bool, available: array<string, bool>}|null $namespaceHeads Captured before rule execution.
-     * @param array{changed: bool, covered: bool} $projectSources An expanded selection can both change and cover the project.
+     * @param array{changed: bool, covered: bool, additive?: bool} $projectSources An expanded selection can both change and cover the project.
      * @param list<string> $installedConfigurationSources the `describe()` words of each configuration
      *                                                    source established as installed by Composer
      */
@@ -34,6 +37,7 @@ final readonly class ProjectScopeJudgement
         public ?array $namespaceHeads = null,
         private array $projectSources = ['changed' => false, 'covered' => false],
     ) {
+        $this->judgesProjectOmissions = !$projectSources['changed'] || ($projectSources['additive'] ?? false);
         self::assertDistinctDoors($namespaceWithheldBy);
         self::assertDistinctDoors($selectorsWithheldBy);
         self::assertSelectorDoors($selectorsWithheldBy);
