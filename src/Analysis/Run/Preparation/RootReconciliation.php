@@ -46,6 +46,11 @@ final class RootReconciliation
 
     private function exclusions(AnalysisCoverage $coverage): bool
     {
+        foreach ($this->check->winners as $name => $_) {
+            if (!isset($this->check->initial->files[$name]) && !$this->routes->unexpected($name, 'Candidate was absent from the initial survey.')) {
+                return false;
+            }
+        }
         foreach ($coverage->excluded as $path) {
             $name = $path->value();
             if (isset($this->check->initial->files[$name]) || isset($this->routes->directories[$name])) {
@@ -118,7 +123,7 @@ final class RootReconciliation
     /** @param 'omitted'|'generated' $status */
     private function excluded(string $name, string $status): void
     {
-        if ($this->check->input($name) !== null) {
+        if ($status === 'omitted' && !$this->check->omitted($name)) {
             $this->routes->gap($name, 'No matching collection result for the selected PHP source.');
         } elseif ($status === 'generated' && $this->check->classification($name) !== true) {
             $this->routes->gap($name, 'Generated header could not be verified.');

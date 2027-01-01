@@ -8,12 +8,17 @@ use FilesystemIterator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Run\Contract\Configuration\AuthoredExclude;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
@@ -21,8 +26,14 @@ use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
 use Qualimetrix\Analysis\Run\Discovery\Observation\RootSurvey;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
+use Qualimetrix\Analysis\Run\Observation\RootCheck;
+use Qualimetrix\Analysis\Run\Preparation\RootReconciliation;
 use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Core\Path\PathFactory;
+use Qualimetrix\Core\Pattern\PathPattern;
+use Qualimetrix\Core\Pattern\SelectorDefinition;
+use Qualimetrix\Core\Pattern\SelectorKind;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -96,6 +107,68 @@ final class AnalysisFileDiscoveryTest extends TestCase
         unlink($alias);
         symlink('src', $alias);
         self::assertNull($headers->verifiedClassification('src/F.php'));
+    }
+
+    #[Test]
+    public function itCannotOmitAWinnerWhenTheNamedDirectoryChangesBeforeDelivery(): void
+    {
+        $root = AbsolutePath::fromString($this->root)->canonicalize();
+        $alias = $root->value() . '/alias';
+        mkdir($root->value() . '/other');
+        foreach (['src', 'other'] as $directory) {
+            file_put_contents($root->value() . "/$directory/A.php", '<?php');
+        }
+        mkdir($root->value() . '/unselected');
+        file_put_contents($root->value() . '/unselected/Omitted.php', '<?php');
+        foreach (GeneratedFilePolicy::cases() as $policy) {
+            symlink('src', $alias);
+            $roots = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), ['src', 'unselected'], $policy, $root);
+            $provider = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()));
+            $run = $this->configuration([$alias], $policy);
+            $result = $provider->discover($run)->withoutReplay();
+            self::assertCount(1, $result->eligibleFiles);
+            $input = $result->eligibleFiles[0]->getPathname();
+            self::assertSame($alias . '/A.php', $input);
+            unlink($alias);
+            symlink('other', $alias);
+            clearstatcache(true);
+            $published = PathFactory::published(AbsolutePath::fromString($input), $root);
+            self::assertSame('other/A.php', $published->value());
+            $roots->selected($result->eligibleFiles, [$published]);
+            self::assertSame([], $roots->requestedSources());
+            $check = new RootReconciliation($roots, $roots->resurvey());
+            $check->reconcile(new AnalysisCoverage([$published], [], []), []);
+            self::assertSame(['unselected/Omitted.php' => 'omitted'], $check->files);
+            self::assertSame(['src/A.php'], array_keys($check->routes->gaps));
+            unlink($alias);
+        }
+    }
+
+    #[Test]
+    public function itRequestsTheStableAliasWithoutClassifyingAnAuthoredExclusion(): void
+    {
+        $root = AbsolutePath::fromString($this->root)->canonicalize();
+        $alias = $root->value() . '/alias';
+        symlink('src', $alias);
+        file_put_contents($root->value() . '/src/A.php', '<?php');
+        file_put_contents($root->value() . '/src/Hidden.php', "<?php\n// @generated");
+        $exclude = new AuthoredExclude(
+            new PathPattern(new SelectorDefinition(SelectorKind::Exact, 'src/Hidden.php')),
+            [ConfigurationOrigin::of(ConfigurationSource::ConfigFile, 'qmx.yaml')],
+        );
+        foreach (GeneratedFilePolicy::cases() as $policy) {
+            $roots = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), ['src'], $policy, $root);
+            $provider = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()));
+            $result = $provider->discover($this->configuration([$alias], $policy, $exclude))->withoutReplay();
+            self::assertSame(['A.php'], $this->names($result));
+            self::assertSame(['src/A.php' => $alias . '/A.php'], $roots->winners);
+            $published = PathFactory::published(AbsolutePath::fromString($alias . '/A.php'), $root);
+            $roots->selected($result->eligibleFiles, [$published]);
+            self::assertSame([$alias . '/A.php' => true], $roots->requestedSources());
+            self::assertNull($roots->classification('src/Hidden.php'));
+            self::assertTrue($roots->omitted('src/Hidden.php'));
+            self::assertSame($policy === GeneratedFilePolicy::Exclude ? false : null, $roots->classification('src/A.php'));
+        }
     }
 
     #[Test]
@@ -221,19 +294,23 @@ final class AnalysisFileDiscoveryTest extends TestCase
     /** @param list<string> $paths */
     private function discover(array $paths, GeneratedFilePolicy $policy, ?GeneratedFileFilterInterface $filter = null): DiscoveredProjectFiles
     {
+        return (new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter ?? new GeneratedFileFilter()))->discover($this->configuration($paths, $policy));
+    }
+
+    /** @param list<string> $paths */
+    private function configuration(array $paths, GeneratedFilePolicy $policy, ?AuthoredExclude $exclude = null): RunConfiguration
+    {
         $root = AbsolutePath::fromString($this->root);
         $absolutePaths = array_map(AbsolutePath::fromString(...), $paths);
         $universe = new ProjectScopeUniverse($root, true, [], [], [], true, [], (new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader())->read($root));
-        $run = new RunConfiguration(
-            pathExcludes: [],
+        return new RunConfiguration(
+            pathExcludes: $exclude === null ? [] : [$exclude->pattern],
             projectRoot: $root,
             generatedFilePolicy: $policy,
             projectScope: new ProjectScopeMeasurement($universe, $absolutePaths, ProjectScopeState::Covered, []),
-            authoredPathExcludes: [],
+            authoredPathExcludes: $exclude === null ? [] : [$exclude],
             autoloadDevPolicy: AutoloadDevPolicy::Exclude,
         );
-
-        return (new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter ?? new GeneratedFileFilter()))->discover($run);
     }
 
     /** @return list<string> */

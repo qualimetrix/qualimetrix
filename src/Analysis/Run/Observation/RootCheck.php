@@ -25,8 +25,10 @@ final class RootCheck
     public readonly RootInventory $initial;
     private readonly InventoryBudget $budget;
     private ?RequiredHeaders $headers = null;
-    /** @var array<string, string> Published PHP name to original input. */
-    private array $inputs = [];
+    /** @var array<string, string> Original publication before header filtering. */
+    public private(set) array $winners = [];
+    private bool $complete = false;
+    private bool $untrackedRoute = true;
     /** @var array<string, true> */
     private array $requested = [];
     /** @var array<string, RootRoute>|null */
@@ -48,13 +50,43 @@ final class RootCheck
 
     public function discovery(ProjectFilesInterface $ordinary): ProjectFilesInterface
     {
-        if (!$ordinary instanceof HeaderObservationInterface || $this->generated === GeneratedFilePolicy::Include
-            || $this->initial->files === [] || !$this->budget->hasHeadroom()) {
+        if (!$ordinary instanceof HeaderObservationInterface || !$this->budget->hasHeadroom()) {
             return $ordinary;
         }
-        $this->headers = new RequiredHeaders($this->initial->files, $this->project, $ordinary->generatedFilter, $this->budget->admit(...));
+        if ($this->generated === GeneratedFilePolicy::Exclude && $this->initial->files !== []) {
+            $this->headers = new RequiredHeaders($this->initial->files, $this->project, $ordinary->generatedFilter, $this->budget->admit(...));
+        }
 
-        return $ordinary->withGeneratedFilter($this->headers);
+        return $ordinary->withGeneratedFilter($this->headers ?? $ordinary->generatedFilter, $this->candidates(...));
+    }
+
+    /** @param array<string, SplFileInfo> $files */
+    public function candidates(array $files): void
+    {
+        $complete = true;
+        foreach ($files as $name => $file) {
+            if (!$this->relevant($name)) {
+                continue;
+            }
+            $input = $file->getPathname();
+            if ($complete && $this->budget->admit($input, $name)) {
+                $this->winners[$name] = $input;
+                continue;
+            }
+            // Known survey files can still receive per-file gaps. An unrecorded
+            // transient winner could also contradict the absence of a directory.
+            if (!isset($this->initial->files[$name])) {
+                return;
+            }
+            $complete = false;
+        }
+        $this->untrackedRoute = false;
+        $this->complete = $complete;
+    }
+
+    public function omitted(string $name): bool
+    {
+        return $this->complete && !isset($this->winners[$name]);
     }
 
     /**
@@ -63,18 +95,16 @@ final class RootCheck
      */
     public function selected(array $files, array $paths): void
     {
-        if ($this->initial->files === []) {
+        if ($this->winners === [] || !$this->budget->hasHeadroom()) {
             return;
         }
         foreach ($files as $index => $file) {
             $relative = $paths[$index]->value();
-            if (isset($this->initial->files[$relative])) {
+            if (isset($this->initial->files[$relative], $this->winners[$relative])) {
                 $input = $file->getPathname();
-                if (!$this->budget->admit($input, $relative)) {
-                    return;
+                if ($this->winners[$relative] === $input) {
+                    $this->requested[$input] = true;
                 }
-                $this->inputs[$relative] = $input;
-                $this->requested[$input] = true;
             }
         }
     }
@@ -87,7 +117,9 @@ final class RootCheck
 
     public function input(string $name): ?string
     {
-        return $this->inputs[$name] ?? null;
+        $input = $this->winners[$name] ?? null;
+
+        return $input !== null && isset($this->requested[$input]) ? $input : null;
     }
 
     public function classification(string $name): ?bool
@@ -102,6 +134,9 @@ final class RootCheck
 
     public function resurvey(): RootInventory
     {
+        if ($this->untrackedRoute) {
+            return new RootInventory([], [], ['.' => 'The candidate routes could not be verified.']);
+        }
         if ($this->routes === null || !$this->budget->hasHeadroom()) {
             return new RootInventory([], [], ['.' => 'Insufficient resources to verify the required roots.']);
         }

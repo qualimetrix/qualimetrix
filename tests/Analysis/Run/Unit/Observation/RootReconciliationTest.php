@@ -50,10 +50,20 @@ final class RootReconciliationTest extends TestCase
         (new Filesystem())->remove($this->project->value());
     }
 
-    /** @param non-empty-list<string> $roots */
-    private function start(array $roots = ['.'], GeneratedFilePolicy $policy = GeneratedFilePolicy::Include): RootCheck
+    /**
+     * @param non-empty-list<string> $roots
+     * @param list<string> $winners
+     */
+    private function start(array $roots = ['.'], GeneratedFilePolicy $policy = GeneratedFilePolicy::Include, array $winners = []): RootCheck
     {
-        return new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), $roots, $policy, $this->project);
+        $check = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), $roots, $policy, $this->project);
+        $files = [];
+        foreach ($winners as $name) {
+            $files[$name] = new SplFileInfo($check->initial->files[$name]['canonicalPath']);
+        }
+        $check->candidates($files);
+
+        return $check;
     }
 
     private function read(string $path): SourceOutcome
@@ -71,7 +81,7 @@ final class RootReconciliationTest extends TestCase
     #[Test]
     public function itSeparatesVerifiedGeneratedAndOmittedFilesFromFunctionOnlyInputs(): void
     {
-        $roots = $this->start(policy: GeneratedFilePolicy::Exclude);
+        $roots = $this->start(policy: GeneratedFilePolicy::Exclude, winners: ['A.php', 'B.php']);
         $a = $roots->initial->files['A.php']['canonicalPath'];
         $roots->selected([new SplFileInfo($a)], [RelativePath::fromString('A.php')]);
         $discovery = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()));
@@ -93,7 +103,7 @@ final class RootReconciliationTest extends TestCase
         if (!\function_exists('posix_mkfifo') || !\function_exists('pcntl_alarm')) {
             self::markTestSkipped('Requires FIFO and an alarm to bound the blocking-open regression.');
         }
-        $roots = $this->start();
+        $roots = $this->start(winners: ['A.php']);
         $path = $roots->initial->files['A.php']['canonicalPath'];
         $a = RelativePath::fromString('A.php');
         $roots->selected([new SplFileInfo($path)], [$a]);
@@ -153,6 +163,7 @@ final class RootReconciliationTest extends TestCase
         $a = $roots->initial->files['A.php']['canonicalPath'];
         $b = $roots->initial->files['B.php']['canonicalPath'];
         $paths = [RelativePath::fromString('A.php'), RelativePath::fromString('B.php')];
+        $roots->candidates(['A.php' => new SplFileInfo($a), 'B.php' => new SplFileInfo($b)]);
         $roots->selected([new SplFileInfo($a), new SplFileInfo($b)], $paths);
         self::assertSame([$a => true], $roots->requestedSources());
         $check = new RootReconciliation($roots, $roots->resurvey());
@@ -160,6 +171,24 @@ final class RootReconciliationTest extends TestCase
         self::assertSame('analyzed', $check->files['A.php']);
         self::assertArrayHasKey('B.php', $check->routes->gaps);
         self::assertArrayNotHasKey('B.php', $check->files);
+    }
+
+    #[Test]
+    public function itCannotCertifyAbsenceAfterLosingATransientWinner(): void
+    {
+        $roots = new RootCheck(
+            self::createStub(LayerPolicyPreparationInterface::class),
+            ['.'],
+            GeneratedFilePolicy::Include,
+            $this->project,
+            new InventoryBudget(entries: 1),
+        );
+        $roots->candidates(['gone/A.php' => new SplFileInfo($this->project->value() . '/alias/A.php')]);
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        $check->reconcile(new AnalysisCoverage([], [], []), []);
+        self::assertTrue($check->routes->uncertain('gone'));
+        self::assertNull($check->routes->incomplete);
+        self::assertSame([], $check->files);
     }
 
     #[Test]
@@ -175,6 +204,7 @@ final class RootReconciliationTest extends TestCase
         $files = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()));
         self::assertInstanceOf(ProjectFiles::class, $files);
         $file = new SplFileInfo($roots->initial->files['B.php']['canonicalPath']);
+        $roots->candidates(['B.php' => $file]);
         self::assertTrue($files->generatedFilter->isGenerated($file));
         $check = new RootReconciliation($roots, $roots->resurvey());
         $check->reconcile(new AnalysisCoverage([], [RelativePath::fromString('B.php')], []), []);
@@ -213,7 +243,7 @@ final class RootReconciliationTest extends TestCase
     #[Test]
     public function itKeepsTheVerifiedPrefixWhenTheNextFileExceedsTheComparisonBudget(): void
     {
-        $roots = $this->start();
+        $roots = $this->start(winners: ['A.php']);
         $a = $roots->initial->files['A.php']['canonicalPath'];
         $name = RelativePath::fromString('A.php');
         $roots->selected([new SplFileInfo($a)], [$name]);
@@ -275,7 +305,7 @@ final class RootReconciliationTest extends TestCase
     #[Test]
     public function itRequiresParserProofEvenWhenTheOriginalBytesAreRestored(): void
     {
-        $roots = $this->start();
+        $roots = $this->start(winners: ['A.php']);
         $a = $roots->initial->files['A.php']['canonicalPath'];
         $roots->selected([new SplFileInfo($a)], [RelativePath::fromString('A.php')]);
         $answer = $this->read($a);

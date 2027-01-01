@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Discovery;
 
+use Closure;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
@@ -16,18 +17,21 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
+use SplFileInfo;
 
 /** Applies generated policy and candidate identity to one walked project. */
 final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProjectFilesInterface, HeaderObservationInterface
 {
+    /** @param (Closure(array<string, SplFileInfo>): void)|null $winners */
     public function __construct(
         private ProjectWalk $walk,
         public GeneratedFileFilterInterface $generatedFilter,
+        private ?Closure $winners = null,
     ) {}
 
-    public function withGeneratedFilter(GeneratedFileFilterInterface $filter): self
+    public function withGeneratedFilter(GeneratedFileFilterInterface $filter, Closure $winners): self
     {
-        return new self($this->walk, $filter);
+        return new self($this->walk, $filter, $winners);
     }
 
     /** @param RemovedNamespaceSurvey|null $removedNamespaces a fresh survey; by default funded only when the run consults it */
@@ -83,6 +87,7 @@ final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProj
         $walked = $this->walk->walk(new WalkRequest($run, $removedNamespaces, $capture));
         $root = $run->projectScope->universe->projectRoot;
         [$files, $candidates] = CandidateSelection::capture($walked->candidates, $root, $walked->selectionRoots, $capture);
+        $this->winners?->__invoke($files);
         [$eligible, $generated, $skipped] = GeneratedSelection::apply($this->generatedFilter, $files, $walked->skipped, $run->generatedFilePolicy, $removedNamespaces, $capture);
 
         $facts = new ScopeFacts(

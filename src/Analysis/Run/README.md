@@ -413,7 +413,11 @@ snapshot is written by collection.
 Only published root checks with configured paths request `RootCheck`.
 `RootSurvey` lists the union and its ancestors before discovery and again
 after inspection. `HeaderObservationInterface` lets discovery install
-`RequiredHeaders` on the existing classification read. `CollectionRequests`
+`RequiredHeaders` on the existing classification read. For both generated
+policies, capture the winning published name and original input together
+before classification. Match the pair again at delivery. A redirected
+directory alias cannot turn a selected source into an omission. Authored
+exclusions never enter this candidate list. `CollectionRequests`
 keeps the accepted binding and sparse replies; rejecting a trait attempt
 releases both before recollection. Snapshot admission and Git version
 matches do not determine live evidence.
