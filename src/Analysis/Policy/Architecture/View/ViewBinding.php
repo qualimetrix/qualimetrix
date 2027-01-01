@@ -54,30 +54,54 @@ final readonly class ViewBinding
         if ($facts === null && $classes === null) {
             return [self::resolver($accepted, $view, $refinement), \count($view->layers())];
         }
-        $layers = $view->layers();
-        $provisional = $accepted->provisionalLayers;
-        $contexts = $facts?->bindWitnesses($accepted->contextFactory);
-        if ($view->hasTemplates()) {
-            if ($contexts !== null) {
-                \assert($facts !== null);
-                $witnesses = new ClassSet($facts->universe, $contexts);
-            } else {
-                \assert($classes !== null);
-                $witnesses = $classes();
-            }
-            $input = ['entries' => $view->entries(), 'path' => $view->sectionPath('layers')];
-            $expanded = LayerExpansionStage::replay($view->name(), $input, $witnesses, $accepted->expansionLimit, $replayed);
-            if (\is_string($expanded)) {
-                return [...UncertainPlacement::forEntries($view->entries(), witnesses: $witnesses), $expanded];
-            }
-            // A changed witness can change the layer list even for other classes.
-            $isolated = new LayerRegistry($expanded->expandedLayers, $witnesses->contextFactory, $expanded->provisionalLayers);
-            $owners = self::resolver($isolated, $view, $refinement, $expanded->conditionalOwners, $facts);
-            return [$owners, \count($expanded->expandedLayers)];
+        if (!$view->hasTemplates()) {
+            \assert($facts !== null);
+            return [self::staticResolver($view, $facts, $refinement), \count($view->layers())];
         }
-        \assert($contexts !== null);
-        $isolated = new LayerRegistry($layers, $contexts, $provisional);
-        return [self::resolver($isolated, $view, $refinement, facts: $facts), \count($layers)];
+        if ($facts !== null) {
+            $contexts = $facts->bindWitnesses($accepted->contextFactory);
+            $witnesses = new ClassSet($facts->universe, $contexts);
+        } else {
+            \assert($classes !== null);
+            $witnesses = $classes();
+        }
+        $input = ['entries' => $view->entries(), 'path' => $view->sectionPath('layers')];
+        $expanded = LayerExpansionStage::replay($view->name(), $input, $witnesses, $accepted->expansionLimit, $replayed);
+        if (\is_string($expanded)) {
+            return [...UncertainPlacement::forEntries($view->entries(), witnesses: $witnesses), $expanded];
+        }
+        // A changed witness can change the layer list even for other classes.
+        $isolated = new LayerRegistry($expanded->expandedLayers, $witnesses->contextFactory, $expanded->provisionalLayers);
+        $lookups = $facts === null ? 0 : self::ancestryLookups($isolated);
+        $owners = self::resolver($isolated, $view, $refinement, $expanded->conditionalOwners, $lookups);
+        return [$owners, \count($expanded->expandedLayers)];
+    }
+
+    /**
+     * @param Refinement|null $refinement
+     *
+     * @return Closure(SymbolPath):Owners
+     */
+    private static function staticResolver(ViewDefinition $view, UncontestedFacts $facts, ?Closure $refinement): Closure
+    {
+        $accepted = $view->registry();
+        $affected = $facts->affected($accepted->contextFactory);
+        $ordinary = self::resolver($accepted, $view, $refinement);
+        return static function (SymbolPath $class) use ($view, $accepted, $ordinary, $facts, $affected, $refinement): array {
+            /** @var (Closure(SymbolPath):Owners)|null $isolated */
+            static $isolated = null;
+            // Physical declarations supply the project's exact path for every undisputed name.
+            $facts->work->path($class);
+            if (!isset($affected[strtolower($class->toString())]) && $accepted->contextFactory->cachedPath($class->toCanonical()) !== null) {
+                return $ordinary($class);
+            }
+            if ($isolated === null) {
+                $contexts = $facts->bindWitnesses($accepted->contextFactory);
+                $registry = new LayerRegistry($view->layers(), $contexts, $accepted->provisionalLayers);
+                $isolated = self::resolver($registry, $view, $refinement, lookups: self::ancestryLookups($registry));
+            }
+            return $isolated($class);
+        };
     }
 
     public static function usesWitnessBudget(ViewDefinition $view, ?UncontestedFacts $facts): bool
@@ -91,11 +115,10 @@ final readonly class ViewBinding
      *
      * @return Closure(SymbolPath):Owners
      */
-    private static function resolver(LayerRegistry $registry, ViewDefinition $view, ?Closure $refinement, array $conditional = [], ?UncontestedFacts $facts = null): Closure
+    private static function resolver(LayerRegistry $registry, ViewDefinition $view, ?Closure $refinement, array $conditional = [], int $lookups = 0): Closure
     {
-        $lookups = $facts?->projectStringable === true ? self::ancestryLookups($registry) : 0;
         return static function (SymbolPath $class) use ($registry, $view, $refinement, $conditional, $lookups): array {
-            if ($lookups !== 0) {
+            if ($lookups !== 0 && $registry->contextFactory->build($class)->hasConditionalAncestry()) {
                 $registry->contextFactory->work?->reserve($lookups, 2);
             }
             $owners = self::placementOwners($registry, $class, $conditional);

@@ -192,6 +192,43 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itRetainsOnlyEarlierBreachesWhenTheFirstDisputedAncestorRequiresALateBinding(): void
+    {
+        $first = self::body('Billing\\Invoice', 'src/First.php');
+        $base = self::body('Base', 'lib/Base.php');
+        $others = [$base, self::body('Base', 'lib/Other.php')];
+        // The global pass fits; rebuilding the index for all declarations does not.
+        foreach (range(1, 40) as $i) {
+            $others[] = self::body(str_repeat('LongName', 6) . $i, "lib/F$i.php");
+        }
+        foreach (['src', 'late'] as $root) {
+            $file = "$root/Last.php";
+            $last = self::body('Billing\\Last', $file);
+            $evidence = new RequiredRootEvidence(['src' => true, $root => true], ['src/First.php' => 'analyzed', $file => 'analyzed'], []);
+            $bodies = [$first, $last, ...$others];
+            $edges = [Dependency::ofKind($last->declaration, $base->logical, DependencyType::Extends, Location::none())];
+            $late = self::POLICY;
+            $late['required_roots'] = [$root => ['orders']];
+            foreach ([true, false] as $cheapFirst) {
+                $views = ['early' => self::POLICY, 'late' => $late];
+                $section = ['views' => $cheapFirst ? $views : array_reverse($views)];
+                $observed = [$first->logical->symbolPath, $last->logical->symbolPath];
+                $complete = $this->judge($section, $evidence, $bodies, $edges, observed: $observed);
+                self::assertSame(2, $complete->evaluated);
+                $limited = $this->judge($section, $evidence, $bodies, $edges, budget: new RootWork(bytes: 110_000), observed: $observed);
+                $same = $root === 'src';
+                self::assertSame(!$same && $cheapFirst ? 1 : 0, $limited->evaluated);
+                self::assertCount((int) ($same || $cheapFirst), $limited->answers[0]['breaches']);
+                if ($same || $cheapFirst) {
+                    self::assertStringContainsString('First.php', $limited->answers[0]['breaches'][0]['message']);
+                }
+                self::assertSame(['Assignment byte budget exhausted.'], $limited->answers[1]['reasons']);
+                self::assertSame([], $limited->answers[1]['breaches']);
+            }
+        }
+    }
+
+    #[Test]
     public function itRefusesOnlyUnfinishedWitnessConsumersAndNeverRetriesThePrivateFactory(): void
     {
         $template = [
@@ -518,6 +555,33 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itReplaysAnOutsideWitnessEvenForAnIndependentObservedRoot(): void
+    {
+        $section = [
+            'layers' => [
+                ['name' => 'trusted', 'implements' => ['\\Trusted']],
+                ['name' => 'region-{m}', 'patterns' => ['App\\{m}\\**', 'App\\*\\Witness'], 'match' => 'all'],
+                ['name' => 'orders', 'patterns' => ['App']],
+            ],
+            'required_roots' => ['src' => ['orders']],
+        ];
+        $target = self::body('App\\Sales\\Target', 'src/Target.php');
+        $witness = self::body('App\\Sales\\Witness', 'lib/Witness.php');
+        $base = self::body('Base', 'lib/Base.php');
+        $edges = [
+            Dependency::ofKind($witness->declaration, $base->logical, DependencyType::Extends, Location::none()),
+            Dependency::ofKind($base->declaration, new LogicalClassPath(SymbolPath::fromClassFqn('Trusted')), DependencyType::Implements, Location::none()),
+        ];
+        $evidence = new RequiredRootEvidence(['src' => true], ['src/Target.php' => 'analyzed'], []);
+        $bodies = [$target, $witness, $base];
+        self::assertSame(1, $this->judge($section, $evidence, $bodies, $edges)->evaluated);
+        $bodies[] = self::body('Base', 'lib/Other.php');
+        $answer = $this->judge($section, $evidence, $bodies, $edges, observed: [$target->logical->symbolPath])->answers[0];
+        self::assertSame('unjudged', $answer['state']);
+        self::assertStringContainsString('region-Sales', $answer['reasons'][0]);
+    }
+
+    #[Test]
     public function itKeepsTheOrdinaryAssignmentAndLetsAnIndependentWitnessSettlePlacement(): void
     {
         $section = [
@@ -797,6 +861,7 @@ final class RequiredRootVerdictTest extends TestCase
      * @param list<ClassLikeDeclaration> $bodies
      * @param list<Dependency> $edges
      * @param array<string, mixed>|null $project
+     * @param list<SymbolPath> $observed
      */
     private function judge(
         array $section,
@@ -808,6 +873,7 @@ final class RequiredRootVerdictTest extends TestCase
         ?RootWork $budget = null,
         ?string $omission = null,
         int $maxGapEntries = RootGaps::MAX_ENTRIES,
+        array $observed = [],
     ): PolicyCoverage {
         $owner = LayerDeclarationValidator::producerRuleName();
         $document = ArchitectureDocument::file($section);
@@ -836,6 +902,9 @@ final class RequiredRootVerdictTest extends TestCase
         $views = [];
         foreach ($collector->collect($context) as $name => $facts) {
             $views[$name] = $facts->architecture;
+            foreach ($observed as $path) {
+                $facts->architecture->registry()->contextFactory->build($path);
+            }
         }
         $findings = $budget === null ? (new LayerDeclarationValidator($collector))->validate($context)
             : RootAudit::validate($views, $context, $evidence, $budget, $maxGapEntries);
