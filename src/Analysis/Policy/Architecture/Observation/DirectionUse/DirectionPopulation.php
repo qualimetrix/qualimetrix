@@ -24,7 +24,7 @@ final class DirectionPopulation
 {
     /** @var array<string, SymbolPath> Smallest verified physical spelling by folded identity. */
     public private(set) array $declared = [];
-    /** @var array<string,list<ClassLikeDeclaration>> Reuse the graph's declarations without rebuilding their keys. */
+    /** @var array<int,array<string,array<string,ClassLikeDeclaration>>> Ordinal first shares the common rank-zero file map. */
     private array $sources = [];
     /** @var array<int,string> Only materialize report keys for verified sites, keyed by the retained declaration. */
     private array $keys = [];
@@ -67,11 +67,13 @@ final class DirectionPopulation
 
     private function index(ClassLikeDeclaration $body, string $file, string $name): void
     {
-        $this->work->growing(\count($this->sources));
-        $this->work->appending(\count($this->sources[$file] ?? []));
-        $this->sources[$file][] = $body;
-        $this->work->growing(\count($this->declared));
         $logical = $body->declaration->logical;
+        $rank = $body->declaration->ordinal->value;
+        $this->work->growing(\count($this->sources));
+        $this->work->growing(\count($this->sources[$rank] ?? []));
+        $this->work->growing(\count($this->sources[$rank][$file] ?? []));
+        $this->sources[$rank][$file][$logical->toCanonical()] = $body;
+        $this->work->growing(\count($this->declared));
         $previous = $this->declared[$name] ?? null;
         if ($previous === null || strcmp($logical->toString(), $previous->toString()) < 0) {
             $this->declared[$name] = $logical;
@@ -94,19 +96,15 @@ final class DirectionPopulation
             ?? 'The selected files do not establish the full consumer population.';
     }
 
-    public function declaration(string $file, SymbolPath $path, int $ordinal): ?string
+    /** The edge's logical projection may have changed case independently of its physical source. */
+    public function declaration(string $file, SymbolPath $physical, int $ordinal): ?ClassLikeDeclaration
     {
-        foreach ($this->sources[$file] ?? [] as $body) {
-            $this->work->reserve(1);
-            $source = $body->declaration;
-            if ($source->ordinal->value === $ordinal && $source->logical->namespace === $path->namespace && $source->logical->type === $path->type) {
-                return $this->key($body);
-            }
-        }
-        return null;
+        $this->work->reserve(3);
+        [$key] = $this->identity($physical);
+        return $this->sources[$ordinal][$file][$key] ?? null;
     }
 
-    private function key(ClassLikeDeclaration $body): string
+    public function key(ClassLikeDeclaration $body): string
     {
         $id = spl_object_id($body);
         if (!isset($this->keys[$id])) {

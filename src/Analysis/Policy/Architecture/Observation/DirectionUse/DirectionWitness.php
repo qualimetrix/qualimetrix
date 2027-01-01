@@ -51,7 +51,7 @@ final class DirectionWitness
             return;
         }
         $this->rank(new DirectionSite($from, $to, [
-            'declaration' => $declaration, 'target' => $target, 'file' => $file,
+            'declaration' => $population->key($declaration), 'target' => $target, 'file' => $file,
             'line' => $line, 'kind' => $edge->type->value,
         ]));
     }

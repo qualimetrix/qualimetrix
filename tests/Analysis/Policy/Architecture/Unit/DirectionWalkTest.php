@@ -114,7 +114,7 @@ final class DirectionWalkTest extends TestCase
      * @param list<DirectionWitness> $questions
      * @param list<string> $expected
      */
-    private function assertPublished(array $section, array $questions, array $expected): void
+    private function assertPublished(array $section, array $questions, array $expected, bool $staleReserve = false): void
     {
         $document = ArchitectureDocument::file($section)->get('architecture');
         $options = DirectionUseOptions::fromDocument(ResolvedOptionsFixture::values(DirectionUseOptions::class, []), $document, $document);
@@ -132,7 +132,7 @@ final class DirectionWalkTest extends TestCase
             $key = DirectionObligations::key('first', $question->selection);
             array_push($breaches, ...(new DirectionAnswer('first', $question))->publish($context, $key, []));
         }
-        self::assertSame(\in_array('unused', $expected, true) ? [$owner] : [], array_column($breaches, 'ruleName'));
+        self::assertSame($staleReserve || \in_array('unused', $expected, true) ? [$owner] : [], array_column($breaches, 'ruleName'));
         $ledger->verifyValidator($breaches);
         $answers = $ledger->freeze()->answers;
         self::assertSame($expected, array_column(array_merge(...array_column($answers, 'evidence')), 'status'));
@@ -146,6 +146,51 @@ final class DirectionWalkTest extends TestCase
         self::assertTrue($answer->used);
         self::assertFalse($answer->partialRanking);
         self::assertSame(1, $answer->site()['line'] ?? null);
+    }
+
+    #[Test]
+    #[TestWith(['entries'])]
+    #[TestWith(['bytes'])]
+    public function itKeepsTheReserveBreachWhenOnlyTheReportKeyExceedsTheAllowance(string $dimension): void
+    {
+        $section = ['views' => ['first' => self::POLICY]];
+        $probe = fn(int $limit): DirectionWitness => $this->walk(['Reader'], section: $section, budget: new AssignmentWork(
+            $dimension === 'entries' ? $limit : 10_000,
+            $dimension === 'bytes' ? $limit : 10_000,
+        ));
+        $low = 1;
+        $high = 10_000;
+        while ($low < $high) {
+            $mid = intdiv($low + $high, 2);
+            if ($probe($mid)->site() === null) {
+                $low = $mid + 1;
+            } else {
+                $high = $mid;
+            }
+        }
+        $short = $probe($low - 1);
+        self::assertNull($short->site());
+        $this->assertPublished($section, [$short], ['unknown'], staleReserve: true);
+        $early = $probe(1);
+        $this->assertPublished($section, [$early], ['unknown']);
+    }
+
+    #[Test]
+    public function itLooksUpRepeatedSourcesInSharedFilesWithoutRescanningEarlierClasses(): void
+    {
+        $policy = self::POLICY;
+        $policy['layers'][] = ['name' => 'other', 'patterns' => ['Other']];
+        $policy['allow']['other'] = ['api'];
+        $policy['required_roots']['src'][] = 'other';
+        $policy['require_use']['directions'][] = ['from' => 'other', 'to' => 'api', 'roots' => ['src']];
+        $policy['require_use']['reserves'][0]['from'] = 'other';
+        $section = ['views' => ['first' => $policy]];
+        $others = array_map(static fn(int $i): string => "C$i", range(1, 200));
+        $hot = array_fill(0, 1000, 'Uses');
+        foreach ([[...$others, ...$hot], [...$hot, ...$others]] as $order) {
+            $this->walk([...$order, 'Other\\Late'], entries: 100_000, section: $section, fixedFile: 'src/Group.php', questions: $questions);
+            $this->assertPublished($section, $questions, ['witnessed', 'witnessed'], staleReserve: true);
+        }
     }
 
     #[Test]
@@ -167,7 +212,8 @@ final class DirectionWalkTest extends TestCase
         $population = new DirectionPopulation($graph, $evidence, $scope, $work, true);
         self::assertLessThan(2_097_152, memory_get_usage() - $before);
         $name = SymbolPath::fromClassFqn('Other\\C0');
-        self::assertSame('declaration:class:Other\\C0@src/C0.php', $population->declaration('src/C0.php', $name, 0));
+        self::assertSame($bodies[2048], $population->declaration('src/C0.php', $name, 0));
+        self::assertNull($population->declaration('src/C0.php', SymbolPath::fromClassFqn('Other\\c0'), 0));
         self::assertNull($population->declaration('src/C0.php', $name, 1));
         self::assertNull($population->declaration('src/C1.php', $name, 0));
     }
