@@ -18,8 +18,18 @@ final readonly class RootInventory
      * @param array<string, FileIdentity> $directories
      * @param array<string, Sample> $files
      * @param array<string, string> $gaps
+     * @param array<string, RootRoute>|null $routes The admitted selection, including absent directories.
      */
-    public function __construct(public array $directories, public array $files, public array $gaps) {}
+    public function __construct(public array $directories, public array $files, public array $gaps, private ?array $routes = null) {}
+
+    public function covers(string $name): bool
+    {
+        if (isset($this->files[$name]) || isset($this->directories[$name]) || isset($this->gaps[$name])) {
+            return true;
+        }
+
+        return $this->routes !== null && RootRoute::covers($this->routes, $name);
+    }
 
     public function gapAt(string $path): ?string
     {

@@ -414,7 +414,7 @@ Only published root checks with configured paths request `RootCheck`.
 `RootSurvey` lists the union and its ancestors before discovery and again
 after inspection. `HeaderObservationInterface` lets discovery install
 `RequiredHeaders` on the existing classification read. For both generated
-policies, capture the winning published name and original input together
+policies, `CandidateObserverInterface` captures each winning name and original input
 before classification. Match the pair again at delivery. A redirected
 directory alias cannot turn a selected source into an omission. Authored
 exclusions never enter this candidate list. `CollectionRequests`
@@ -434,7 +434,8 @@ the header recheck. An entry can still change between the last metadata
 check and open; a FIFO substituted in that interval could block. The
 observations cannot establish atomic filesystem isolation.
 
-Each survey, the invocation's route/header/request indexes, and the final
+Reuse the first inventory's routes when selecting candidates.
+Each survey, the invocation's candidate/header/request indexes, and the final
 comparison have separate `InventoryBudget` allowances: 100,000 entries,
 16 MiB of path bytes and 16 MiB process headroom. Reserve storage before
 retaining names, including those in an unsorted listing. A failed listing

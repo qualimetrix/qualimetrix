@@ -8,10 +8,10 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInte
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
+use Qualimetrix\Analysis\Run\Discovery\Observation\CandidateObserverInterface;
 use Qualimetrix\Analysis\Run\Discovery\Observation\HeaderObservationInterface;
 use Qualimetrix\Analysis\Run\Discovery\Observation\InventoryBudget;
 use Qualimetrix\Analysis\Run\Discovery\Observation\RootInventory;
-use Qualimetrix\Analysis\Run\Discovery\Observation\RootRoute;
 use Qualimetrix\Analysis\Run\Discovery\Observation\RootSurvey;
 use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -19,7 +19,7 @@ use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
 /** One invocation's independent source demand. Only the last accepted graph can consume it. */
-final class RootCheck
+final class RootCheck implements CandidateObserverInterface
 {
     private readonly AbsolutePath $project;
     public readonly RootInventory $initial;
@@ -31,8 +31,6 @@ final class RootCheck
     private bool $untrackedRoute = true;
     /** @var array<string, true> */
     private array $requested = [];
-    /** @var array<string, RootRoute>|null */
-    private readonly ?array $routes;
 
     /** @param non-empty-list<string> $roots */
     public function __construct(
@@ -45,7 +43,6 @@ final class RootCheck
         $this->project = $project;
         $this->initial = RootSurvey::capture($project, $roots);
         $this->budget = $budget ?? new InventoryBudget();
-        $this->routes = RootSurvey::routes($project, $roots, $this->budget);
     }
 
     public function discovery(ProjectFilesInterface $ordinary): ProjectFilesInterface
@@ -57,7 +54,7 @@ final class RootCheck
             $this->headers = new RequiredHeaders($this->initial->files, $this->project, $ordinary->generatedFilter, $this->budget->admit(...));
         }
 
-        return $ordinary->withGeneratedFilter($this->headers ?? $ordinary->generatedFilter, $this->candidates(...));
+        return $ordinary->withGeneratedFilter($this->headers ?? $ordinary->generatedFilter, $this);
     }
 
     /** @param array<string, SplFileInfo> $files */
@@ -129,7 +126,7 @@ final class RootCheck
 
     public function relevant(string $name): bool
     {
-        return $this->routes !== null && RootRoute::covers($this->routes, $name);
+        return $this->initial->covers($name);
     }
 
     public function resurvey(): RootInventory
@@ -137,7 +134,7 @@ final class RootCheck
         if ($this->untrackedRoute) {
             return new RootInventory([], [], ['.' => 'The candidate routes could not be verified.']);
         }
-        if ($this->routes === null || !$this->budget->hasHeadroom()) {
+        if (!$this->budget->hasHeadroom()) {
             return new RootInventory([], [], ['.' => 'Insufficient resources to verify the required roots.']);
         }
 

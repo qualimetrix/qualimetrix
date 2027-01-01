@@ -158,7 +158,7 @@ final class RootReconciliationTest extends TestCase
             ['.'],
             GeneratedFilePolicy::Include,
             $this->project,
-            new InventoryBudget(entries: 2),
+            new InventoryBudget(entries: 1),
         );
         $a = $roots->initial->files['A.php']['canonicalPath'];
         $b = $roots->initial->files['B.php']['canonicalPath'];
@@ -181,7 +181,7 @@ final class RootReconciliationTest extends TestCase
             ['.'],
             GeneratedFilePolicy::Include,
             $this->project,
-            new InventoryBudget(entries: 1),
+            new InventoryBudget(entries: 0),
         );
         $roots->candidates(['gone/A.php' => new SplFileInfo($this->project->value() . '/alias/A.php')]);
         $check = new RootReconciliation($roots, $roots->resurvey());

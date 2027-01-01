@@ -41,7 +41,7 @@ final class RootSurvey
             $survey->directory($project->value(), '.', $routes['.']);
         }
 
-        return new RootInventory($survey->directories, $survey->files, $survey->gaps);
+        return new RootInventory($survey->directories, $survey->files, $survey->gaps, $routes);
     }
 
     /**
@@ -49,7 +49,7 @@ final class RootSurvey
      *
      * @return array<string, RootRoute>|null
      */
-    public static function routes(AbsolutePath $project, array $roots, InventoryBudget $budget): ?array
+    private static function routes(AbsolutePath $project, array $roots, InventoryBudget $budget): ?array
     {
         $routes = [];
         foreach ($roots as $root) {
