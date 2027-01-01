@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Source\GeneratedHeader;
+use Qualimetrix\Analysis\Run\Source\Header\HeaderClassifierInterface;
 use SplFileInfo;
 
 /**
@@ -19,7 +20,7 @@ use SplFileInfo;
  * (e.g. a filename) between the comment marker and the annotation. This avoids matching
  * prose that merely mentions `@generated` in documentation.
  */
-final class GeneratedFileFilter implements GeneratedFileFilterInterface
+final class GeneratedFileFilter implements GeneratedFileFilterInterface, HeaderClassifierInterface
 {
     /**
      * Checks if a file is marked as generated.
@@ -54,6 +55,11 @@ final class GeneratedFileFilter implements GeneratedFileFilterInterface
             return null;
         }
 
+        return $this->classifyHeader($header);
+    }
+
+    public function classifyHeader(string $header): bool
+    {
         return GeneratedHeader::matches($header);
     }
 }

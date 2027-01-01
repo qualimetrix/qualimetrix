@@ -413,7 +413,11 @@ snapshot is written by collection.
 Only published root checks with configured paths request `RootCheck`.
 `RootSurvey` lists the union and its ancestors before discovery and again
 after inspection. `HeaderObservationInterface` lets discovery install
-`RequiredHeaders` on the existing classification read. For both generated
+`RequiredHeaders` on the existing classification read. The built-in
+filter implements the private `Source\Header\HeaderClassifierInterface`
+to classify the sampled bytes. Other filters without this capability
+keep their own result, including read refusal, without header proof or
+a second read. For both generated
 policies, `CandidateObserverInterface` captures each winning name and original input
 before classification. Match the pair again at delivery. A redirected
 directory alias cannot turn a selected source into an omission. Authored

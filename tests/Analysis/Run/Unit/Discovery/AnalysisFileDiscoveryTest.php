@@ -62,6 +62,27 @@ final class AnalysisFileDiscoveryTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsCustomFilterResultsWithoutClaimingProofForItsRead(): void
+    {
+        $root = AbsolutePath::fromString($this->root)->canonicalize();
+        $alias = $root->value() . '/alias';
+        symlink('src', $alias);
+        $source = $root->value() . '/src/A.php';
+        foreach ([null, true, false] as $answer) {
+            file_put_contents($source, $answer === false ? "<?php\n// @generated" : '<?php');
+            $filter = $this->createMock(GeneratedFileFilterInterface::class);
+            $filter->expects(self::once())->method('isGenerated')->willReturn($answer);
+            $roots = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), ['src'], GeneratedFilePolicy::Exclude, $root);
+            $provider = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter));
+            $result = $provider->discover($this->configuration([$alias], GeneratedFilePolicy::Exclude));
+            self::assertCount($answer === false ? 1 : 0, $result->eligibleFiles);
+            self::assertCount($answer === true ? 1 : 0, $result->generatedExcludedFiles);
+            self::assertCount($answer === null ? 1 : 0, $result->skippedEntries);
+            self::assertNull($roots->classification('src/A.php'));
+        }
+    }
+
+    #[Test]
     public function itClassifiesReadableReplacementsWithoutProvingTheirHeaders(): void
     {
         $root = AbsolutePath::fromString($this->root)->canonicalize();
