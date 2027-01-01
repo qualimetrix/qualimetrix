@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot;
 
+use Closure;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+use Qualimetrix\Core\Symbol\SymbolPath;
 
 final class RootAudit
 {
@@ -19,38 +22,46 @@ final class RootAudit
     /** @var array<string, RootAnswer> */
     private array $answers = [];
 
+    /** @param array<string, string> $pending */
     private function __construct(
         private readonly RequiredRoots $policy,
-        private readonly LayerRegistry $registry,
         private readonly AnalysisContext $context,
         private readonly RootWork $work,
         private readonly RootGaps $gaps,
-    ) {}
+        string $name,
+        array $pending,
+    ) {
+        foreach ($pending as $root => $key) {
+            $this->answers[$root] = new RootAnswer($key, $name, $root, $policy, $work);
+        }
+    }
 
     /**
-     * @param array<string, array{RequiredRoots, LayerRegistry}> $views
+     * @param array<string, ViewDefinition> $views
      *
      * @return list<Finding>
      */
-    public static function validate(array $views, AnalysisContext $context, ?RequiredRootEvidence $evidence, RootWork $budget = new RootWork()): array
+    public static function validate(array $views, AnalysisContext $context, ?RequiredRootEvidence $evidence, ?RootWork $budget = null): array
     {
         $findings = [];
         $index = null;
         $problem = null;
         $gaps = new RootGaps($evidence->gaps ?? []);
-        foreach ($views as $name => [$policy, $registry]) {
-            $audit = new self($policy, $registry, $context, $budget, $gaps);
-            $audit->activate($name);
-            if ($audit->answers === []) {
+        foreach ($views as $name => $view) {
+            $policy = $view->declarations->requiredRoots;
+            $pending = self::pending($context, $name, $policy);
+            if ($pending === []) {
                 continue;
             }
+            $budget ??= new RootWork();
+            $audit = new self($policy, $context, $budget, $gaps, $name, $pending);
             if ($evidence === null || $context->dependencyGraph === null) {
                 $problem = 'No final evidence for this graph.';
             } elseif ($problem === null) {
                 try {
                     $index ??= new PhysicalDeclarations($context->dependencyGraph, $evidence, $budget, $gaps);
                     $audit->directories($evidence);
-                    $audit->files($evidence, $index);
+                    $audit->files($evidence, $index, ...ViewBinding::placement($view, $index->safe));
                 } catch (AssignmentLimit) {
                     $problem = 'Required root work or memory limit reached.';
                 }
@@ -60,17 +71,20 @@ final class RootAudit
         return $findings;
     }
 
-    private function activate(string $name): void
+    /** @return array<string, string> Pending root => ledger key. */
+    private static function pending(AnalysisContext $context, string $name, RequiredRoots $policy): array
     {
-        foreach ($this->policy->roots as $root => $_) {
+        $pending = [];
+        foreach ($policy->roots as $root => $_) {
             $key = RootObligations::key($name, $root);
-            if (!$this->context->expectsPolicy(self::OWNER, $key)) {
+            if (!$context->expectsPolicy(self::OWNER, $key)) {
                 $key = 'local:' . $key;
             }
-            if ($this->context->expectsPolicy(self::OWNER, $key)) {
-                $this->answers[$root] = new RootAnswer($key, $name, $root, $this->policy, $this->work);
+            if ($context->expectsPolicy(self::OWNER, $key)) {
+                $pending[$root] = $key;
             }
         }
+        return $pending;
     }
 
     private function directories(RequiredRootEvidence $evidence): void
@@ -93,7 +107,8 @@ final class RootAudit
         }
     }
 
-    private function files(RequiredRootEvidence $evidence, PhysicalDeclarations $index): void
+    /** @param Closure(SymbolPath):non-empty-list<string|null> $owners */
+    private function files(RequiredRootEvidence $evidence, PhysicalDeclarations $index, Closure $owners, int $layers): void
     {
         foreach ($evidence->files as $file => $state) {
             $this->work->assignment->record([$file]);
@@ -102,7 +117,7 @@ final class RootAudit
                 continue;
             }
             if ($state === 'analyzed') {
-                $index->judge($this->registry, $file, $answer);
+                $index->judge($owners, $layers, $file, $answer);
             } elseif (!isset($this->policy->exceptions[$file]) && $this->context->projectScope->judgesProjectOmissions) {
                 $answer->breach('omission', $file, "required PHP file was $state");
             }

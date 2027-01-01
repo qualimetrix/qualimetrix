@@ -103,6 +103,17 @@ final class ClassContextFactory
         return $this->contextCache[SymbolPath::fromClassFqn($observedFqn)->toCanonical()] ?? null;
     }
 
+    /** Reuse already observed, uncontested witnesses without opening an external source. */
+    public function reuseObserved(self $accepted, SymbolPath $class): void
+    {
+        $this->work?->path($class);
+        $key = $class->toCanonical();
+        if (isset($accepted->contextCache[$key])) {
+            $this->work?->growing(\count($this->contextCache));
+            $this->contextCache[$key] = $accepted->contextCache[$key];
+        }
+    }
+
     /**
      * Only for a fresh assignment binding after expansion and any early diagnostic.
      *
@@ -118,7 +129,7 @@ final class ClassContextFactory
         foreach ($spellings->assignmentPaths($graph, $metricClasses, $this->analysed) as $path) {
             $this->build($path);
         }
-        (new ContextCoverage($spellings, $this->contextCache))->requireComplete($this->work);
+        (new ContextCoverage($spellings, $this->contextCache))->requireComplete();
         $this->completedForAssignments = true;
     }
 
@@ -133,8 +144,8 @@ final class ClassContextFactory
     public function build(SymbolPath $class): ClassContext
     {
         $this->work?->path($class);
-        $fqn = self::fqnFor($class);
-        if ($fqn === null) {
+        $fqn = trim("{$class->namespace}\\{$class->type}", '\\');
+        if ($fqn === '') {
             return new ClassContext('', '');
         }
 
@@ -213,7 +224,7 @@ final class ClassContextFactory
         $declaredSpelling = null;
         if ($source !== null && $source->isConfigured()) {
             $installDeclares = $installed === null
-                ? static fn(string $fqn): bool => self::sourceDeclares($source, $fqn)
+                ? static fn(string $fqn): bool => self::sourceSpelling($source, $fqn) === ltrim($fqn, '\\')
                 : $installed->declares(...);
             $declaredSpelling = $installed === null
                 ? static fn(string $fqn): ?string => self::sourceSpelling($source, $fqn)
@@ -255,25 +266,11 @@ final class ClassContextFactory
         $this->implicitStringability = $stringability;
     }
 
-    private static function sourceDeclares(ExternalSupertypeSourceInterface $source, string $fqn): bool
-    {
-        $facts = $source->supertypesOf($fqn);
-
-        return $facts->placed && $facts->declaredSpelling === ltrim($fqn, '\\');
-    }
-
     private static function sourceSpelling(ExternalSupertypeSourceInterface $source, string $fqn): ?string
     {
         $facts = $source->supertypesOf($fqn);
 
         return $facts->placed ? $facts->declaredSpelling : null;
-    }
-
-    private static function fqnFor(SymbolPath $class): ?string
-    {
-        $fqn = trim("{$class->namespace}\\{$class->type}", '\\');
-
-        return $fqn === '' ? null : $fqn;
     }
 
     private static function deriveShortName(string $fqn): string

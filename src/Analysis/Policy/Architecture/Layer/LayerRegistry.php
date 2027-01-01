@@ -119,6 +119,7 @@ final class LayerRegistry
         array $layers,
         ?ClassContextFactory $contextFactory = null,
         public readonly array $provisionalLayers = [],
+        public readonly int $expansionLimit = \PHP_INT_MAX,
     ) {
         $seenNames = [];
         foreach ($layers as $layer) {

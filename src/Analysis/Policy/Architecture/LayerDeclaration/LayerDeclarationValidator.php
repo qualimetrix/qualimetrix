@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootAnswer;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootAudit;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
@@ -85,7 +86,7 @@ final class LayerDeclarationValidator implements ConfigurationValidatorInterface
             self::EMPTY_TEMPLATE_DIAGNOSTIC_NAME => 'Reports a template layer without a concrete instance, or a named instance the run did not produce.',
             self::PENDING_LAYER_MATCHED_DIAGNOSTIC_NAME => 'Reports a layer declared pending whose criteria now match code.',
             ArchitectureChannels::VIEW_REFINEMENT => 'Reports classes whose layer cannot be placed inside one layer of the refined view.',
-            ArchitectureChannels::REQUIRED_ROOT => 'Reports missing required directories, omitted PHP files and declarations outside their allowed layers.',
+            ArchitectureChannels::REQUIRED_ROOT => RootAnswer::DESCRIPTION,
         ];
 
         $declarations = [];
@@ -131,7 +132,7 @@ final class LayerDeclarationValidator implements ConfigurationValidatorInterface
             }
             $view = $evidence->architecture;
             if ($view->declarations->requiredRoots->roots !== []) {
-                $roots[$view->name()] = [$view->declarations->requiredRoots, $view->registry()];
+                $roots[$view->name()] = $view;
             }
         }
         if ($roots !== []) {

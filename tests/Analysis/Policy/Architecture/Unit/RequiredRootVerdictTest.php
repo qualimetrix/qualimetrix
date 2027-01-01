@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
 use Qualimetrix\Analysis\Finding\Contract\Location;
@@ -153,6 +154,69 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itReplaysTemplateExclusionAndEarlierOwnershipWithoutMergedAncestorFacts(): void
+    {
+        $file = 'src/Orders/O.php';
+        $order = self::body('Orders\\O', $file);
+        $a = self::body('Base', 'lib/A.php');
+        $b = self::body('Base', 'lib/B.php');
+        $parent = Dependency::ofKind($order->declaration, $a->logical, DependencyType::Extends, Location::none());
+        $trusted = Dependency::ofKind($a->declaration, new LogicalClassPath(SymbolPath::fromClassFqn('Trusted')), DependencyType::Implements, Location::none());
+        $policy = [
+            'layers' => [
+                ['name' => 'region-{m}', 'patterns' => ['{m}\\**'], 'exclude' => ['implements' => ['\\Trusted']]],
+                ['name' => 'orders', 'patterns' => ['Orders']],
+                ['name' => 'other', 'patterns' => ['**']],
+            ],
+            'required_roots' => ['src/Orders' => ['orders']],
+        ];
+        $evidence = new RequiredRootEvidence(['.' => true, 'src' => true, 'src/Orders' => true], [$file => 'analyzed'], []);
+        $pass = $this->judge($policy, $evidence, [$order, $a], [$parent, $trusted]);
+        self::assertTrue($pass->complete);
+        self::assertSame([], $pass->answers[0]['breaches']);
+        $fail = $this->judge($policy, $evidence, [$order, $b], [$parent]);
+        self::assertTrue($fail->complete);
+        self::assertCount(1, $fail->answers[0]['breaches']);
+        foreach ([[$a, $b], [$b, $a]] as $bases) {
+            $mixed = $this->judge($policy, $evidence, [$order, ...$bases], [$parent, $trusted]);
+            self::assertSame(1, $mixed->unjudged);
+            self::assertSame([], $mixed->answers[0]['breaches']);
+            self::assertStringContainsString('region-Orders', $mixed->answers[0]['reasons'][0]);
+        }
+        $policy['layers'] = [$policy['layers'][1], $policy['layers'][0], $policy['layers'][2]];
+        $shadowed = $this->judge($policy, $evidence, [$order, $a, $b], [$parent, $trusted]);
+        self::assertTrue($shadowed->complete);
+        self::assertSame([], $shadowed->answers[0]['breaches']);
+        // The merged graph makes the earlier layer absorb the template witness.
+        // With the header cut, that layer and the restored instance can both win.
+        $policy['layers'][0] = ['name' => 'orders', 'implements' => ['\\Trusted']];
+        unset($policy['layers'][1]['exclude']);
+        $absorbed = $this->judge($policy, $evidence, [$order, $a, $b], [$parent, $trusted]);
+        self::assertSame(1, $absorbed->unjudged);
+        self::assertStringContainsString('region-Orders', $absorbed->answers[0]['reasons'][0]);
+    }
+
+    #[Test]
+    public function itPreservesTheKnownAbsenceOfAParentWhenATraitIsDuplicated(): void
+    {
+        $file = 'src/O.php';
+        $order = self::body('Orders\\O', $file);
+        $traits = [];
+        foreach (['lib/A.php', 'lib/B.php'] as $path) {
+            $traits[] = ClassLikeDeclaration::of(self::body('A', $path)->declaration, ClassType::Trait_, false, false);
+        }
+        $use = Dependency::ofKind($order->declaration, $traits[0]->logical, DependencyType::TraitUse, Location::none());
+        $policy = self::POLICY;
+        array_unshift($policy['layers'], ['name' => 'other', 'extends' => ['\\Other']]);
+        $evidence = new RequiredRootEvidence(['.' => true, 'src' => true], [$file => 'analyzed'], []);
+        foreach ([$traits, array_reverse($traits)] as $pair) {
+            $result = $this->judge($policy, $evidence, [$order, ...$pair], [$use]);
+            self::assertTrue($result->complete);
+            self::assertSame([], $result->answers[0]['breaches']);
+        }
+    }
+
+    #[Test]
     public function itSeparatesReplacedProjectAndEffectiveObligations(): void
     {
         $changed = self::POLICY;
@@ -193,6 +257,20 @@ final class RequiredRootVerdictTest extends TestCase
         $ambiguous = $this->judge(self::POLICY, $evidence, [$body, $body]);
         self::assertSame(1, $ambiguous->unjudged);
         self::assertSame([], $ambiguous->answers[0]['breaches']);
+    }
+
+    #[Test]
+    public function itDoesNotIndexDeclarationsOrExpandAgainWithoutAPendingCoordinate(): void
+    {
+        $graph = $this->createMock(DependencyGraphInterface::class);
+        $graph->expects(self::never())->method('getClassLikeDeclarations');
+        $graph->expects(self::never())->method('getDeclarationDependencies');
+        $context = new AnalysisContext(new InMemoryMetricRepository(), $graph);
+        $policy = self::POLICY;
+        array_unshift($policy['layers'], ['name' => 'region-{m}', 'patterns' => ['{m}\\**']]);
+        $view = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($policy))->views->get('default');
+        $evidence = new RequiredRootEvidence(['src' => true], ['src/O.php' => 'analyzed'], []);
+        self::assertSame([], RootAudit::validate(['default' => $view], $context, $evidence));
     }
 
     #[Test]
@@ -258,7 +336,7 @@ final class RequiredRootVerdictTest extends TestCase
         $collector = new LayerEvidenceCollector($off, $off, static fn() => $options, $policy, $off, $off, $off);
         $view = $collector->collect($context)['default']->architecture ?? null;
         $findings = $budget === null || $view === null ? (new LayerDeclarationValidator($collector))->validate($context)
-            : RootAudit::validate(['default' => [$view->declarations->requiredRoots, $view->registry()]], $context, $evidence, $budget);
+            : RootAudit::validate(['default' => $view], $context, $evidence, $budget);
         $ledger->verifyValidator($findings);
         return $ledger->freeze();
     }

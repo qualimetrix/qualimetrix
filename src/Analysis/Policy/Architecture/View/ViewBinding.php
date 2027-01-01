@@ -4,17 +4,48 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\View;
 
+use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\UncontestedFacts;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /** Both sides expand the same configuration with independent class contexts. */
 final readonly class ViewBinding
 {
+    /**
+     * Rebuild the original ordered entries, including templates that had no
+     * witnesses in the merged graph. A disputed exclusion may restore one.
+     *
+     * @return array{Closure(SymbolPath):non-empty-list<string|null>, int}
+     */
+    public static function placement(ViewDefinition $view, ?UncontestedFacts $facts): array
+    {
+        $accepted = $view->registry();
+        if ($facts === null) {
+            return [$accepted->possibleOwners(...), \count($view->layers())];
+        }
+        $layers = $view->layers();
+        $provisional = $accepted->provisionalLayers;
+        if ($view->hasTemplates()) {
+            $facts->bindWitnesses($accepted->contextFactory);
+            $classes = new ClassSet($facts->universe, $facts->contexts);
+            $input = [$view->name() => ['entries' => $view->entries(), 'path' => $view->sectionPath('layers')]];
+            $expanded = (new LayerExpansionStage())->expand($input, $classes, $accepted->expansionLimit)[$view->name()];
+            // A changed witness can change the layer list even for other classes.
+            $isolated = new LayerRegistry($expanded->expandedLayers, $facts->contexts, $expanded->provisionalLayers);
+            return [$isolated->possibleOwners(...), \count($expanded->expandedLayers)];
+        }
+        $isolated = new LayerRegistry($layers, $facts->contexts, $provisional);
+        $owners = static fn(SymbolPath $class): array => ($facts->affects($class) ? $isolated : $accepted)->possibleOwners($class);
+        return [$owners, \count($layers)];
+    }
+
     public function __construct(
         private ViewSet $configured,
         private LayerExpansionStage $expansionStage = new LayerExpansionStage(),
@@ -101,7 +132,8 @@ final readonly class ViewBinding
             if ($result->hasProvisionalTuples) {
                 $provisionalViews[$view->name()] = true;
             }
-            $prepared[] = $view->withExpansion($result->expandedLayers, $result->templates, $contextFactory, $result->provisionalLayers);
+            $registry = new LayerRegistry($result->expandedLayers, $contextFactory, $result->provisionalLayers, $configured->maxExpandedLayers);
+            $prepared[] = $view->withExpansion($registry, $result->templates);
         }
 
         return [$classes, new ViewSet(

@@ -17,6 +17,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 /** @phpstan-import-type Evidence from \Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage */
 final class RootAnswer
 {
+    public const string DESCRIPTION = 'Reports missing required directories, omitted PHP files and declarations outside their allowed layers.';
+
     /** @var list<Finding> */
     public array $breaches = [];
     /** @var list<string> */

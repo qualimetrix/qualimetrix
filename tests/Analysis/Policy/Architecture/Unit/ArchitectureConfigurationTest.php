@@ -83,7 +83,7 @@ final class ArchitectureConfigurationTest extends TestCase
             named: new NamedView('default', acyclic: false, refines: 'parent'),
         );
 
-        $expanded = $config->withExpansion([], new TemplateEvidence(['module-{module}']), $config->registry()->contextFactory);
+        $expanded = $config->withExpansion(new LayerRegistry([]), new TemplateEvidence(['module-{module}']));
 
         self::assertSame($writers, $expanded->declarations->layerWriters);
         self::assertSame('default', $expanded->name());

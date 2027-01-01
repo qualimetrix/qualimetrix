@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot;
 
+use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\UncontestedFacts;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 final class PhysicalDeclarations
@@ -15,9 +16,7 @@ final class PhysicalDeclarations
     private array $byFile = [];
     /** @var array<string, true> */
     private array $ambiguous = [];
-    private readonly ?UncontestedFacts $safe;
-    /** @var array<int, LayerRegistry> */
-    private array $registries = [];
+    public readonly ?UncontestedFacts $safe;
 
     public function __construct(DependencyFactsInterface $graph, RequiredRootEvidence $evidence, private readonly RootWork $budget, RootGaps $gaps)
     {
@@ -41,24 +40,16 @@ final class PhysicalDeclarations
                 $this->byFile[$file][$id] = $body->logical->symbolPath;
             }
         }
-        $this->safe = $conflicts === [] ? null : new UncontestedFacts($graph, $conflicts, $budget);
+        $this->safe = $conflicts === [] ? null : new UncontestedFacts($graph, $conflicts, $work);
     }
 
-    public function judge(LayerRegistry $registry, string $file, RootAnswer $answer): void
+    /** @param Closure(SymbolPath):non-empty-list<string|null> $owners */
+    public function judge(Closure $owners, int $layers, string $file, RootAnswer $answer): void
     {
         foreach ($this->byFile[$file] ?? [] as $id => $logical) {
-            $answer->placement($file, $id, isset($this->ambiguous[$id]) ? [] : $this->owners($registry, $logical));
+            $this->budget->assignment->reserve(1 + $layers);
+            $this->budget->assignment->path($logical);
+            $answer->placement($file, $id, isset($this->ambiguous[$id]) ? [] : $owners($logical));
         }
-    }
-
-    /** @return non-empty-list<string|null> */
-    private function owners(LayerRegistry $registry, SymbolPath $logical): array
-    {
-        $this->budget->assignment->reserve(1 + \count($registry->definitions()));
-        $this->budget->assignment->path($logical);
-        if ($this->safe !== null && $this->safe->affects($logical)) {
-            $registry = $this->registries[spl_object_id($registry)] ??= $this->safe->registry($registry);
-        }
-        return $registry->possibleOwners($logical);
     }
 }

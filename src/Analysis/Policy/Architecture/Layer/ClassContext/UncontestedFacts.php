@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot;
+namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
@@ -19,19 +18,38 @@ final class UncontestedFacts implements DependencyFactsInterface
 {
     /** @var array{bodies: list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration>, edges: list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency>, affected: array<string, true>} */
     private array $facts;
-    private readonly ClassContextFactory $contexts;
+    public readonly ClassContextFactory $contexts;
+    /** @var list<SymbolPath> All names can still witness a template, even with an uncertain header. */
+    public readonly array $universe;
+    private bool $witnessesBound = false;
 
     /** @param array<string, true> $conflicts */
-    public function __construct(private readonly DependencyFactsInterface $graph, array $conflicts, RootWork $budget)
+    public function __construct(private readonly DependencyFactsInterface $graph, array $conflicts, AssignmentWork $work)
     {
-        $work = $budget->assignment;
         $this->facts = ['bodies' => [], 'edges' => [], 'affected' => $conflicts];
+        $universe = $analysed = [];
         foreach ($graph->getClassLikeDeclarations() as $body) {
-            $work->reserve(1);
-            if (!isset($conflicts[strtolower($body->logical->symbolPath->toString())])) {
+            $work->reserve(3);
+            $path = $body->logical->symbolPath;
+            $work->path($path);
+            $name = strtolower($path->toString());
+            $universe[$name] = $path;
+            if (!isset($conflicts[$name])) {
                 $this->facts['bodies'][] = $body;
+                $analysed[] = $path;
             }
         }
+        $work->checkMemory(32 * \count($universe) + 128 * \count($analysed));
+        $this->universe = array_values($universe);
+        unset($universe);
+        $this->relations($graph, $conflicts, $work);
+        $this->contexts = new ClassContextFactory($work);
+        $this->contexts->bindGraph($this, $analysed);
+    }
+
+    /** @param array<string, true> $conflicts */
+    private function relations(DependencyFactsInterface $graph, array $conflicts, AssignmentWork $work): void
+    {
         $dependents = [];
         foreach ($graph->getDeclarationDependencies() as $edge) {
             $work->reserve(1);
@@ -47,8 +65,6 @@ final class UncontestedFacts implements DependencyFactsInterface
             }
         }
         $this->propagate($dependents);
-        $this->contexts = new ClassContextFactory($work);
-        $this->contexts->bindGraph($this, []);
     }
 
     /** @param array<string, list<string>> $dependents */
@@ -70,9 +86,18 @@ final class UncontestedFacts implements DependencyFactsInterface
         return isset($this->facts['affected'][strtolower($class->toString())]);
     }
 
-    public function registry(LayerRegistry $registry): LayerRegistry
+    /** Every prepared view shares the same accepted class contexts. */
+    public function bindWitnesses(ClassContextFactory $accepted): void
     {
-        return new LayerRegistry($registry->definitions(), $this->contexts, $registry->provisionalLayers);
+        if ($this->witnessesBound) {
+            return;
+        }
+        foreach ($this->universe as $path) {
+            if (!$this->affects($path)) {
+                $this->contexts->reuseObserved($accepted, $path);
+            }
+        }
+        $this->witnessesBound = true;
     }
 
     public function getClassLikeDeclarations(): array

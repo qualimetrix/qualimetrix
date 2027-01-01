@@ -109,13 +109,14 @@ final class ClassContextFactoryTest extends TestCase
         $index = new NameSpellingIndex(self::graphWith([]), [SymbolPath::fromClassFqn('App\A')]);
         $coverage = new ContextCoverage($index, []);
         try {
-            $coverage->requireComplete(null);
+            $coverage->requireComplete();
             self::fail('An incomplete binding without a budget must report a logic error.');
         } catch (LogicException $error) {
             self::assertSame('Assignment contexts do not cover exactly the observed names.', $error->getMessage());
         }
         $this->expectException(AssignmentLimit::class);
-        $coverage->requireComplete(new AssignmentWork(1000, 100000));
+        $limited = new NameSpellingIndex(self::graphWith([]), [SymbolPath::fromClassFqn('App\A')], new AssignmentWork(1000, 100000));
+        (new ContextCoverage($limited, []))->requireComplete();
     }
 
     #[Test]

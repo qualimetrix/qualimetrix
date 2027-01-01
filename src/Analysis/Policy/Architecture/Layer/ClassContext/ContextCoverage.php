@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use LogicException;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 
 /** Point-in-time answers for one binding, independent of subsequent lookups. */
 final readonly class ContextCoverage
@@ -31,12 +30,12 @@ final readonly class ContextCoverage
         return true;
     }
 
-    public function requireComplete(?AssignmentWork $work): void
+    public function requireComplete(): void
     {
         if ($this->isComplete()) {
             return;
         }
-        if ($work !== null) {
+        if ($this->spellings?->isBudgeted() === true) {
             throw new AssignmentLimit();
         }
         throw new LogicException('Assignment contexts do not cover exactly the observed names.');

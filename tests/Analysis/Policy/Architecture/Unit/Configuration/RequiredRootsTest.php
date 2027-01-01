@@ -12,8 +12,8 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\CarriedValueForm;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TemplateEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootPath;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootsDecoder;
@@ -57,7 +57,7 @@ final class RequiredRootsTest extends TestCase
         self::assertSame('src', $policy->deepestRoot('src/BB/X.php'));
         self::assertSame('.', $policy->deepestRoot('Src/B/X.php'));
         self::assertSame('.', $policy->deepestRoot('X.php'));
-        self::assertSame($policy, $view->withExpansion([], new TemplateEvidence(), new ClassContextFactory())->declarations->requiredRoots);
+        self::assertSame($policy, $view->withExpansion(new LayerRegistry([]), new TemplateEvidence())->declarations->requiredRoots);
         self::assertSame(['src' => ['external']], RequiredRootsDecoder::fromSection($document->projectPolicy()->get('architecture'))['default']->roots);
     }
 

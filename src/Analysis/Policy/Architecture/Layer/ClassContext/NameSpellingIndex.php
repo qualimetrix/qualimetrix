@@ -166,6 +166,11 @@ final readonly class NameSpellingIndex
         throw new InvalidArgumentException('Expected an exact analysed metric class.');
     }
 
+    public function isBudgeted(): bool
+    {
+        return $this->work !== null;
+    }
+
     public function spellingOf(string $name): ?string
     {
         $this->work?->bytes(\strlen($name), 2);

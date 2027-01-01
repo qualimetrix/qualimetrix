@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\View;
 
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TemplateEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
@@ -223,18 +222,11 @@ final readonly class ViewDefinition
      *
      * The registry has a private assignment cache and shares the run's
      * already-bound class contexts with every other view.
-     *
-     * @param list<LayerDefinition> $expandedLayers
-     * @param array<string,true> $provisionalLayers
      */
-    public function withExpansion(
-        array $expandedLayers,
-        TemplateEvidence $templates,
-        ClassContextFactory $contexts,
-        array $provisionalLayers = [],
-    ): self {
+    public function withExpansion(LayerRegistry $registry, TemplateEvidence $templates): self
+    {
         return new self(
-            registry: new LayerRegistry($expandedLayers, $contexts, $provisionalLayers),
+            registry: $registry,
             policy: $this->policy,
             coverage: $this->coverage,
             entries: $this->entries,
