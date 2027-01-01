@@ -827,14 +827,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Analysis\\Snapshot\\Query\\Export": [
-      {
-        "channel": "health.maintainability",
-        "magnitudes": [
-          44.7
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Analysis\\Snapshot\\Query\\Views": [
       {
         "channel": "coupling.distance",
