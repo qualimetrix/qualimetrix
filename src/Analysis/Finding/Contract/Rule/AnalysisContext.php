@@ -19,6 +19,7 @@ use Qualimetrix\Analysis\Finding\Population\PopulationSession;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
+/** @phpstan-import-type Evidence from \Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage */
 final readonly class AnalysisContext
 {
     /** @var array<string, array<string, ThresholdOverride>> */
@@ -70,11 +71,12 @@ final readonly class AnalysisContext
     /**
      * @param list<string> $reasons Every unresolved reason, even alongside proven breaches.
      * @param list<\Qualimetrix\Analysis\Finding\Contract\Finding> $breaches The validator findings returned for this obligation.
+     * @param list<Evidence> $evidence Positive observations independent of breaches and unresolved reasons.
      */
-    public function recordPolicy(string $owner, string $key, array $reasons = [], array $breaches = [], ?string $skipped = null, int $outside = 0): void
+    public function recordPolicy(string $owner, string $key, array $reasons = [], array $breaches = [], ?string $skipped = null, int $outside = 0, array $evidence = []): void
     {
         $ledger = $this->populationSession->policy ?? throw new LogicException('No policy obligations in this execution.');
-        $ledger->record($owner, $key, $reasons, $breaches, $skipped, $outside);
+        $ledger->record($owner, $key, $reasons, $breaches, $skipped, $outside, $evidence);
     }
 
     public function requiresEvidence(string $producer, FindingChannel $channel, SymbolLevel $level): bool

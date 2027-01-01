@@ -28,6 +28,23 @@ final class PublishedUtf8
 
     /** Check name / descriptor / source suffix the interchange formats publish the repair under. */
     public const string REPAIR_CHECK = 'publication.invalid-utf8';
+    private const string LINE_CONTROLS = '/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\x{FFFE}\x{FFFF}]/u';
+
+    /** Keep authored values on one visible line without changing their structured identities. */
+    public static function singleLine(string $line): string
+    {
+        $visible = preg_replace_callback(
+            self::LINE_CONTROLS,
+            static fn(array $match): string => rawurlencode($match[0]),
+            $line,
+        );
+        // Leave malformed bytes for the final prose publisher to count and repair.
+        return $visible ?? preg_replace_callback(
+            '/[\x00-\x1F\x7F]|[\xC2-\xDF][\x80-\xBF]|[\xE0-\xEF][\x80-\xBF]{2}|[\xF0-\xF4][\x80-\xBF]{3}/',
+            static fn(array $match): string => preg_match(self::LINE_CONTROLS, $match[0]) === 1 ? rawurlencode($match[0]) : $match[0],
+            $line,
+        ) ?? rawurlencode($line);
+    }
 
     /**
      * Encodes a document, repairing its strings only when the encoder refuses
@@ -80,6 +97,16 @@ final class PublishedUtf8
                 return $repaired + [self::REPAIR_KEY => $count];
             },
         );
+    }
+
+    /** A prose banner already contains visible escapes for control characters. */
+    public static function repairProse(string $value, int &$repairs): string
+    {
+        if (SourceBytes::isUtf8($value)) {
+            return $value;
+        }
+        ++$repairs;
+        return SourceBytes::escapeInvalidBytes($value);
     }
 
     /**

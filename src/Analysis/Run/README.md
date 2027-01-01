@@ -38,7 +38,7 @@ Run/
 ├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
 │                               # SequentialProcessor resolves requests for both strategies;
 │                               # CollectionPhaseFold and CollectionObservation validate results
-├── Source/                     # SourceStat, SourceStream and GeneratedHeader
+├── Source/                     # SourceStat, SourceStream, GeneratedHeader and RequiredHeaders
 ├── Configuration/              # run resolution, PathsSection, PathsNormalizer,
 │                               # ProjectScopePaths, ProjectScopeDefaults, UniverseAdmission,
 │                               # ManifestScopeEvidence for captured Composer interpretation,
@@ -60,17 +60,21 @@ Run/
 │   ├── Admission/              # ObservationBudget, one allowance per independent pass
 │   ├── Measurement/            # effective definitions, subject order and numeric values
 │   ├── CurrentSelection.php    # fresh discovery, CurrentSources, CurrentSourceDigest and CurrentCoverage
+│   ├── RootCheck.php           # required directory routes, header classification and selected inputs
 │   ├── SelectionScope.php      # discovery admission and handoff recheck
 │   ├── ObservedPreparation.php # invocation-local policy and declaration ownership
 │   └── Roster/                 # selection, coverage and declaration reconciliation
 ├── Preparation/                # discovery, collection retries and the shared measured rule context
 │   ├── CollectionAttempts.php
 │   ├── CollectionEvidence.php
+│   ├── CollectionRequests.php  # independent snapshot and live demands, discard on retry
+│   ├── AssignmentVerification.php  # accepted supporting inputs and final source checks
 │   ├── CollectionResult.php
 │   ├── DiscoveryResult.php
 │   ├── PreparedObservations.php
 │   ├── PreparedSelection.php
 │   ├── CollectionTerminals.php
+│   ├── RootReconciliation.php  # live inventory versus terminal coverage
 │   ├── SelectionReconciliation.php
 │   ├── RunPreparation.php
 │   └── PreparedRun.php
@@ -110,7 +114,10 @@ Resolve inferred roots under each side's own dev policy. Explicit paths can
 reproduce inferred or authored roots. Adding roots while keeping every project
 root and the same exclusion and generated filters can still prove absence.
 Changing the source set or dev policy skips project measurement. Later Git
-narrowing cannot restore a missing proof.
+narrowing cannot restore a missing proof. For required roots, a stable omission
+remains an error when the invocation only adds inputs: all original paths
+remain selected, exclusions are identical and neither dev nor generated
+files were newly filtered out. This does not certify the changed project scope.
 Discovery adds evidence from the existing walk: a configured directory outside
 Composer can contribute dependencies even if omitting it leaves Composer covered.
 The comparison travels separately from the published Composer scope state.
@@ -385,8 +392,12 @@ names, missing, foreign or reordered slots invalidate the roster
 (`CollectionPhaseOutput::$observations` is null, as when disabled). A
 verified empty roster is an empty list. `SourceOutcome` retains only the slot,
 failure kind and optional `SourceProof`, without measurement payloads or errors.
-Only `observations` publishes this evidence. Ordinary failure lists omit it
-even when the roster passes validation. Relative filenames are resolved
+`requestedObservations` independently publishes verified outcomes for the
+original input names in `requestedSources`, even when the full roster is
+disabled or rejected. A missing reply leaves the input unknown. A reply
+without a proof cannot establish the bytes processed. Both requests share
+one slot and read per file. Ordinary failure lists omit this evidence.
+Relative filenames are resolved
 against the project root in both strategies and during fallback.
 
 Proof requires a complete regular-file read, matching length and stable
@@ -397,6 +408,100 @@ Success and parse failure can retain SHA-256, byte length and generated-header
 classification. An unreadable or processing failure keeps its slot without
 proof. Missing proof does not discard other files or authorize reuse. No
 snapshot is written by collection.
+
+**Live required roots.**
+
+Only published root checks with configured paths request `RootCheck`.
+`RootSurvey` lists the union and its ancestors before discovery and again
+after inspection. `HeaderObservationInterface` lets discovery install
+`RequiredHeaders` on the existing classification read. The built-in
+filter implements the private `Source\Header\HeaderClassifierInterface`
+to classify the sampled bytes. Other filters without this capability
+keep their own result, including read refusal, without header proof or
+a second read. For an additional winner under Exclude, a custom filter
+without this capability ends assignment observation at its first answer.
+Only a null answer reports an unreadable or unclassified header. Required
+parser requests remain independent. For both generated
+policies, `CandidateObserverInterface` captures each winning name and original input
+before classification. Match the pair again at delivery. A redirected
+directory alias cannot turn a selected source into an omission. Authored
+exclusions never enter this candidate list. `CollectionRequests`
+keeps the accepted binding and sparse replies; rejecting a trait attempt
+releases both before recollection. Snapshot admission and Git version
+matches do not determine live evidence.
+
+`RootComparison` joins directory identities and gaps. `RootReconciliation`
+checks terminal paths inside the requested trees, including paths observed
+only between surveys. A missing parent makes absence uncertain from the
+first unconfirmed component. A stable regular file blocking a directory
+route proves the directory missing. Compare its identity across surveys;
+only files inside an actual required subtree participate in placement.
+`CollectionTerminals` compares parser proof
+with the discovery binding. `CurrentSourceDigest` checks the regular file
+again immediately before opening it and streams the final digest. Each
+verified analyzed file costs one additional full read and, where generated
+filtering applies, a bounded header recheck. Generated exclusions need only
+the header recheck. An entry can still change between the last metadata
+check and open; a FIFO substituted in that interval could block. The
+observations cannot establish atomic filesystem isolation.
+
+Reuse the first inventory's routes when selecting candidates. Each survey,
+the required candidate/request index, the required header index and the
+final comparison each have an independent allowance of 100,000 entries
+and 16,777,216 path bytes. A required file can consume one entry in each
+index. Count both path components plus a separator per admission. Surveys
+include route prefixes and all names in the directories they list.
+
+`InventoryMemory` reserves 2,048 bytes plus four times the charged path
+length per entry and leaves 16 MiB of process headroom. The candidate
+and header indexes share this storage allowance. Reserve before retaining
+names, including those in an unsorted listing. A failed listing
+withholds the whole directory. A failed comparison reservation sets
+`RequiredRootEvidence::$incomplete` and stops further reads. Verified files
+remain available. Missing rows cannot prove absence. A gap at `.` still
+withholds all paths when the project directory itself is uncertain.
+
+**Assignment inputs.** Only a published placement check with roots calls
+`RootCheck::observeAssignments()`. A duplicate spelling, ancestor or template
+witness can live in another selected project file. `CandidatePasses` captures
+walk names and both selection decisions, including discarded routes. It
+samples metadata without flushing the realpath cache during arbitration.
+After selection it confirms regular identities and published names, then
+rechecks them at delivery and finalization. A discarded route needs no
+content read. This pass adds no discovery targets or directory walks.
+
+`AssignmentInputs` admits the extra winners, generated header observations
+and requests for each attempt. `AssignmentVerification` consumes only the
+accepted replies and reuses the required file verdicts for overlapping
+inputs. A failed supporting observation sets `supportProblem`; it cannot
+create a directory obligation or erase a verified required file. The
+stale-only path skips this additional demand.
+
+`AssignmentBudget` gives each supporting pass 100,000 entries and
+16,777,216 path bytes: walk names, regular targets, publication, retained
+routes, delivery confirmation and final confirmation (including required
+files), then additional samples, headers, eligible input index and parser
+requests. Repeated calls spend the same pass allowance. All attempts scan
+only the extra eligible index and share one request allowance, including
+paths rejected before a slot is issued.
+
+Count both strings plus one separator. For supporting work only, omit the
+literal canonical project directory prefix through its trailing slash on
+absolute paths. Keep full strings for identity and the shared `InventoryMemory`
+reservation. Confirmations check headroom without reserving more storage.
+The first failure releases supporting rows and header evidence, withholds
+any partial request set and remains visible in `supportProblem`. A missing
+winner is attributed to header classification only when the filter actually
+returned null for that input under Exclude.
+
+Final required and supporting content reads each have a separate
+268,435,456-byte (256 MiB) cumulative budget.
+Charge the accepted header or parser length plus one EOF probe before
+opening. A header read consumes at most 2 KiB plus that probe. Refusals
+identify the stage and the exhausted entry, path byte, cumulative reread
+or memory limit. These limits are fixed. Inputs
+outside ordinary selection and installed dependency sources are not
+re-enumerated or verified by this operation.
 
 `RunConfiguration::withSourceVersions()` binds optional serializable expectations
 to published paths. Full and declaration collection check the parser input on

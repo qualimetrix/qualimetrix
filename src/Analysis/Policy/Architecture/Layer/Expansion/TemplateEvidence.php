@@ -26,13 +26,22 @@ final readonly class TemplateEvidence
      * @param array<string, array<string, array<string, non-empty-list<string>>>> $absorbed Name template => instance name
      *                                                                                      => earlier layer => FQNs.
      * @param array<string, array<string, true>> $excluded Name template => names of instances the `exclude:` took classes from.
+     * @param (Closure():\Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet)|null $placementClasses Live only; saved assignment replay retains ordinary precedence.
      */
     public function __construct(
         public array $emptyTemplates = [],
         public array $excludeOutcomes = [],
         public array $absorbed = [],
         private array $excluded = [],
+        public bool $uncertainPrecedence = false,
+        public ?Closure $placementClasses = null,
     ) {}
+
+    /** @param Closure():\Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet $classes */
+    public function forPlacement(Closure $classes): self
+    {
+        return new self($this->emptyTemplates, $this->excludeOutcomes, $this->absorbed, $this->excluded, $this->uncertainPrecedence, $classes);
+    }
 
     /**
      * @param Observation $observation
@@ -61,6 +70,7 @@ final readonly class TemplateEvidence
             $exclude === CriterionOutcome::DoesNotMatch ? $this->excludeOutcomes : [...$this->excludeOutcomes, $template => $exclude],
             $names === [] ? $this->absorbed : [...$this->absorbed, $template => $names],
             [...$this->excluded, $template => array_fill_keys($excluded, true)],
+            $this->uncertainPrecedence || isset($observation['uncertainPrecedence']),
         );
     }
 

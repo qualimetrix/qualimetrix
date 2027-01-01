@@ -101,4 +101,53 @@ final class SourceStream
     {
         return feof($stream) && (\is_string($result) ? \strlen($result) : $result['length']) === $size;
     }
+
+    /**
+     * @param Sample $expected
+     *
+     * @return array{?string, bool} Read bytes and whether the descriptor stayed bound to the sample.
+     */
+    public static function header(string $path, array $expected, int $length): array
+    {
+        [$stream, $warning] = NativeCall::attempt(static fn() => fopen($path, 'rb'));
+        if ($stream === false) {
+            return [null, false];
+        }
+        try {
+            $before = SourceStat::opened($stream, $path, $expected['canonicalPath']);
+            if ($before === false) {
+                return [null, false];
+            }
+            [$header, $readWarning] = NativeCall::attempt(static fn() => $length > 0 ? fread($stream, $length) : '');
+            if ($header === false) {
+                return [null, false];
+            }
+            $stable = $warning === null && $readWarning === null && $before === $expected
+                && self::completeHeader($stream, $header, $path, $expected);
+
+            return [$header, $stable];
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    /**
+     * @param resource $stream
+     * @param Sample $expected
+     */
+    private static function completeHeader($stream, string $header, string $path, array $expected): bool
+    {
+        $size = $expected['size'];
+        if (\strlen($header) !== min($size, GeneratedHeader::BYTES)) {
+            return false;
+        }
+        if ($size <= GeneratedHeader::BYTES) {
+            [$end, $warning] = NativeCall::attempt(static fn() => fread($stream, 1));
+            if ($warning !== null || $end !== '' || !feof($stream)) {
+                return false;
+            }
+        }
+
+        return SourceStat::opened($stream, $path, $expected['canonicalPath']) === $expected;
+    }
 }

@@ -6,7 +6,8 @@ namespace Qualimetrix\Analysis\Finding\Contract\Population;
 
 /**
  * @phpstan-type Breach array{reference:string, channel:string, message:string, path:string, line:?int}
- * @phpstan-type Answer array{obligation:PolicyObligation, state:'evaluated'|'skipped'|'unjudged', reasons:list<string>, breaches:list<Breach>, outside?:int}
+ * @phpstan-type Evidence array{view:string, root:string, file:string, reason:string, source:string, status:string}
+ * @phpstan-type Answer array{obligation:PolicyObligation, state:'evaluated'|'skipped'|'unjudged', reasons:list<string>, breaches:list<Breach>, outside?:int, evidence?:list<Evidence>}
  */
 final readonly class PolicyCoverage
 {

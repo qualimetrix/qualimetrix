@@ -12,20 +12,11 @@ does not belong to any declared layer, or when a dependency edge has an
 unclassified source or target. Isolated analysed classes are covered even when
 they have no dependency edges.
 
-!!! warning "Configuration diagnostic, not code debt"
-    `architecture.coverage-gap` is one of six architecture diagnostics that flag a
-    mistake in the architecture *configuration* rather than debt in the
-    analysed code — the others are `architecture.unreachable-layer`,
-    `architecture.pending-layer-matched`, `architecture.potential-shadow`,
-    `architecture.view-refinement` and `architecture.empty-template`. All
-    six fail the run unconditionally whenever they fire: `fail_on` is not
-    consulted, not even `fail_on: none`, and none of the six can be accepted
-    into a baseline or silenced with `@qmx-ignore`. A severity option on any of
-    them would look like a behaviour switch while changing nothing, so none
-    exposes one. What remains to decline them: `coverage: ignore` for this
-    diagnostic specifically, and the `exclude:` block inside a layer.
-    `architecture.layer-violation` itself is unaffected by any of this — it
-    reports real code debt and stays suppressible and baselineable as usual.
+!!! warning "Policy validation error"
+    `architecture.coverage-gap` always fails the run, even with `fail_on: none`.
+    Set `coverage: ignore` to turn it off. This leaves [required roots](#required-roots)
+    active. See [all seven validator channels](#layer-declaration).
+    `architecture.layer-violation` still accepts suppressions and a baseline.
 
 | Mode               | Behaviour                                                                                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -139,7 +130,7 @@ refuses. enabled:false with mode:warn is lawful and off.
 | `warn`             | One summary violation per view with `Warning` severity, listing example unassigned declarations. |
 | `error`            | The same diagnostic with `Error` severity.                                                       |
 
-Unlike the six architecture *configuration* diagnostics, this one reports
+Unlike the seven architecture *configuration* diagnostics, this one reports
 ordinary debt: it goes through `fail_on` as usual and it
 **can be accepted into a baseline**. It is still out of reach of `@qmx-ignore`,
 for a different reason than they are: it is a per-view summary reported
@@ -180,13 +171,13 @@ Unassigned-class accepts the framework enabled switch in addition to mode. enabl
 **Rule ID:** `architecture.layer-declaration`
 
 This producer has its own `enabled` switch and no severity or numeric threshold
-option. It owns six configuration-error channels (`architecture.coverage-gap`,
+option. It owns seven configuration-error channels (`architecture.coverage-gap`,
 `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`,
-`architecture.view-refinement`, `architecture.empty-template`) and four ordinary channels (`architecture.unmatched-exclude`,
-`architecture.doubted-assignment`, `architecture.layer-overlap`, `architecture.unmatched-type`). Configuration errors always fail when published; baseline and
+`architecture.view-refinement`, `architecture.empty-template`, `architecture.required-root`) and five ordinary channels (`architecture.unmatched-exclude`,
+`architecture.doubted-assignment`, `architecture.layer-overlap`, `architecture.unmatched-type`, `architecture.stale-root-exception`). Configuration errors always fail when published; baseline and
 inline suppression cannot accept them.
 Together with `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` and `architecture.unassigned-class`,
-the layer policy has 17 channels available outside Git.
+the layer policy has 19 channels available outside Git.
 Git reports add two independent event channels: `architecture.membership-change` and `architecture.new-declaration`.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` and
@@ -196,7 +187,7 @@ configuration file "qmx.yaml").`); `architecture.unmatched-type` names its write
 and path in its own words. Layers from a shared base, installed or not, are judged:
 writing `architecture.layers` in your own file replaces the base's list whole.
 
-| Selection door                                                   | Six configuration-error channels             | Four ordinary channels                |
+| Selection door                                                   | Seven configuration-error channels           | Five ordinary channels                |
 | ---------------------------------------------------------------- | -------------------------------------------- | ------------------------------------- |
 | Disable `architecture.layer-violation`                           | Still enabled by declaration producer        | Still enabled by declaration producer |
 | Select only a foreign rule                                       | FilterExempt: still published                | Not published                         |
@@ -210,6 +201,195 @@ prepared for any active layer-policy rule, and the evidence walk is
 shared. Selection does not override a channel's measured-scope predicate.
 Ordinary project diagnostics can be disabled or accepted in a baseline; an
 inline directive has no declaration subject to reach for these project findings.
+
+### Required source directories { #required-roots }
+<!-- man: rule architecture.required-root -->
+<!-- man: config architecture.required_roots -->
+
+`architecture.required-root` is a project error from the `architecture.layer-declaration`
+validator. Use it when the directory matters even if the namespace stays the same.
+Set [the root map and any exceptions](../../getting-started/configuration.md#architecture) under
+`architecture` for the default view or under `architecture.views.NAME` for a named view.
+
+```yaml
+paths: [src]
+architecture:
+  layers:
+    - {name: billing, patterns: ['App\Billing\**']}
+    - {name: orders, patterns: ['App\Orders\**']}
+  required_roots:
+    src/Billing: [billing]
+    src/Orders: [orders]
+```
+
+```bash
+bin/qmx check --strict-policy --format=json
+```
+
+Move `App\Billing\Invoice` from `src/Billing` to `src/Orders` without editing
+the class. Its layer is still `billing`, so even `coverage: error` can pass.
+The new location permits only `orders`. Move the file back. If you also
+deleted `src/Billing`, the missing directory is a separate error. An empty
+directory satisfies presence; this check cannot tell which files used to exist.
+
+Within each view the deepest containing root determines the allowed layers.
+Every nested directory declared as a root must exist independently. Each
+named class, interface, trait and enum in a file must belong to an allowed
+layer. An unassigned type also fails. A catch-all such as `external` gets no special
+treatment: allowing it can hide misplaced code. If all possible assignments
+agree on admission, that decides the result. Conflicting declarations or
+uncertain matches that could change the result leave the check unjudged.
+
+The check looks for regular PHP files even outside Composer and the configured
+paths, before project exclusions and generated-file filtering. It skips
+`.git`, `vendor` and `node_modules` and does not follow directory links.
+Declaring a root does not add files to the analysis. A confirmed omission
+without an exception is an error. Include the files in the project inputs
+or [explain individual omissions](#root-exceptions).
+Even a file containing only functions must be analysed or excused.
+
+An ancestor, duplicate declaration or template witness in another file can
+change the layer of a required class. Placement therefore checks the inputs
+of ordinary discovery and can reread selected files outside the required
+directories. Those files acquire no placement obligation of their own.
+If their evidence is incomplete, the report keeps any independent directory,
+omission and placement errors.
+
+An unreadable directory, an uncertain link, changed input or failed inspection
+can leave a root unjudged. The extra traversal, file verification and reporting
+have separate limits on work, bytes and available memory. A policy too large
+to report even the mandatory answers is refused at configuration time. If a
+limit stops the check, unfinished roots remain unjudged and proven errors
+remain visible. Snapshot limits are independent. File checks sample the
+working tree at several points; they cannot guarantee an atomic snapshot.
+
+Each directory survey, required candidate list, required header list, final
+reconciliation and each pass over supporting inputs has its own allowance
+of 100,000 entries and 16 MiB of paths. Surveys include non-PHP names.
+Keep unrelated trees outside required directories; analysis exclusions do
+not shorten the survey.
+
+Supporting checks count the walk, target selection, publication, retained
+routes, delivery and final confirmation separately. Additional file samples,
+headers, the list of eligible inputs and parser requests also have separate
+allowances. Retries share the request allowance. Only supporting checks omit
+the verified project directory prefix when counting path bytes. Long relative
+names, outside paths, retries or shared memory limits can still stop a check
+below 100,000 files. Memory estimates include full paths.
+For short paths, allow roughly 20 KiB per additional analysed file with
+header checks. This conservative reservation accumulates across passes
+and can exceed the measured heap increase. If the diagnostic names the
+memory reservation, try `--memory-limit=1G` on a machine with enough RAM.
+
+Final rereads allow 256 MiB each for required and
+supporting files, including one end-of-file probe per read. The inventory
+reserves 16 MiB of process memory for subsequent work.
+
+Placement shares 4,000,000 work units and 128 MiB of byte accounting across
+views. Each declaration costs at least one unit per layer in its view.
+For example, 8,000 declarations checked against 520 layers already exceed
+the work limit. Reduce the number of layers in that view or restrict the
+obligation to the directories that need it. Repeated uncertain conditions
+on one class can be resolved together (up to eight facts, 256 combinations).
+If refinement runs out of resources, the check retains all previously
+possible owners. A separate `architecture.max_expanded_layers` diagnostic
+means that replaying a disputed template needs more instances. Check the
+template and raise that setting if the additional instances are intended.
+Replay has its own cumulative count across views. It starts only for roots
+with named declarations. If expansion fails, the check still evaluates
+static criteria against verified facts and retains independent breaches.
+The extra pass over template witnesses can examine classes outside the
+roots. When it can reuse ordinary class facts, it has a separate allowance of
+4,000,000 work units and 128 MiB. Exhausting it leaves direct assignments
+available. Rebuilding class facts for placement consumes
+the shared placement budget. When several views share a limit, their order
+can affect which answers finish. A fallback scan of static criteria has
+4,096 units per declaration. An unfinished scan leaves that decision open.
+
+Placement rebuilds facts when declarations conflict, a project type shares
+a PHP built-in name, or a reference in an installed package needs the
+canonical spelling of a built-in or project type. This affects only the live
+root check. If a trait might supply `__toString()`, a project declaration of
+`Stringable` can also make its parent interfaces possible. Independently
+proven relationships still count.
+
+If a single project declaration shares a PHP name, placement keeps the
+ordinary choice of interface list. An explicit list takes precedence over
+the PHP table. Placement then recomputes implicit `Stringable` from project
+facts without switching lists. For example, adding `__toString()` to a
+project `DOMNodeList` preserves its fallback `Traversable`. Removing the
+method from a project `SimpleXMLElement` cannot introduce `Traversable`
+when ordinary matching had already skipped the fallback. Parent classes
+and attributes keep their independent evidence. Ordinary assignments and
+saved answers retain their original semantics.
+
+Rechecking headers also accounts for previously observed ancestors,
+interfaces and traits, including those outside the roots. Deep hierarchies
+and long names can exhaust the byte allowance before the work-unit limit.
+Even a reference outside a required root can trigger a project-wide search
+for affected classes. A template can also require rebuilding all witnesses.
+If the shared allowance runs out, unfinished placements remain unjudged,
+including those in other views. File order within a view matters too:
+a class that needs the rebuilt graph can exhaust the allowance before a
+later class can reuse an existing answer. Use `--strict-policy` in CI to fail when
+proof is incomplete. An ordinary run can exit successfully if no breach
+was established before the limit.
+
+The check uses only package facts already read during ordinary analysis.
+For example, finding `__toString()` in one trait can stop an earlier search
+before it reaches a second installed trait. If the first trait is disputed,
+the second trait's method cannot serve as proof until it has been observed.
+Strict mode rejects an unresolved assignment in this case.
+
+Placement also respects the order in which ordinary analysis observed
+external types. For example, an unresolved trait alias on a parent already
+examined when a child was classified can leave the child's assignment open.
+An alias first observed later does not retroactively change that answer.
+
+The report reserves up to 4 MiB for mandatory answers and exceptions and
+8 MiB for additional reasons and breaches. These estimates include escaping
+and repeated output. Shorten long labels or reasons if the report exceeds
+its budget. Increasing PHP memory alone does not raise fixed limits.
+
+Each project root in each view is one [strict policy obligation](../../usage/cli-options.md#strict-policy).
+A narrowed run or hook cannot certify the project. A Git report still judges
+the working tree, even when the diff is empty or the staged file differs.
+Neither Git filtering, `fail_on: none`, suppressions nor a baseline can hide
+a proven validator error. If a separate Git movement comparison is incomplete,
+the report retains the placement error and exits with code 4.
+
+### File exceptions and stale entries { #root-exceptions }
+<!-- man: rule architecture.stale-root-exception -->
+<!-- man: config architecture.required_root_exceptions -->
+
+For a generated file omitted by project policy, add this map beside
+`required_roots` in the same view:
+
+```yaml
+required_root_exceptions:
+  src/Billing/Schema.php: Generated from the payment provider schema
+```
+
+The reason excuses only the known omission of that exact regular PHP file
+in this view. The [path rules](../../getting-started/configuration.md#architecture)
+apply to both maps.
+It cannot excuse a missing directory, an unknown file identity, a failed
+read or a wrong layer. Analysed files still undergo placement checks.
+Review active exceptions in the policy evidence even on a clean run.
+An exception leaves a gap in what you know about consumers of a layer.
+
+`architecture.stale-root-exception` is an ordinary project warning from
+`architecture.layer-declaration`. Remove the entry when a complete project
+check shows that the file is gone, renamed or already analysed. Running
+locally with `--include-generated` alone cannot establish that. A gap in
+the file survey of the owning root withholds the warning. A gap assigned
+to a separate nested root in this view affects only that nested root.
+Incomplete collection or an interrupted final comparison affects every
+exception. Doubt about layer membership alone does not affect file status.
+If status
+is unknown, the check withholds the warning and baseline cleanup cannot
+assume an old warning has expired. This channel follows `fail_on`, selection
+and baseline rules and adds no strict obligation.
 
 ### Unreachable-layer diagnostic
 <!-- man: rule architecture.unreachable-layer -->

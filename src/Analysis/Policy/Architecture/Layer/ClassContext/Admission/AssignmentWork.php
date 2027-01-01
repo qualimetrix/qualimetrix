@@ -19,13 +19,29 @@ final class AssignmentWork
 {
     private int $ceiling = \PHP_INT_MAX;
     private int $allocationLimit = \PHP_INT_MAX;
+    private int $failureCode = 0;
 
     /** @param (Closure(int):void)|null $checkpoint */
     public function __construct(private int $entries, private int $bytes, public readonly ?Closure $checkpoint = null)
     {
-        if ($entries < 1 || $bytes < 1) {
+        if (min($entries, $bytes) < 1) {
             throw new AssignmentLimit();
         }
+    }
+
+    /** Live placement and template replay each guard their own retained state across views. */
+    public static function forPlacement(int $entries = 4_000_000, int $bytes = 134_217_728, int $failureCode = 0): self
+    {
+        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
+        $ceiling = min(memory_get_usage() + 134_217_728, $limit > 0 ? $limit - 16_777_216 : \PHP_INT_MAX);
+
+        $work = new self($entries, $bytes, static function (int $upcoming) use ($ceiling, $failureCode): void {
+            if (memory_get_usage() + $upcoming >= $ceiling) {
+                throw new AssignmentLimit('Placement memory limit reached.', code: $failureCode);
+            }
+        });
+        $work->failureCode = $failureCode;
+        return $work;
     }
 
     /**
@@ -78,12 +94,6 @@ final class AssignmentWork
         $this->checkpoint?->__invoke(self::growth($size, 16));
     }
 
-    /** @param array<array-key,array<array-key,true>> $index */
-    public function nestedIndex(array $index, ?string $key): void
-    {
-        $this->checkMemory(self::growth(\count($index)) + self::growth(\count($index[$key] ?? [])));
-    }
-
     /** @param list<mixed> $row */
     public function record(array $row): void
     {
@@ -98,18 +108,18 @@ final class AssignmentWork
     public function reserve(int $count, int $repeat = 1, int $upcoming = 0): void
     {
         $this->checkMemory($upcoming);
-        self::charge($this->entries, $count, $repeat);
+        $this->charge($this->entries, $count, $repeat, 1, 'Assignment work units exhausted.');
     }
 
     public function bytes(int $length, int $repeat = 1, int $copies = 1): void
     {
-        self::charge($this->bytes, $length, $repeat, $copies);
+        $this->charge($this->bytes, $length, $repeat, $copies, 'Assignment byte budget exhausted.');
     }
 
-    private static function charge(int &$remaining, int $amount, int $repeat, int $copies = 1): void
+    private function charge(int &$remaining, int $amount, int $repeat, int $copies, string $reason): void
     {
-        if ($amount < 0 || $repeat < 0 || $copies < 1 || ($repeat > 0 && $amount > intdiv(intdiv($remaining, $copies), $repeat))) {
-            throw new AssignmentLimit();
+        if (min($amount, $repeat) < 0 || $copies < 1 || ($repeat > 0 && $amount > intdiv(intdiv($remaining, $copies), $repeat))) {
+            throw new AssignmentLimit($reason, code: $this->failureCode);
         }
         $remaining -= $amount * $repeat * $copies;
     }
@@ -145,10 +155,17 @@ final class AssignmentWork
     public function path(SymbolPath $path): void
     {
         $this->reserve(2);
-        $length = \strlen($path->namespace ?? '') + \strlen($path->type ?? '') + 1;
+        $length = \strlen((string) $path->namespace) + \strlen((string) $path->type) + 1;
         // Joined FQN, trimmed spelling and folded identity.
         $this->bytes($length, 3);
         $this->classKey($length);
+    }
+
+    /** Pattern bytes and fixed compiler overhead, also charged when replaying stored rows. */
+    public function compilation(int $length, int $repetitions): void
+    {
+        $this->bytes(32, $repetitions);
+        $this->bytes($length, $repetitions, 12);
     }
 
     public function observedKey(string $name): void

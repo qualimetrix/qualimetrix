@@ -72,7 +72,7 @@ final readonly class AnalysedDeclarations
         return isset($this->fqns[$fqn]);
     }
 
-    private static function fqnFor(SymbolPath $class): ?string
+    public static function fqnFor(SymbolPath $class): ?string
     {
         $namespace = $class->namespace;
         $type = $class->type;

@@ -514,6 +514,11 @@ and removes its `coupling.ce` key.
 `namespace-limits` removes only `selection: all` from the CBO and Ce
 namespace options, preserving both switches, selectors and threshold pairs.
 Use this row only against a reference that applies limits with implicit `all`.
+`required-root` removes only `architecture.required_roots`, keeping both
+layers and `coverage: error` so the moved invoice still has a valid assignment.
+`stale-root-exception` removes only `required_roots` and
+`required_root_exceptions` from the `domains` view. The payment file stays
+in the analysis on both sides.
 All retained values come from the case. Product tests judge the new clauses;
 the reference cannot evaluate them. Retire these rows when the reference
 supports the new grammar.

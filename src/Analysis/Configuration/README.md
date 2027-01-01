@@ -387,6 +387,9 @@ compilation of the root selector sets by Run and Reporting.
   `RefusedName` says why and, for a few alternatives, which) or `fromSibling`
   (names another node declares, judged after the merge; exact unless the
   vocabulary's own judge says how a written name refers to the declared ones).
+  `NameVocabulary::predicate()` can supply a canonical name after admission.
+  That name identifies the entry for duplicate checks, merging and lookup.
+  Provenance keeps the original spelling.
   `NameVocabulary::closed()` is a `predicate` whose judge is derived from a
   listed set of names: the owner words only the refusal, and `closedNames()`
   lets a projection enumerate exactly what the engine admits. Finding's
@@ -414,7 +417,7 @@ compilation of the root selector sets by Run and Reporting.
   An ineffective removal emits the notice. A later record starts with fresh
   writers; the removal remains in the history and the observation fingerprint.
 - `ResolvedDocument::projectPolicy()` supplies the project inputs to policy
-  and scope checks: `rules`, `paths`, `exclude`,
+  and scope checks: `rules`, `architecture`, `paths`, `exclude`,
   `include_generated` and `include_autoload_dev`. The first local write
   forks the fold in `SectionMerge`. A prefix containing removals is folded
   again from typed policy entries to isolate their history. Later project

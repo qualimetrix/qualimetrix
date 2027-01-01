@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Rule\AbstractRule;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\StaleRootException;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 use Qualimetrix\Core\Symbol\SymbolLevel;
@@ -44,6 +45,7 @@ final class LayerDeclarationRule extends AbstractRule
     public static function channelDeclarations(): array
     {
         return [
+            ArchitectureChannels::STALE_ROOT_EXCEPTION => StaleRootException::declaration(),
             ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME => ChannelDeclaration::occurrence(SymbolLevel::Project)
                 ->describedAs('Reports a layer\'s exclude clause that removed no class while the layer\'s own criteria matched some.')
                 ->withGates(new PopulationGate('namespace-scope', new FindingChannel(ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME), SymbolLevel::Project, 'declared-exclude-clause', new ContextGuard('namespaceClaimsJudged'), 'Namespace absence cannot be judged.'), ...UnmatchedExcludeDiagnostic::populationGates()),
@@ -61,9 +63,23 @@ final class LayerDeclarationRule extends AbstractRule
     {
         $views = $this->evidence->collect($context);
         $declarations = self::channelDeclarations();
+        $exceptions = new StaleRootException($declarations[ArchitectureChannels::STALE_ROOT_EXCEPTION]);
+        $options = $this->options;
+        \assert($options instanceof LayerDeclarationOptions);
+        if ($exceptions->requested($context)) {
+            // A local child root can displace an occurrence without retiring the project exception.
+            $displaced = $options->exceptions->displaced(static fn(string $name) => $views[$name]->architecture->declarations->requiredRoots ?? null);
+            $exceptions->findings($context, $displaced, null);
+        }
         $findings = [];
         foreach ($views as $evidence) {
             array_push($findings, ...self::forView($context, $evidence, $declarations));
+            $view = $evidence->architecture;
+            $policy = $view->declarations->requiredRoots;
+            if ($policy->exceptions !== []) {
+                $sites = $options->exceptions->sites($view->name(), $policy, $view->sectionPath('required_root_exceptions'));
+                array_push($findings, ...$exceptions->findings($context, $sites, $this->evidence->requiredRoots($context), $policy));
+            }
         }
         return $findings;
     }

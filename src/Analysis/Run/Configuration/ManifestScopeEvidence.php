@@ -83,7 +83,7 @@ final readonly class ManifestScopeEvidence
             return $selection;
         }
 
-        return new ProjectSourceSelection($selection->paths, $selection->changed);
+        return new ProjectSourceSelection($selection->paths, $selection->changed, additive: $selection->additive);
     }
 
     /** @return array<string, true> Selected PSR-4 locations, independent of other autoload mechanisms. */

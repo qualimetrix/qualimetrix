@@ -20,6 +20,11 @@ interface LayerPolicyPreparationInterface
 
     public function hasEncapsulation(): bool;
 
+    /** @return list<string> Union of canonical required directories across installed views. */
+    public function requiredRootPaths(): array;
+
+    public function finishRequiredRoots(object $binding, RequiredRootEvidence $evidence): void;
+
     /** Only the exact generation returned by prepare or reset can be observed. */
     public function isCurrentBinding(object $binding): bool;
 

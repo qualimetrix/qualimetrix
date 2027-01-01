@@ -9,20 +9,32 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;
 
-/** Derives PHP's implicit Stringable relation from declaration facts. */
+/**
+ * Derives PHP's implicit Stringable relation from declaration facts.
+ *
+ * @phpstan-import-type AncestryCuts from ClassContext
+ * @phpstan-import-type Projection from DeclarationRelations
+ */
 final class ImplicitStringability
 {
     /** @var array<string, bool|null> */
     private array $statuses = [];
 
-    /** @var array<string, true> */
-    private array $doubts = [];
+    /** @var array<string, int> Zero for initial declarations, then one-based context insertion order. */
+    public private(set) array $doubts = [];
+    private readonly ?MethodContributors $contributors;
+    /** @var array<string, array<string, true>|null> One shared closure per traversal, including the conditional first hop. */
+    private array $possible = [];
 
+    /** @param Projection|null $projection */
     public function __construct(
         private readonly DeclarationRelations $relations,
         private readonly Ancestry $ancestry,
         private readonly ?AssignmentWork $work = null,
-    ) {}
+        ?array $projection = null,
+    ) {
+        $this->contributors = $projection === null ? null : new MethodContributors($relations, $projection, Ancestry::MAX_DEPTH);
+    }
 
     public function applyToDeclarations(): void
     {
@@ -31,12 +43,12 @@ final class ImplicitStringability
         }
     }
 
-    public function apply(string $fqn): void
+    public function apply(string $fqn, int $position = 0): void
     {
         $status = $this->status($fqn, []);
         if ($status === null) {
             $this->work?->reserve(1, upcoming: 80 * \count($this->doubts));
-            $this->doubts[$fqn] = true;
+            $this->doubts[$fqn] ??= $position;
 
             return;
         }
@@ -48,16 +60,46 @@ final class ImplicitStringability
         }
     }
 
-    /** @param list<string> $visited */
-    public function knownFor(array $visited): bool
+    /**
+     * @param non-empty-list<string> $visited
+     * @param AncestryCuts $cuts
+     */
+    public function knownFor(array $visited, string $cacheKey, array &$cuts): bool
     {
-        foreach ($visited as $fqn) {
-            if (isset($this->doubts[$fqn])) {
-                return false;
-            }
+        if (!array_any($visited, fn(string $name): bool => isset($this->doubts[$name]))
+            && $this->contributors?->resolved($cacheKey, $visited, $this->statuses) !== false) {
+            return true;
+        }
+        if (!$this->relations->headers->project('Stringable')) {
+            return false;
+        }
+        $relation = $this->relations->implicitRelation($visited[0]);
+        if ($relation === null) {
+            return false;
+        }
+        $this->work?->reserve(1, upcoming: 512);
+
+        $cuts['conditional'] = [
+            'interfaces' => $this->possible('interfaces'),
+            'parents' => $relation === 'extends' ? $this->possible('parents') : ['Stringable' => true],
+        ];
+
+        return false;
+    }
+
+    /** @return array<string, true>|null */
+    private function possible(string $kind): ?array
+    {
+        if (!\array_key_exists($kind, $this->possible)) {
+            $cuts = [];
+            $names = $kind === 'parents'
+                ? $this->ancestry->closure(['Stringable'], $cuts, PhpBuiltinClassHierarchy::extendsOf(...))
+                : $this->ancestry->closure(['Stringable'], $cuts, PhpBuiltinClassHierarchy::interfacesOf(...), $this->relations->implementsMap());
+            $this->work?->reserve(\count($names), upcoming: 1024 + 80 * \count($names));
+            $this->possible[$kind] = $cuts === [] ? array_fill_keys($names, true) : null;
         }
 
-        return true;
+        return $this->possible[$kind];
     }
 
     /** @param array<string, true> $visiting */
@@ -102,17 +144,12 @@ final class ImplicitStringability
      */
     private function initialStatus(string $fqn, array $visiting): array
     {
-        if ($fqn === 'Stringable') {
-            return ['resolved' => true, 'status' => true, 'facts' => null];
+        if ($fqn !== 'Stringable') {
+            $this->work?->bytes(\strlen($fqn));
         }
-        $this->work?->bytes(\strlen($fqn));
-        $builtinInterfaces = PhpBuiltinClassHierarchy::interfacesOf($fqn);
-        if ($builtinInterfaces !== null) {
-            return [
-                'resolved' => true,
-                'status' => \in_array('Stringable', $builtinInterfaces, true),
-                'facts' => null,
-            ];
+        $builtin = $this->relations->headers->builtinStringability($fqn);
+        if ($builtin !== null) {
+            return ['resolved' => true, 'status' => $builtin, 'facts' => null];
         }
         if (\array_key_exists($fqn, $this->statuses)) {
             return ['resolved' => true, 'status' => $this->statuses[$fqn], 'facts' => null];
@@ -121,6 +158,12 @@ final class ImplicitStringability
             return ['resolved' => true, 'status' => null, 'facts' => null];
         }
 
+        return $this->declaredStatus($fqn);
+    }
+
+    /** @return array{resolved: bool, status: ?bool, facts: ClassLikeDeclaration|ExternalSupertypes|null} */
+    private function declaredStatus(string $fqn): array
+    {
         $facts = $this->ancestry->declarationFacts($fqn);
         if ($facts === null) {
             $this->checkStatusGrowth();

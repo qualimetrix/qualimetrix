@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Discovery\Observation;
 
-use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
 use Qualimetrix\Analysis\Run\Discovery\EntryKind;
 use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
-use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateAddress;
 use Qualimetrix\Analysis\Run\Discovery\Selection\RootAddresses;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -48,10 +46,6 @@ final readonly class SelectionFacts
 
     public function publicationMatches(SelectedCandidate $candidate): bool
     {
-        try {
-            return CandidateAddress::published($candidate->input, $this->root)->value() === $candidate->published;
-        } catch (LogicException) {
-            return false;
-        }
+        return $candidate->publishedAsExpected($this->root);
     }
 }

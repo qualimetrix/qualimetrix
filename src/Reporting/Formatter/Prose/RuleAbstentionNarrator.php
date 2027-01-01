@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Qualimetrix\Reporting\Formatter\Prose;
 
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
+use Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage;
 use Qualimetrix\Analysis\Finding\Contract\Population\RuleAbstention;
+use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Reporting\Contract\Report\Report;
+use Qualimetrix\Reporting\Publication\PublishedUtf8;
 
+/** @phpstan-import-type Answer from PolicyCoverage */
 final readonly class RuleAbstentionNarrator
 {
     /** @return list<RuleAbstention> */
@@ -37,26 +41,41 @@ final readonly class RuleAbstentionNarrator
         if ($policy === null) {
             return [];
         }
-        $lines = [\sprintf('Policy (source: %s): required: %d, evaluated: %d, skipped: %d, unjudged: %d', implode(', ', $policy->sources), $policy->required, $policy->evaluated, $policy->skipped, $policy->unjudged)];
+        $lines = [PublishedUtf8::singleLine(\sprintf('Policy (source: %s): required: %d, evaluated: %d, skipped: %d, unjudged: %d', implode(', ', $policy->sources), $policy->required, $policy->evaluated, $policy->skipped, $policy->unjudged))];
         foreach ($policy->answers as $answer) {
             $item = $answer['obligation'];
-            $prefix = ($item->local ? 'Local ' : '') . $item->describe();
-            if (($answer['outside'] ?? 0) > 0) {
-                $lines[] = "  $prefix — outside selection: {$answer['outside']}";
-            }
-            foreach ($answer['reasons'] as $reason) {
-                $lines[] = "  $prefix — {$answer['state']}: $reason";
-            }
-            foreach ($answer['breaches'] as $breach) {
-                $place = self::place($breach['path'], $breach['line']);
-                $lines[] = "  $prefix — {$breach['reference']}$place: {$breach['message']}";
+            $prefix = '  ' . ($item->local ? 'Local ' : '') . $item->describe() . ' — ';
+            foreach (self::details($answer) as $detail) {
+                $lines[] = PublishedUtf8::singleLine($prefix . $detail);
+                // Project-wide details share one potentially large policy label.
+                if ($item->level === SymbolLevel::Project) {
+                    $prefix = '    ';
+                }
             }
         }
-        return array_map(static fn(string $line): string => preg_replace_callback(
-            '/[\x00-\x1f\x7f]/',
-            static fn(array $match): string => rawurlencode($match[0]),
-            $line,
-        ) ?? $line, $lines);
+        return $lines;
+    }
+
+    /**
+     * @param Answer $answer
+     *
+     * @return iterable<string>
+     */
+    private static function details(array $answer): iterable
+    {
+        if (($answer['outside'] ?? 0) > 0) {
+            yield "outside selection: {$answer['outside']}";
+        }
+        foreach ($answer['reasons'] as $reason) {
+            yield "{$answer['state']}: $reason";
+        }
+        foreach ($answer['breaches'] as $breach) {
+            $place = self::place($breach['path'], $breach['line']);
+            yield "{$breach['reference']}$place: {$breach['message']}";
+        }
+        foreach ($answer['evidence'] ?? [] as $entry) {
+            yield "evidence: {$entry['status']}; view: {$entry['view']}; root: {$entry['root']}; file: {$entry['file']}; reason: {$entry['reason']}; source: {$entry['source']}";
+        }
     }
 
     private static function place(string $path, ?int $line): string
@@ -87,6 +106,6 @@ final readonly class RuleAbstentionNarrator
 
     private static function group(RuleAbstention $absence): string
     {
-        return \sprintf('  %s / %s (%s), gate %s: %s — %d %s judgement(s) not judged%s', $absence->producer, $absence->channel->code, $absence->level->value, $absence->gate, $absence->reason, $absence->count, $absence->unit, $absence->examples === [] ? '' : '; examples: ' . implode(', ', $absence->examples));
+        return PublishedUtf8::singleLine(\sprintf('  %s / %s (%s), gate %s: %s — %d %s judgement(s) not judged%s', $absence->producer, $absence->channel->code, $absence->level->value, $absence->gate, $absence->reason, $absence->count, $absence->unit, $absence->examples === [] ? '' : '; examples: ' . implode(', ', $absence->examples)));
     }
 }

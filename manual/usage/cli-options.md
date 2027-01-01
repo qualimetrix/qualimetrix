@@ -403,6 +403,13 @@ With controls configured, text and JSON (`policy`) show sources and counts:
 and breach references even if the violations list is capped. Local controls do
 not count towards the project total. A scoped ordinary report cannot certify it.
 
+Each [required root](../rules/architecture/coverage.md#required-roots) in
+each view adds one project obligation. Disabling `architecture.required-root`
+or its producer `architecture.layer-declaration` conflicts with that obligation
+(3). Disabling the ordinary `architecture.stale-root-exception` warning alone
+does not. A local replacement cannot fulfil the original project obligation.
+Unresolved roots take precedence (4) over proven placement errors (2).
+
 ### `--fail-on` { #fail-on }
 
 Set the minimum severity that causes a non-zero exit code. Default: `error`.
@@ -1203,6 +1210,9 @@ Many rules have dedicated CLI flags for quick rule-option configuration:
 ## Other commands
 
 ### architecture:test-policy
+
+The command checks references in `required_roots` and reports that it skips
+the filesystem checks. Use `check --strict-policy` to verify placement.
 
 Check what the `architecture` configuration allows and refuses, on classes that need not exist. The arguments are YAML files with expectations; see [Policy tests](../rules/architecture/policy-tests.md) for their format:
 

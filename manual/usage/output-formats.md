@@ -549,6 +549,12 @@ only, with no synthetic `publication.invalid-utf8` record. Prose repairs the
 whole body as one published string and preserves literal percentages; structured
 formats count repaired fields. These counts need not be equal across formats.
 
+In a structured field containing invalid bytes, repair also encodes every
+literal `%` as `%25` to preserve the original field. For example, a root
+diagnostic renders a line feed as `%0A` before publication. If the same
+message contains byte `FF`, JSON shows `%FF%250A` for those two adjacent
+inputs and prose shows `%FF%0A`. The repair count refers to the field.
+
 
 `json.violations`, `json.topIssues` and HTML use the same finding record keys:
 `file`, `line`, `symbol`, `channel`, `subject`, `view`, `occurrence`, `edge`, `namespace`, `namespaces`,
@@ -1607,6 +1613,15 @@ report shows no violations. If a required project check lacks evidence, `text`,
 their payload unchanged. On stderr, `check` prints the policy counts and
 reasons for up to 20 incomplete checks, even with `--quiet`. Use `--format=json`
 for the full list in `policy.obligations`.
+
+For `architecture.required-root`, `policy.obligations[].evidence` lists file
+exceptions with `view`, `root`, `file`, `reason`, `source` and `status`.
+Read `status` before counting exemptions: `active` excuses a confirmed omission,
+`stale` identifies an obsolete entry and `unknown` means the file status could
+not be established.
+The field is absent without evidence. Read it separately from `reasons` and
+`breaches`: an excused omission can appear even when there are no violations.
+The violation preview limit does not truncate this list.
 
 By default (`--fail-on=error`), warnings no longer cause exit code 1 — only errors trigger a non-zero exit. Use `--fail-on=warning` for the stricter behavior where warnings also fail, or a [`fail_on` map](../getting-started/configuration.md#fail-on-map) to choose the rules whose warnings do. Exit 4 takes precedence over warning/error policy codes. Text, summary and health list up to ten unprocessed files, then say “and N more.” Worker stdout/stderr are captured rather than passed through raw; a worker death reason names its file. A bound coordinator OOM uses a JSON error envelope under JSON formats. `snapshot:export` can export a complete empty graph. An incomplete snapshot triggers exit 4 before export.
 

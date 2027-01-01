@@ -12,11 +12,9 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 
@@ -100,14 +98,11 @@ final class ArchitectureConfigurationFactory
      */
     public function fromResolved(ResolvedDocument $document): ArchitectureFactoryResult
     {
-        return $this->fromSection(ArchitectureSection::resolved($document->get(ArchitectureSection::KEY)));
-    }
-
-    private function fromSection(SectionSpot $section): ArchitectureFactoryResult
-    {
+        $node = $document->get(ArchitectureSection::KEY);
+        $section = ArchitectureSection::resolved($node);
         $limit = CarriedValueForm::maxExpandedLayers($section->child('max_expanded_layers'));
         $warnings = [];
-        $views = $this->definitions($section, $warnings);
+        $views = $this->definitions($section, ViewDeclarations::fromSection($node), $warnings);
 
         return new ArchitectureFactoryResult(new ViewSet(
             $views,
@@ -119,31 +114,22 @@ final class ArchitectureConfigurationFactory
     }
 
     /**
+     * @param array<string, ViewDeclarations> $declarations
      * @param list<ArchitectureConfigurationWarning> $warnings
      *
      * @return list<ViewDefinition>
      */
-    private function definitions(SectionSpot $section, array &$warnings): array
+    private function definitions(SectionSpot $section, array $declarations, array &$warnings): array
     {
         $named = $section->child('views');
         if (!$named->isWritten()) {
-            $default = $this->view('default', $section, $warnings);
+            $default = $this->view('default', $section, $declarations['default'] ?? new ViewDeclarations(), $warnings);
             return $default->isEmpty() ? [] : [$default];
-        }
-
-        foreach (['layers', 'allow', 'coverage', 'forbid_reach'] as $key) {
-            $other = $section->child($key);
-            if ($other->isWritten()) {
-                throw SectionSpot::refusalAcross([$other, $named], \sprintf(
-                    'Cannot combine "%s" with "architecture.views". Move the single-view settings into a named view.',
-                    $other->display(),
-                ));
-            }
         }
 
         $definitions = [];
         foreach ($named->keys() as $name) {
-            $definitions[$name] = $this->view($name, $named->child($name), $warnings);
+            $definitions[$name] = $this->view($name, $named->child($name), $declarations[$name] ?? new ViewDeclarations(), $warnings);
         }
         self::validateRefinements($named, $definitions);
 
@@ -179,15 +165,18 @@ final class ArchitectureConfigurationFactory
     }
 
     /** @param list<ArchitectureConfigurationWarning> $warnings */
-    private function view(string $name, SectionSpot $section, array &$warnings): ViewDefinition
+    private function view(string $name, SectionSpot $section, ViewDeclarations $declarations, array &$warnings): ViewDefinition
     {
         $layers = $section->child('layers');
         $entries = $this->layersValidator->validate($layers);
-        $initialRegistry = self::buildInitialRegistry($entries, $layers);
+        try {
+            [$registry, $names] = ViewDefinition::beforeExpansion($entries);
+        } catch (InvalidArgumentException $e) {
+            throw $layers->refusal(\sprintf('%s: %s', $layers->display(), $e->getMessage()));
+        }
 
         $localWarnings = [];
         $allow = $section->child('allow');
-        $names = self::collectAllReferenceableNames($entries);
         $allowEntries = $this->allowValidator->validate(
             $allow,
             $names,
@@ -207,11 +196,11 @@ final class ArchitectureConfigurationFactory
         }
 
         $view = new ViewDefinition(
-            registry: $initialRegistry,
+            registry: $registry,
             policy: new LayerPolicy($allowEntries, $provenAcyclic, ReachValidator::bans($section->child('forbid_reach'), $names)),
             coverage: $coverage,
             entries: $entries,
-            layerWriters: $layers->isWritten() ? $layers->writers() : null,
+            declarations: $declarations,
             named: $section->path === [ArchitectureSection::KEY] ? null : new NamedView(
                 $name,
                 $acyclic,
@@ -221,49 +210,5 @@ final class ArchitectureConfigurationFactory
         $this->exactAllowCycleValidator->refuseIdleMark($view->policy(), $view->hasTemplates() ? null : $names, $allow, $section->child('acyclic'));
 
         return $view;
-    }
-
-    /**
-     * Builds the registry seeded with the static-only subset of entries.
-     * Templates are deferred to {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage}
-     * (runtime expansion); if the config has no templates the registry is
-     * already the final one and {@see ViewDefinition::hasTemplates()}
-     * returns false.
-     *
-     * @param list<LayerDefinition|TemplateLayerDefinition> $entries
-     */
-    private static function buildInitialRegistry(array $entries, SectionSpot $layers): LayerRegistry
-    {
-        $staticLayers = [];
-        foreach ($entries as $entry) {
-            if ($entry instanceof LayerDefinition) {
-                $staticLayers[] = $entry;
-            }
-        }
-
-        try {
-            return new LayerRegistry($staticLayers);
-        } catch (InvalidArgumentException $e) {
-            throw $layers->refusal(\sprintf('%s: %s', $layers->display(), $e->getMessage()));
-        }
-    }
-
-    /**
-     * Static layer names and the name templates of template layers. An exact
-     * selector may name either a static layer or an instance one of the
-     * templates could produce.
-     *
-     * @param list<LayerDefinition|TemplateLayerDefinition> $entries
-     *
-     * @return list<string>
-     */
-    private static function collectAllReferenceableNames(array $entries): array
-    {
-        $names = [];
-        foreach ($entries as $entry) {
-            $names[] = $entry instanceof LayerDefinition ? $entry->name() : $entry->nameTemplate();
-        }
-
-        return $names;
     }
 }

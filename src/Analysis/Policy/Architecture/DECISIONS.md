@@ -15,9 +15,13 @@ would change permissions with analysis scope.
 violations by withdrawing the class. `architecture.doubted-assignment` informs;
 a coverage gap would fail covered projects using vendor classes.
 
-**Verdicts of absence need the whole project.** Unreachable layers, empty
-templates, idle excludes and unmet types are not reported on a narrowed run: the
-missing class may lie outside it. Positive evidence stays valid on any run.
+**Missing classes require project coverage.** Narrowing can hide witnesses
+for layers, templates, excludes and named types.
+
+**Required directories need independent live evidence.** A moved declaration
+can keep its namespace. Check its deepest root and every directory separately.
+An exception excuses only a proven omission. Saved assignments cannot establish
+current file presence.
 
 **PHP's own types come from a static table, never from reflection.** Otherwise
 the result would depend on the local PHP version and extensions.
@@ -124,11 +128,9 @@ Relation kinds omit visibility.
 
 ## What is reported, and how
 
-**Mistakes in the declaration are configuration errors.** They fail the run and
-cannot go into a baseline or be hidden by `only_rules`, because the policy does
-not mean what its author thinks. Only disabling the channel or
-`architecture.layer-declaration` removes them. A baseline accepts everything
-about code, idle excludes, unmet types, overlap and doubt.
+**Declaration errors always fail when enabled.** Baselines and `only_rules`
+cannot repair a policy that no longer covers its intended scope. Idle excludes,
+stale exceptions, unmet types, overlap and doubt remain ordinary findings.
 
 **Each producer is switched on its own.** One evidence walk serves all, but the
 options of one never gate another.

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Source;
 
+use Qualimetrix\Analysis\Run\Source\Header\HeaderClassifierInterface;
+
 /** The same generated-file evidence for a header read and a complete source. */
 final class GeneratedHeader
 {
-    public const int BYTES = 2048;
+    public const int BYTES = HeaderClassifierInterface::BYTES;
 
     /**
      * Allow one token (typically a filename) between the comment marker and

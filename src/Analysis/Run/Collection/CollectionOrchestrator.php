@@ -48,11 +48,12 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
         CollectionMode $mode = CollectionMode::Full,
         array $sourceVersions = [],
         bool $shouldObserveSources = false,
+        array $requestedSources = [],
     ): CollectionPhaseOutput {
         if ($files === []) {
             return (new CollectionPhaseOutput([], [], classLikeDeclarations: []))->withObservations($shouldObserveSources ? [] : null);
         }
-        $observation = $shouldObserveSources ? new CollectionObservation() : null;
+        $observation = self::observation($shouldObserveSources, $requestedSources);
         $slots = $observation?->begin($files, $projectRoot);
         $processor = new SequentialProcessor($this->fileProcessor, $projectRoot, $sourceVersions, $slots);
 
@@ -86,13 +87,21 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
                 $output = $this->foldResults($results, $repository, $mode, $sourceVersions);
                 $observation?->finish($results);
 
-                return $output->withObservations($observation?->outcomes);
+                return $output->withObservations($observation?->outcomes, $observation->requestedOutcomes ?? []);
             } finally {
                 $profiler->stop('collection.register_results');
             }
         } finally {
             $this->progress->finish();
         }
+    }
+
+    /** @param array<string, true> $requestedSources */
+    private static function observation(bool $shouldObserveSources, array $requestedSources): ?CollectionObservation
+    {
+        return $shouldObserveSources || $requestedSources !== []
+            ? new CollectionObservation($shouldObserveSources, $requestedSources)
+            : null;
     }
 
     /**

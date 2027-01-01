@@ -14,6 +14,18 @@ use Qualimetrix\Core\FileTarget\NativeCall;
  */
 final class SourceStat
 {
+    public static function directoryIdentity(string $path): ?FileIdentity
+    {
+        clearstatcache(true);
+        [[$physical, $stat], $warning] = NativeCall::attempt(static fn(): array => [realpath($path), lstat($path)]);
+        if ($warning !== null || $physical !== $path || $stat === false) {
+            return null;
+        }
+        $identity = FileIdentity::fromStat($stat);
+
+        return $identity->type === 0040000 && $identity->inode !== 0 ? $identity : null;
+    }
+
     /** A refused probe cannot establish that the leaf is not a link. */
     public static function observedLink(string $path): ?bool
     {
@@ -30,6 +42,20 @@ final class SourceStat
         [[$canonical, $stat], $warning] = NativeCall::attempt(static fn(): array => [realpath($path), stat($path)]);
 
         return $warning === null && $canonical !== false ? self::sample($canonical, $stat) : null;
+    }
+
+    /**
+     * Sample the actual selection passes without evicting or resolving any realpath.
+     * A link's target spelling is available only in the second pass.
+     *
+     * @return Sample|null
+     */
+    public static function duringSelection(string $input, string $target): ?array
+    {
+        clearstatcache();
+        [$stat, $warning] = NativeCall::attempt(static fn() => stat($input));
+
+        return $warning === null ? self::sample($target, $stat) : null;
     }
 
     /**

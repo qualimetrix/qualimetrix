@@ -110,7 +110,7 @@
 
 Оценка для компоненты учитывает все внутренние ссылки. Каждая находка `architecture.cycle-edge` входит в общее число и может повлиять на результат CI. Она добавляет ноль минут и имеет нулевой показатель влияния, даже если сводка скрыта.
 
-Для `architecture.view-refinement` действует оценка `architecture.layer-declaration`: 15 минут.
+Для `architecture.view-refinement`, `architecture.required-root` и `architecture.stale-root-exception` действует оценка `architecture.layer-declaration`: 15 минут.
 
 ## Правила обнаружения файлов (Discovery)
 

@@ -137,16 +137,21 @@ final class RuleExecutionTest extends TestCase
         self::assertTrue($missing->population->isEmpty());
         self::assertSame(1, $missing->population->policy?->unjudged);
         self::assertNull($execution->execute($context, 'fixture.policy')->population->policy);
-        $rule->during = static function (AnalysisContext $outer) use ($rule, $execution): void {
+        $evidence = ['view' => 'api', 'root' => 'src', 'file' => 'src/A.php', 'reason' => 'Generated', 'source' => 'policy.yaml', 'status' => 'active'];
+        $rule->during = static function (AnalysisContext $outer) use ($rule, $execution, $evidence): void {
             $rule->during = static fn(AnalysisContext $inner) => $inner->recordPolicy('fixture.policy', 'measurement', ['Gap']);
             $nested = $execution->execute($outer);
             self::assertSame(1, $nested->population->policy?->unjudged);
-            $outer->recordPolicy('fixture.policy', 'measurement');
+            $reason = $evidence['reason'];
+            $evidence['reason'] = &$reason;
+            $outer->recordPolicy('fixture.policy', 'measurement', evidence: [$evidence]);
+            $reason = 'Changed after recording';
         };
         $complete = $execution->execute($context);
         self::assertTrue($complete->population->policy?->complete);
         self::assertSame($missing->population->policy, $missing->merge($complete)->population->policy);
         self::assertSame($complete->population->policy, $complete->merge($missing)->population->policy);
+        self::assertSame([$evidence], $complete->merge($missing)->population->policy->answers[0]['evidence'] ?? []);
         self::assertSame(1, $execution->execute($context)->population->policy?->unjudged);
 
         $control = $this->createRule('fixture.control', []);

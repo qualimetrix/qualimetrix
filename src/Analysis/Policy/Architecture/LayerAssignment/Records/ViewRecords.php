@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentAnswers;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 
 /**
@@ -48,22 +49,9 @@ final class ViewRecords
      */
     private static function decode(AssignmentInput $input, array $declarations, int $names): array
     {
-        [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions, $bans] = $input->read('view', 9);
+        [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions, $bans, $roots, $exceptions] = $input->read('view', 11);
         $named = self::identity($input, $name, $acyclic, $parent);
-        $bindings = $input->stored ? new BindingRecords($input) : null;
-        [$entries, $layers, $templates, $uncertain] = self::layers($input, $input->positive($count), $declarations, $bindings);
-        $absorbed = null;
-        if ($bindings !== null) {
-            $templates = new TemplateEvidence($bindings->emptyTemplates());
-            $uncertain = $input->flag($provisional);
-            AssignmentInput::same($uncertain && !$bindings->hasInstances(), false);
-            $absorbed = $bindings->read(\count($declarations));
-        } else {
-            AssignmentInput::same($provisional, $uncertain);
-            foreach (AssignmentAnswers::absorbed($templates->absorbedBindings($input->work->checkpoint)) as $row) {
-                $input->expect($row);
-            }
-        }
+        [$entries, $layers, $templates, $uncertain, $absorbed] = self::bindings($input, $input->positive($count), $declarations, $provisional);
         $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named, $input->number($bans));
         AssignmentInput::same($policy->provenAcyclic, $proven);
         $input->work->checkMemory(80 * \count($layers) + 32 * \count($entries));
@@ -74,9 +62,33 @@ final class ViewRecords
             array_values($entries),
             $templates,
             named: $named,
+            declarations: new ViewDeclarations(RequiredRootRecords::decode($input, $entries, $input->number($roots), $input->number($exceptions))),
         );
 
         return [$view->name(), new AssignmentView($view, $uncertain ? [$view->name() => true] : [], $input->work, $names, $absorbed)];
+    }
+
+    /**
+     * @param list<ClassContext> $declarations
+     *
+     * @return array{array<string,LayerDefinition|TemplateLayerDefinition>,list<LayerDefinition>,TemplateEvidence,bool,list<array{name:string,template:string,takenBy:list<string>}>|null}
+     */
+    private static function bindings(AssignmentInput $input, int $count, array $declarations, mixed $provisional): array
+    {
+        $bindings = $input->stored ? new BindingRecords($input) : null;
+        [$entries, $layers, $templates, $uncertain] = self::layers($input, $count, $declarations, $bindings);
+        if ($bindings !== null) {
+            $uncertain = $input->flag($provisional);
+            AssignmentInput::same($uncertain && !$bindings->hasInstances(), false);
+
+            return [$entries, $layers, new TemplateEvidence($bindings->emptyTemplates()), $uncertain, $bindings->read(\count($declarations))];
+        }
+        AssignmentInput::same($provisional, $uncertain);
+        foreach (AssignmentAnswers::absorbed($templates->absorbedBindings($input->work->checkpoint)) as $row) {
+            $input->expect($row);
+        }
+
+        return [$entries, $layers, $templates, $uncertain, null];
     }
 
     private static function identity(AssignmentInput $input, mixed $name, mixed $acyclic, mixed $parent): NamedView

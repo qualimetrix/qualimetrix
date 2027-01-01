@@ -203,7 +203,7 @@ final class UnmatchedTypeDiagnosticTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('architecture.layers[0].extends[0]');
 
-        $evidence->architecture->namedTypes();
+        UnmatchedTypeOccurrence::declared($evidence->architecture->entries);
     }
 
     #[Test]

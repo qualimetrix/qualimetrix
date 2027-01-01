@@ -66,6 +66,7 @@ final readonly class AssignmentView
             'refines' => $view->refines(),
             'allow' => self::permissions($view, $work),
             'forbidReach' => self::bans($view, $work),
+            ...AssignmentRoots::project($view->declarations->requiredRoots, $work->reserve(...), $work->bytes(...)),
             'entries' => self::entries($view, $work),
         ];
     }

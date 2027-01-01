@@ -22,6 +22,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowing;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ShadowExemption;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\ViewAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\MovementPreparation;
@@ -78,7 +79,7 @@ final class AssignmentReferenceTest extends TestCase
         $policy->replace($config);
         $scope = new ProjectScopeJudgement([ProjectScopeDoor::Paths]);
         [$classes, $views] = (new ViewBinding($config->views))->bindForAssignments($graph, [$a, $b], clone $source, $scope, [$b, $a]);
-        $reference = $policy->assignmentReference($graph, (static function () use ($a, $b) {
+        $reference = AssignmentBinding::forReference($policy->configuredViews())->reference($graph, (static function () use ($a, $b) {
             yield $a;
             yield $b;
         })(), $source, $scope, [$b, $a]);
@@ -145,7 +146,7 @@ final class AssignmentReferenceTest extends TestCase
         $unused = (static function () {
             yield self::fail('A binding without views must not start the metric walk.');
         })();
-        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), $classes, null, null, $unused);
+        $reference = AssignmentBinding::forReference($policy->configuredViews())->reference(AdjacencyGraphBuilder::empty(), $classes, null, null, $unused);
         self::assertSame([], $reference->viewNames());
         self::assertSame($withName ? ['App\A'] : [], $reference->observedNames());
         self::assertSame([], iterator_to_array($reference->assignments()));
@@ -162,7 +163,7 @@ final class AssignmentReferenceTest extends TestCase
         ])));
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('Interrupted class walk');
-        $policy->assignmentReference(AdjacencyGraphBuilder::empty(), [SymbolPath::fromClassFqn('App\A')], null, null, self::failingWalk());
+        AssignmentBinding::forReference($policy->configuredViews())->reference(AdjacencyGraphBuilder::empty(), [SymbolPath::fromClassFqn('App\A')], null, null, self::failingWalk());
     }
 
     /** @return iterable<SymbolPath> */
@@ -184,7 +185,7 @@ final class AssignmentReferenceTest extends TestCase
         $policy->prepare($head, [SymbolPath::fromClassFqn('App\Sales\Order')]);
         $prepared = $policy->getPreparedConfiguration();
         self::assertNotNull($prepared);
-        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), [], null, null, []);
+        $reference = AssignmentBinding::forReference($policy->configuredViews())->reference(AdjacencyGraphBuilder::empty(), [], null, null, []);
         self::assertSame([], iterator_to_array($reference->assignments()));
         self::assertSame([
             'hasDeclaredEntries' => true,
@@ -225,7 +226,7 @@ final class AssignmentReferenceTest extends TestCase
         $established = $registry->establishedMatches($subject);
         $shadows = \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowing::verdicts($established);
 
-        $reference = $policy->assignmentReference($graph, $classes, null, null, []);
+        $reference = AssignmentBinding::forReference($policy->configuredViews())->reference($graph, $classes, null, null, []);
         self::assertSame($names, $reference->observedNames());
         $row = iterator_to_array($reference->assignments(), false)[0];
         self::assertSame('App\Order', $row->observedName);
@@ -273,7 +274,7 @@ final class AssignmentReferenceTest extends TestCase
             $fault = $classes->contextFactory;
             $reference = new AssignmentReference($fault, $views, $provisional);
         } else {
-            $reference = $policy->assignmentReference($graph, [$a], $install, null, []);
+            $reference = AssignmentBinding::forReference($policy->configuredViews())->reference($graph, [$a], $install, null, []);
         }
         self::assertContains('App\B', $requests);
         $before = $requests;
@@ -337,7 +338,7 @@ final class AssignmentReferenceTest extends TestCase
         $accepted = $policy->getPreparedConfiguration();
         self::assertNotNull($accepted);
         try {
-            $policy->assignmentReference($graph, (static function () {
+            AssignmentBinding::forReference($policy->configuredViews())->reference($graph, (static function () {
                 yield SymbolPath::fromClassFqn('App\A');
 
                 throw new LogicException('Incomplete input');
@@ -375,7 +376,7 @@ final class AssignmentReferenceTest extends TestCase
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
             'layers' => [['name' => 'app', 'patterns' => ['App\**']]],
         ])));
-        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), [SymbolPath::fromClassFqn('App\A')], null, null, []);
+        $reference = AssignmentBinding::forReference($policy->configuredViews())->reference(AdjacencyGraphBuilder::empty(), [SymbolPath::fromClassFqn('App\A')], null, null, []);
         $this->expectException($exception);
         $reference->explain($name, $view, $index);
     }

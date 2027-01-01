@@ -75,7 +75,7 @@ final class WalkedEntrySelection
     public function reservedDirectory(EntryKind $kind, RelativePath $base): bool
     {
         return ($kind === EntryKind::Directory || $kind === EntryKind::DirectoryLink)
-            && SelectionRoots::reservedName($base->basename());
+            && EntryInspector::reservedName($base->basename());
     }
 
     public function scanNamedRoot(AbsolutePath $path, EntryKind $kind, ?RelativePath $base): void
@@ -173,7 +173,7 @@ final class WalkedEntrySelection
         // Beyond the project root the floor has no project path to test. The root has none either, but its entries do.
         $beyondRoot = $relative === null && $canonical !== $this->canonical($this->request->run->projectScope->universe->projectRoot)->value();
         foreach ($children as $name) {
-            if ($beyondRoot && SelectionRoots::reservedName($name)) {
+            if ($beyondRoot && EntryInspector::reservedName($name)) {
                 continue;
             }
             $child = AbsolutePath::fromString($path->value() . '/' . $name);

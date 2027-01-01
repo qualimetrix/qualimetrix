@@ -279,6 +279,17 @@ final class ProjectScopePublicationTest extends TestCase
     }
 
     #[Test]
+    public function itRepairsAnInvalidScopePathOnceInTheHtmlBanner(): void
+    {
+        $scope = ReportProjectScope::covered()->withUnjudgedValues([
+            ['channel' => 'architecture.stale-root-exception', 'option' => 'required_root_exceptions', 'pattern' => "src/\xFF\u{202E}\n.php"],
+        ]);
+        $html = $this->format('html', $scope);
+        self::assertStringContainsString('src/%FF%E2%80%AE%0A.php', $html);
+        self::assertStringContainsString('1 published string(s) contained invalid UTF-8', $html);
+    }
+
+    #[Test]
     public function itKeepsEverySkippedValueInJson(): void
     {
         $values = self::twentySkippedValues();

@@ -224,7 +224,8 @@ its authored `kind:value` identity rather than the rendered PCRE.
 For configured project obligations, `ProjectScopeJudgement::projectSourcesChanged()`
 identifies an override that skips measurement. A wider run can still satisfy
 `judgesProjectAbsence()` when it proves coverage of every project root.
-Without an override, an incomplete source
+`judgesProjectOmissions` preserves independently verified omissions when
+local options only expand discovery. Without an override, an incomplete source
 proof leaves measurement unjudged. `judgesProjectMeasurement()` requires the
 whole source set, including potential incoming consumers. Collection and
 dependency completeness remain separate checks. For a missing selector require
@@ -451,10 +452,14 @@ producer whose every channel is out of its reach: project-scoped by
 `ChannelPresentationInterface`, which supplies the docs link in the refusal).
 Every unknown selector, unknown namespace channel and such suppression of the
 document is named in one refusal.
-`RuleOptionsBuild::build()` constructs every producer's options through
-`fromResolved(ResolvedRuleOptionValues)`, including inactive producers, and
-projects typed suppression values; it names every rule whose options are
-refused, one refusal per rule. `conclude()` adds each cell's option activity,
+`RuleOptionsBuild::build()` constructs options even for inactive producers.
+It calls `fromResolved(ResolvedRuleOptionValues)` by default. Producers owning
+policy outside `rules` can implement `Contract/Rule/DocumentRuleOptionsInterface`
+to declare their `sectionKey()` and receive `fromDocument` with the rule values,
+the section as authored by the project and its effective value. Both section
+nodes retain their own writers and can be absent independently.
+The builder projects typed suppression values and names every rule whose options
+are refused, one refusal per rule. `conclude()` adds each cell's option activity,
 refuses contradictory, empty, dead, outside-filter or explicitly muted enables,
 and returns the single final `RuleEnablement`. Configuration publishers commit
 that completed carrier atomically; lazy rule execution never parses raw arrays.
@@ -662,7 +667,8 @@ one from `analyze()` fails execution before the two lists are combined.
 For each selected audit coordinate, pass the same `Finding` instances to
 `recordPolicy` and return them from `validate()`, including each occurrence
 exactly once. Order may differ. Supply unresolved reasons alongside known
-breaches. Ordinary measured excess stays in the rule's findings. The immutable `PolicyCoverage`
+breaches. Pass positive observations separately as `evidence` so they never
+change the verdict. Ordinary measured excess stays in the rule's findings. The immutable `PolicyCoverage`
 on `JudgedPopulation` survives even when no population members were admitted.
 
 ## Selected rule populations

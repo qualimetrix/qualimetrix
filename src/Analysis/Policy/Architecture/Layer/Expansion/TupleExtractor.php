@@ -60,11 +60,36 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  * parallel-collection-sensitive.
  *
  * @phpstan-import-type Observation from WitnessTally
- *
- * @qmx-threshold coupling.instability 0.833334 -- Both live and restored contexts use the same criteria and exclusion logic to determine witnesses.
+ * @phpstan-import-type Precedence from WitnessTally
  */
 final class TupleExtractor
 {
+    /**
+     * The concrete criteria answer membership under each alternative. Only
+     * actual observation captures can make a provisional instance mandatory
+     * for the class reaching it. A match on a non-capturing pattern cannot.
+     *
+     * @param list<LayerDefinition|TemplateLayerDefinition> $entries
+     *
+     * @return iterable<string,string> Concrete name => originating template.
+     */
+    public static function ownInstances(array $entries, ClassContext $context, ExpansionWork $work): iterable
+    {
+        foreach ($entries as $entry) {
+            if (!$entry instanceof TemplateLayerDefinition) {
+                continue;
+            }
+            $work->work->checkMemory(16384);
+            $work->template($entry, 1);
+            foreach (self::witnesses($entry, [$context], $work) as [$tuple, , $removed]) {
+                if ($removed !== CriterionOutcome::Matches) {
+                    $work->conditional($entry->nameTemplate, $context->fqn, 0);
+                    yield CapturePattern::applySubstitution($entry->nameTemplate, $tuple) => $entry->nameTemplate;
+                }
+            }
+        }
+    }
+
     /**
      * Collects the distinct observed binding tuples for the template, lex-
      * sorted by the template's variable order.
@@ -73,10 +98,11 @@ final class TupleExtractor
      *
      * @param (Closure(string, int): void)|null $reserveOne Template name and one-based position within this template.
      * @param list<LayerDefinition> $earlier Concrete layers of the declarations before this template.
+     * @param Precedence|null $precedence Earlier instances for physical placement only.
      *
      * @return Observation
      */
-    public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null, array $earlier = []): array
+    public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null, array $earlier = [], ?array $precedence = null): array
     {
         $budget = $classes->contextFactory->work;
 
@@ -87,6 +113,7 @@ final class TupleExtractor
             $budget === null ? null : new ExpansionWork($budget),
             $reserveOne,
             $earlier,
+            $precedence,
         );
     }
 
@@ -102,6 +129,7 @@ final class TupleExtractor
      * @param iterable<ClassContext> $contexts Declaration contexts only, resolved lazily or already detached.
      * @param (Closure(string, int): void)|null $reserveOne
      * @param list<LayerDefinition> $earlier Concrete layers of the declarations before this template.
+     * @param Precedence|null $precedence Earlier instances for physical placement only.
      *
      * @return Observation
      */
@@ -112,8 +140,9 @@ final class TupleExtractor
         ?ExpansionWork $work,
         ?Closure $reserveOne = null,
         array $earlier = [],
+        ?array $precedence = null,
     ): array {
-        $tally = new WitnessTally($earlier, $work?->checkpoint());
+        $tally = new WitnessTally($earlier, $work, $precedence);
         $reserve = static function (int $position) use ($template, $reserveOne): void {
             $reserveOne?->__invoke($template->nameTemplate(), $position);
         };
@@ -124,9 +153,12 @@ final class TupleExtractor
                 continue;
             }
             $work?->precedence($earlier);
-            if (!$tally->absorbs($tuple, $context)) {
-                $tally->witness($tuple, $removed === CriterionOutcome::DoesNotMatch ? $positive : $removed, $reserve);
+            $absorbed = $tally->absorption($tuple, $context);
+            if ($absorbed === CriterionOutcome::Matches) {
+                continue;
             }
+            $own = $removed === CriterionOutcome::DoesNotMatch ? $positive : $removed;
+            $tally->witness($tuple, $own, $reserve, $absorbed, $template->nameTemplate, $context->fqn);
         }
 
         return $tally->observation($template->variables());
@@ -147,12 +179,7 @@ final class TupleExtractor
 
         [$captureProducing, $nonCapturePatterns] = self::splitPatterns($membership->patterns, $work);
 
-        if ($captureProducing === []) {
-            // TemplateLayerDefinition's invariant guarantees at least one
-            // capture-producing pattern, but defend against future contract
-            // drift.
-            return;
-        }
+        \assert($captureProducing !== []);
 
         foreach ($contexts as $context) {
             if ($context->fqn === '') {

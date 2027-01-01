@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Discovery\Selection;
 
 use Closure;
+use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeSelectorLedger;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -87,7 +88,7 @@ final readonly class SelectionRoots
     {
         $tail = $runBase === null ? $relative : $relative->tryWithoutPrefix($runBase);
         foreach ($tail?->segments() ?? [] as $segment) {
-            if (self::reservedName($segment)) {
+            if (EntryInspector::reservedName($segment)) {
                 return true;
             }
         }
@@ -103,10 +104,5 @@ final readonly class SelectionRoots
 
             return $relative !== null && !self::builtInFloor($relative, null) && $ledger->matching($relative) === [];
         };
-    }
-
-    public static function reservedName(string $name): bool
-    {
-        return \in_array($name, ['vendor', 'node_modules', '.git'], true);
     }
 }

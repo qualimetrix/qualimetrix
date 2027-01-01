@@ -35,9 +35,9 @@ final readonly class SequentialProcessor
         return $this->versions === [] && $this->slots === null ? null : $this->resolve(...);
     }
 
-    private function resolve(string $original, RelativePath $expected): ?SourceRequest
+    private function resolve(string $original, ?RelativePath $expected): ?SourceRequest
     {
-        $version = $this->versions[$expected->value()] ?? null;
+        $version = $expected === null ? null : ($this->versions[$expected->value()] ?? null);
         $slot = $this->slots[$original] ?? null;
 
         return $version === null && $slot === null ? null : new SourceRequest($version, $slot);
@@ -45,8 +45,8 @@ final readonly class SequentialProcessor
 
     public function __invoke(SplFileInfo $file): FileProcessingResult
     {
-        $expected = $this->versions === [] && $this->slots === null ? null : SourceReader::publishedPath($file, $this->root);
-        $request = $expected === null ? null : $this->resolve($file->getPathname(), $expected);
+        $expected = $this->versions === [] ? null : SourceReader::publishedPath($file, $this->root);
+        $request = $expected === null && $this->slots === null ? null : $this->resolve($file->getPathname(), $expected);
         try {
             $result = $this->processor->process($file, $request);
         } catch (Throwable $exception) {
@@ -56,7 +56,7 @@ final readonly class SequentialProcessor
                 request: $request,
             );
         }
-        if ($this->versions !== [] && $expected !== null && !$expected->equals($result->filePath)) {
+        if ($expected !== null && !$expected->equals($result->filePath)) {
             throw new LogicException('Collection returned a different path for ' . $expected->value());
         }
 

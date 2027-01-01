@@ -120,6 +120,8 @@ Coupling rules describe dependencies in the observed graph.
 | [View refinement](architecture/views.md#view-refinement)                     | `architecture.view-refinement`       | Containment diagnostic of `architecture.layer-declaration`        | —               | Error           |
 | [Unassigned classes](architecture/coverage.md#unassigned-class)              | `architecture.unassigned-class`      | Unassigned classes per view                                       | —               | Off             |
 | [Layer declaration diagnostics](architecture/coverage.md#layer-declaration)  | `architecture.layer-declaration`     | Layer criteria, coverage and the observed effects of declarations | —               | Per channel     |
+| [Required root](architecture/coverage.md#required-roots)                     | `architecture.required-root`         | Missing directory, omitted file or misplaced declaration          | —               | Error           |
+| [Stale root exception](architecture/coverage.md#root-exceptions)             | `architecture.stale-root-exception`  | File absent or already analysed                                   | —               | Warning         |
 
 [Read more about Architecture rules --&gt;](architecture/index.md)
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
 use Closure;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
@@ -13,12 +14,31 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 /** Admission precedes pattern splitting, capture extraction and substitution. */
 final readonly class ExpansionWork
 {
-    public function __construct(private AssignmentWork $work) {}
+    public function __construct(public AssignmentWork $work) {}
+
+    /** A single allowance across the views replayed from cached live witnesses. */
+    public static function witnessBudget(): AssignmentWork
+    {
+        return AssignmentWork::forPlacement(failureCode: AssignmentLimit::WITNESS);
+    }
+
+    public static function refinementBudget(): AssignmentWork
+    {
+        return AssignmentWork::forPlacement();
+    }
 
     /** @return (Closure(int):void)|null */
     public function checkpoint(): ?Closure
     {
         return $this->work->checkpoint;
+    }
+
+    /** A witness can grow three nested tables before any of the old buckets are released. */
+    public function witnessGrowth(int $outer, int $inner = 0, int $list = 0, int $extra = 0): void
+    {
+        $this->work->checkpoint?->__invoke(
+            AssignmentWork::growth($outer) + AssignmentWork::growth($inner) + AssignmentWork::growth($list, 16) + $extra,
+        );
     }
 
     public function template(TemplateLayerDefinition $template, int $classes): void
@@ -61,6 +81,31 @@ final readonly class ExpansionWork
     public function binding(int $count): void
     {
         $this->work->growing($count);
+    }
+
+    /**
+     * One additional match, including the two candidate maps and the retained open clauses.
+     *
+     * @param list<string> ...$clauses
+     */
+    public function candidate(int $count, int $nameLength, array ...$clauses): void
+    {
+        $this->work->reserve(1, upcoming: 32_768 + 2 * AssignmentWork::growth($count) + 32 * $nameLength);
+        foreach ($clauses as $patterns) {
+            $this->work->reserve(\count($patterns));
+            foreach ($patterns as $pattern) {
+                $this->work->checkMemory(32_768 + 32 * $nameLength + 16 * \strlen($pattern));
+            }
+        }
+    }
+
+    /** Reserve the extra substitution and the per-template index before retaining a conditional witness. */
+    public function conditional(string $template, string $fqn, int $count): void
+    {
+        $length = \strlen($template) + substr_count($template, '{') * \strlen($fqn);
+        $this->work->bytes($length, 3);
+        $this->work->bytes(\strlen($fqn));
+        $this->work->reserve(1, upcoming: 1024 + 3 * $length + AssignmentWork::growth($count));
     }
 
     /** @param list<LayerDefinition> $earlier Every earlier layer is asked about each witness. */

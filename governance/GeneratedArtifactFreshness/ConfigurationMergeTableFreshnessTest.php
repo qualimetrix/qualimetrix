@@ -29,6 +29,33 @@ final class ConfigurationMergeTableFreshnessTest extends TestCase
 
     private ?string $scratch = null;
 
+    #[Test]
+    public function itDistinguishesRequiredRootEntriesFromReplaceableLists(): void
+    {
+        foreach (self::PAGES as $page) {
+            $content = file_get_contents($this->root() . '/' . $page);
+            self::assertIsString($content);
+            $ru = str_ends_with($page, '.ru.md');
+            foreach (['architecture', 'architecture.views.<name>'] as $view) {
+                foreach (['required_roots.<name>', 'required_root_exceptions.<name>', 'forbid_reach'] as $field) {
+                    $key = $view . '.' . $field;
+                    $line = array_find(explode("\n", $content), static fn(string $line): bool => str_starts_with($line, '| `' . $key . '`'));
+                    self::assertNotNull($line, $key);
+                    [, , , $merge, $tilde, $empty] = array_map(trim(...), explode('|', $line));
+                    if ($field === 'forbid_reach') {
+                        self::assertStringStartsWith($ru ? 'Не записано' : 'Not written', $tilde);
+                        self::assertStringStartsWith($ru ? 'Заменяет' : 'Replaces', $empty);
+                        continue;
+                    }
+                    self::assertStringNotContainsString($ru ? 'пустой список' : 'empty list', $merge);
+                    foreach ([$tilde, $empty] as $cell) {
+                        self::assertStringStartsWith($ru ? 'Отказ' : 'Refused', $cell, $key);
+                    }
+                }
+            }
+        }
+    }
+
     protected function tearDown(): void
     {
         if ($this->scratch !== null) {

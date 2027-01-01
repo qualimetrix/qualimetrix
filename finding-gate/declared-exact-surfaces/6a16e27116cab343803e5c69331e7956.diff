@@ -1,0 +1,44 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3572
++visible 2488
+@@ -6,2 +6,0 @@
+-Policy (source: defaults, composer.json, qmx.yaml): required: 2, evaluated: 2, skipped: 0, unjudged: 0
+-  architecture.layer-declaration / 7:default:src/Orders (View default, required root src/Orders: orders) requires architecture.required-root:project — architecture.required-root:project::19b83ae5bbac3fb3: View "default": required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
+@@ -46,11 +44,6 @@
+-
+-Top issues by impact
+-  1. [ERR] 45.0  [project]  [15min]
+-         architecture.required-root: View "default": required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
+-1 violation (1 error) | Tech debt: 15min (1000.0 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:Corpus\Billing' to drill down | qmx snapshot:views:assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
+-Explain a rule: qmx man rule architecture.required-root
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:summary 3572
++No violations found.
++
++Hints: --namespace='subtree:Corpus\Billing' to drill down | --format=html -o report.html for full report
++Manual: qmx man · https://qualimetrix.dev
++
++invocation-format:summary 2488
+@@ -61,2 +54,0 @@
+-Policy (source: defaults, composer.json, qmx.yaml): required: 2, evaluated: 2, skipped: 0, unjudged: 0
+-  architecture.layer-declaration / 7:default:src/Orders (View default, required root src/Orders: orders) requires architecture.required-root:project — architecture.required-root:project::19b83ae5bbac3fb3: View "default": required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
+@@ -101,8 +92,3 @@
+-
+-Top issues by impact
+-  1. [ERR] 45.0  [project]  [15min]
+-         architecture.required-root: View "default": required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
+-1 violation (1 error) | Tech debt: 15min (1000.0 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:Corpus\Billing' to drill down | qmx snapshot:views:assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
+-Explain a rule: qmx man rule architecture.required-root
++No violations found.
++
++Hints: --namespace='subtree:Corpus\Billing' to drill down | --format=html -o report.html for full report
+@@ -114,1 +100,1 @@
+-2
++0

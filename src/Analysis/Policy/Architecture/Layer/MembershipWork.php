@@ -12,6 +12,32 @@ final readonly class MembershipWork
 {
     public function __construct(private AssignmentWork $work) {}
 
+    /** Local allowance: one pathological spelling must not consume the next declaration's work. */
+    public static function forDeclaration(int $entries, int $length): self
+    {
+        $work = AssignmentWork::forPlacement($entries, 1_048_576);
+        $work->bytes($length, 16);
+        $work->checkMemory(16 * $length + 8192);
+
+        return new self($work);
+    }
+
+    public function placementStep(int $length, int $owners): void
+    {
+        $this->work->reserve(1, upcoming: 8192 + AssignmentWork::growth($owners));
+        $this->work->bytes($length, 6);
+    }
+
+    public static function ancestryOperands(MembershipSpec $spec): int
+    {
+        $count = \count($spec->implements) + \count($spec->extends);
+        if ($spec->exclude !== null) {
+            $count += \count($spec->exclude->implements) + \count($spec->exclude->extends);
+        }
+
+        return $count;
+    }
+
     public function criteria(MembershipSpec $spec, int $repetitions): void
     {
         foreach ([$spec, $spec->exclude] as $side) {
@@ -84,8 +110,7 @@ final readonly class MembershipWork
     /** A single '*' emits six regex bytes. Include anchors, prefixes and capture names. */
     public function compilation(int $length, int $repetitions): void
     {
-        $this->work->bytes(32, $repetitions);
-        $this->work->bytes($length, $repetitions, 12);
+        $this->work->compilation($length, $repetitions);
     }
 
     public function evaluation(LayerDefinition $layer, int $names): void

@@ -76,6 +76,38 @@ final class SnapshotReachProjectionTest extends TestCase
     }
 
     #[Test]
+    public function itExportsAndComparesRootPoliciesOfflineWithIdenticalAssignments(): void
+    {
+        $file = $this->root . '/project/qmx.yaml';
+        $config = <<<'YAML'
+            paths: [src]
+            architecture:
+              layers:
+                - {name: api, suffix: [Controller]}
+                - {name: data, suffix: [Reader]}
+              required_roots: {src/: [api], ".": [data, api]}
+              required_root_exceptions: {src/Old.php: generated}
+            YAML;
+        file_put_contents($file, $config);
+        $before = $this->json('export', '--workers=0');
+        $policy = $before['viewDetails'][0]['policy'];
+        self::assertSame(['.' => ['api', 'data'], 'src' => ['api']], $policy['requiredRoots']);
+        self::assertSame(['src/Old.php' => 'generated'], $policy['requiredRootExceptions']);
+        file_put_contents($file, strtr($config, ['src/: [api]' => 'src: [data]', 'generated' => 'legacy']));
+        $after = $this->json('export', '--workers=0');
+        (new Filesystem())->remove([$file, $this->root . '/project/src']);
+        self::assertSame($policy, $this->json('export', $before['id'])['viewDetails'][0]['policy']);
+        self::assertTrue($this->json('validate', $before['id'])['valid']);
+        $diff = $this->json('diff', $before['id'], $after['id']);
+        self::assertSame(['requiredRootExceptions[0].reason' => 'legacy', 'requiredRoots[1].layers[0]' => 'data'], array_column($diff['policy']['added'], 'value', 'field'));
+        self::assertSame(['generated', 'api'], array_column($diff['policy']['removed'], 'value'));
+        foreach (['membership', 'exposes', 'expansion'] as $key) {
+            self::assertSame([], $diff[$key]['added']);
+            self::assertSame([], $diff[$key]['removed']);
+        }
+    }
+
+    #[Test]
     public function itKeepsBansInViewPolicyWithoutChangingMembershipOrExposure(): void
     {
         $file = $this->root . '/project/qmx.yaml';
@@ -89,6 +121,8 @@ final class SnapshotReachProjectionTest extends TestCase
         file_put_contents($file, $config);
         $before = $this->json('export', '--workers=0');
         self::assertArrayNotHasKey('forbidReach', $before['viewDetails'][0]['policy']);
+        self::assertArrayNotHasKey('requiredRoots', $before['viewDetails'][0]['policy']);
+        self::assertArrayNotHasKey('requiredRootExceptions', $before['viewDetails'][0]['policy']);
         foreach (['entryCriteria', 'entryOutcomes', 'maxReachWork'] as $key) {
             self::assertArrayNotHasKey($key, $before);
         }

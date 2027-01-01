@@ -18,7 +18,7 @@ use Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions;
 final readonly class DocumentSchema
 {
     private const array POLICY_ROOTS = [
-        ConfigSchema::RULES, ConfigSchema::PATHS, ConfigSchema::EXCLUDE,
+        ConfigSchema::RULES, ConfigSchema::PATHS, ConfigSchema::EXCLUDE, ConfigSchema::ARCHITECTURE,
         ConfigSchema::INCLUDE_GENERATED, ConfigSchema::INCLUDE_AUTOLOAD_DEV,
     ];
 

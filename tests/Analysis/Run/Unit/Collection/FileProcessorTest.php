@@ -31,7 +31,9 @@ use Qualimetrix\Analysis\Evidence\Size\LocCollector;
 use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
 use Qualimetrix\Analysis\Policy\Inline\Extraction\SourceControlExtractor;
+use Qualimetrix\Analysis\Run\Collection\CollectionObservation;
 use Qualimetrix\Analysis\Run\Collection\FileProcessor;
+use Qualimetrix\Analysis\Run\Collection\SequentialProcessor;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
@@ -44,7 +46,12 @@ use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Ast\CachedFileParser;
 use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
+use Qualimetrix\Infrastructure\Cache\CacheConfigurationStore;
+use Qualimetrix\Infrastructure\Cache\CacheInterface;
+use Qualimetrix\Infrastructure\Cache\CacheKeyGenerator;
+use Qualimetrix\Infrastructure\Cache\Contract\CacheConfiguration;
 use SplFileInfo;
 
 #[CoversClass(FileProcessor::class)]
@@ -79,6 +86,41 @@ final class FileProcessorTest extends TestCase
         $processor->setProjectRoot(AbsolutePath::fromString($this->root));
 
         return $processor;
+    }
+
+    #[Test]
+    public function itProvesTheCacheLookupBytesEvenWhenGitDoesNotMatch(): void
+    {
+        $root = AbsolutePath::fromString($this->root);
+        $file = new SplFileInfo('test.php');
+        $source = "<?php\n// @generated\n";
+        file_put_contents($this->root . '/test.php', $source);
+        $store = new CacheConfigurationStore();
+        $store->replace(new CacheConfiguration($root));
+        $keys = new CacheKeyGenerator();
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->expects(self::once())->method('get')->with($keys->generateForContent($source))->willReturn([]);
+        $inner = $this->createMock(FileParserInterface::class);
+        $inner->expects(self::never())->method('parseContent');
+        $processor = new FileProcessor(
+            new CachedFileParser($inner, $cache, $keys, $store),
+            new CompositeCollector([], new DeclarationRegistrarFactory()),
+            new SourceControlExtractor(),
+        );
+        $processor->setProjectRoot($root);
+        $capture = new CollectionObservation(false, ['test.php' => true]);
+        $version = $this->createMock(SourceVersionInterface::class);
+        $version->expects(self::once())->method('matches')->with($source)->willReturn(false);
+        $process = new SequentialProcessor($processor, $root, ['test.php' => $version], $capture->begin([$file], $root));
+        $result = $process($file);
+        self::assertTrue($result->isSuccessful());
+        self::assertNull($result->matchedVersion);
+        $capture->finish([$result]);
+        $proof = $capture->requestedOutcomes['test.php']->proof;
+        self::assertNotNull($proof);
+        self::assertTrue($proof->generated);
+        self::assertSame(\strlen($source), $proof->length);
+        self::assertSame(hash('sha256', $source), $proof->sha256);
     }
 
     #[Test]

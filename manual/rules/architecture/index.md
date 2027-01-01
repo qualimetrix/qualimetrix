@@ -43,6 +43,7 @@ Now a class in `App\Billing` that uses `App\Orders` gives an `architecture.layer
 | [Would the policy refuse what it was written for?](policy-tests.md)                                     | a file of expectations                             | `architecture:test-policy`                                                     |
 | [Do subjects stay inside one module?](views.md#view-refinement){ #view-refinement }                     | `refines` on a view                                | `architecture.view-refinement`                                                 |
 | [Is the layer declaration itself wrong?](coverage.md#layer-declaration){ #layer-declaration }           | nothing                                            | `architecture.layer-declaration`                                               |
+| [Are the sources in the right directories?](coverage.md#required-roots)                                 | `required_roots`, `required_root_exceptions`       | `architecture.required-root`, `architecture.stale-root-exception`              |
 | [Why does this class belong to that layer?](coverage.md#snapshot-assignment){ #snapshot-assignment }    | `layers`                                           | `snapshot:views:assignment`, `snapshot:views:explain`                          |
 | [Who uses this class, and through what path?](../../usage/snapshots.md#static-reach)                    | `entry_points` for entry-point answers             | `snapshot:graph:dependents`, `snapshot:graph:consumers`, `snapshot:graph:path` |
 

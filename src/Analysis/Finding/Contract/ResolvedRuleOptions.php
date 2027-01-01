@@ -65,6 +65,11 @@ final readonly class ResolvedRuleOptions
         return $this->options[$producer] ?? throw new LogicException(\sprintf('No resolved options for producer "%s".', $producer));
     }
 
+    public function hasObligation(string $channel): bool
+    {
+        return array_any($this->obligations, static fn(PolicyObligation $item): bool => $item->channel->code === $channel);
+    }
+
     /** @return array<string, RuleOptionsInterface> */
     public function all(): array
     {

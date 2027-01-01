@@ -658,6 +658,8 @@ the existing `design.dit` and `design.dit-unresolved` evidence.
 `RuleAbstentionNarrator` and `JsonFormatter` read the same frozen policy answers.
 JSON adds `policy` only for declared obligations. Its `obligations` list retains
 reasons and breach references outside the finding limit and drill-down selection.
+An obligation with positive observations also includes `evidence`. Each row
+reports the view, root, file, reason, source and status, even on a clean run.
 
 ## JsonFormatter
 

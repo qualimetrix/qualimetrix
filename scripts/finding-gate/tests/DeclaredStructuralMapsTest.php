@@ -107,6 +107,40 @@ final class DeclaredStructuralMapsTest extends TestCase
     }
 
     #[Test]
+    public function itProjectsOnlyWitnessedRootPoliciesInTheirOwnViews(): void
+    {
+        $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [
+            ['config', 'architecture', 'architecture', 'required-root', 'Drop directory constraints.'],
+            ['config', 'architecture.views', 'architecture.views', 'stale-root-exception', 'Drop the root and exception.'],
+        ]);
+        $maps = DeclaredStructuralMaps::load($this->root);
+        foreach (['required-root', 'stale-root-exception'] as $index => $case) {
+            $input = Fs::read(\dirname(__DIR__, 3) . '/finding-gate/cases/' . $case . '/qmx.yaml');
+            self::assertSame($input, $maps->reverseDocument('config', $input, 'other', 'qmx.yaml'));
+            self::assertSame($input, $maps->reverseDocument('config', $input, $case, 'other.yaml'));
+            self::assertSame($input, $maps->reverseDocument('preset', $input, $case, 'qmx.yaml'));
+            $changed = str_replace('src/Billing', 'src/Other', $input);
+            foreach ([[$changed, $changed], [$input, $changed]] as [$text, $original]) {
+                try {
+                    $maps->reverseDocument('config', $text, $case, 'qmx.yaml', $original);
+                    self::fail('An unwitnessed root policy was translated.');
+                } catch (GateError $error) {
+                    self::assertStringContainsString('witnessed candidate input changed', $error->getMessage());
+                }
+            }
+            self::assertCount(2 - $index, $maps->stale());
+            $expected = Yaml::parse($input);
+            if ($case === 'required-root') {
+                unset($expected['architecture']['required_roots']);
+            } else {
+                unset($expected['architecture']['views']['domains']['required_roots'], $expected['architecture']['views']['domains']['required_root_exceptions']);
+            }
+            self::assertSame($expected, Yaml::parse($maps->reverseDocument('config', $input, $case, 'qmx.yaml')));
+        }
+        self::assertSame([], $maps->stale());
+    }
+
+    #[Test]
     public function itDropsOnlyExplicitAllSelectionFromTheWitnessedNamespaceLimits(): void
     {
         $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [

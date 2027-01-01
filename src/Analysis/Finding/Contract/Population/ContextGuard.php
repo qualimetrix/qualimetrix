@@ -14,7 +14,7 @@ final readonly class ContextGuard implements GatePredicate
         'directiveScopeMeasured', 'edgeSourceAssigned', 'edgeTargetAssigned', 'edgeAssignmentsCertain', 'directiveProducerRan',
         'namespaceCoordinateKnown', 'callableHasClassContext', 'excludeClauseActive',
         'namespaceOwnCountExpected', 'configuredValueWrittenHere', 'namespaceLimitReachable', 'namespaceLimitObserved',
-        'movementPairingCertain', 'movementAssignmentsCertain', 'reachCertain',
+        'movementPairingCertain', 'movementAssignmentsCertain', 'reachCertain', 'rootExceptionObserved',
     ];
 
     public function __construct(public string $source, public bool $allowOppositeSuppressionTag = false)

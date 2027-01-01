@@ -1,0 +1,8 @@
+{
+    "id": "stale-root-exception",
+    "description": "An analysed payment file still has an exception for generated code.",
+    "coverage": "authoritative",
+    "paths": ["src"],
+    "config": "qmx.yaml",
+    "channels": ["architecture.stale-root-exception@project"]
+}

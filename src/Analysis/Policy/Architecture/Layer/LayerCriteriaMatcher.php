@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
+use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 
@@ -31,6 +32,18 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
  */
 final class LayerCriteriaMatcher
 {
+    /** A declaration exists, but neither its header nor any ancestry is usable. */
+    public static function nameOnlyContext(string $name): ClassContext
+    {
+        return new ClassContext(
+            $name,
+            ClassContext::deriveShortName($name),
+            ancestryCuts: ['parentChain' => [$name], 'interfaces' => []],
+            implicitStringableKnown: false,
+            declarationAnalysed: false,
+        );
+    }
+
     /**
      * Walks the six criterion kinds against the class context and returns
      * both halves of the answer: the matched-criterion descriptors (in
@@ -71,18 +84,16 @@ final class LayerCriteriaMatcher
 
         self::refuseUnbackedCriteria($context, $attributes, $memberAttributes, $implements, $extends);
 
-        $parentChainKnown = $context->parentChainKnown()
-            && ($context->implicitStringableKnown || !\in_array('Stringable', $extends, true));
-        $interfacesKnown = $context->interfacesKnown()
-            && ($context->implicitStringableKnown || !\in_array('Stringable', $implements, true));
+        $parentChainKnown = self::decidable($extends, $context->unresolvedAncestors('parents'));
+        $interfacesKnown = self::decidable($implements, $context->unresolvedAncestors('interfaces'));
 
         return self::evaluateKinds([
             [self::matchPatterns($context, $patterns), $patterns, true, MatchedCriterionKind::Pattern],
             [self::matchSuffix($context, $suffix), $suffix, true, MatchedCriterionKind::Suffix],
-            [self::matchAttributes($context, $attributes), $attributes, $context->declarationAnalysed, MatchedCriterionKind::Attribute],
-            [self::matchMemberAttributes($context, $memberAttributes), $memberAttributes, $context->declarationAnalysed, MatchedCriterionKind::MemberAttribute],
-            [self::matchImplements($context, $implements), $implements, $interfacesKnown, MatchedCriterionKind::Implements],
-            [self::matchExtends($context, $extends), $extends, $parentChainKnown, MatchedCriterionKind::Extends],
+            [self::matchFromSet($attributes, $context->attributeFqnSet, MatchedCriterionKind::Attribute), $attributes, $context->declarationAnalysed, MatchedCriterionKind::Attribute],
+            [self::matchFromSet($memberAttributes, $context->memberAttributeFqnSet, MatchedCriterionKind::MemberAttribute), $memberAttributes, $context->declarationAnalysed, MatchedCriterionKind::MemberAttribute],
+            [self::matchFromSet($implements, $context->interfaceSet, MatchedCriterionKind::Implements), $implements, $interfacesKnown, MatchedCriterionKind::Implements],
+            [self::matchFromSet($extends, $context->parentClassSet, MatchedCriterionKind::Extends), $extends, $parentChainKnown, MatchedCriterionKind::Extends],
         ]);
     }
 
@@ -209,11 +220,71 @@ final class LayerCriteriaMatcher
             return $positive;
         }
 
-        return match (self::excludeOutcome($context, $exclude, $exclude->patterns)) {
-            CriterionOutcome::Matches => CriterionOutcome::DoesNotMatch,
-            CriterionOutcome::Undecidable => CriterionOutcome::Undecidable,
-            CriterionOutcome::DoesNotMatch => $positive,
+        return $positive->excluding(self::excludeOutcome($context, $exclude, $exclude->patterns));
+    }
+
+    /** @return Closure(int):CriterionOutcome */
+    public static function alternatives(ClassContext $context, MembershipSpec $spec, UnresolvedCriteria $facts): Closure
+    {
+        $positive = self::evaluateMembership($context, $spec)->alternatives(
+            $spec->mode,
+            $facts,
+            static fn(MatchedCriterionKind $kind): array => self::unresolved($context, $spec, $kind),
+        );
+        $exclude = $spec->exclude;
+        if ($exclude === null) {
+            return $positive;
+        }
+        $negative = self::evaluateExclusion($context, $exclude, $exclude->patterns)->alternatives(
+            $exclude->mode,
+            $facts,
+            static fn(MatchedCriterionKind $kind): array => self::unresolved($context, $exclude, $kind),
+        );
+        return static fn(int $alternative): CriterionOutcome => $positive($alternative)->excluding($negative($alternative));
+    }
+
+    /**
+     * Only called for a kind with no hit and incomplete evidence. A list can
+     * be open solely because implicit Stringable is unknown.
+     *
+     * @return list<string>
+     */
+    private static function unresolved(ClassContext $context, MembershipSpec|ExcludeSpec $side, MatchedCriterionKind $kind): array
+    {
+        return match ($kind) {
+            MatchedCriterionKind::Attribute => $side->attributes,
+            MatchedCriterionKind::MemberAttribute => $side->memberAttributes,
+            MatchedCriterionKind::Implements => self::openNames($side->implements, $context->unresolvedAncestors('interfaces')),
+            MatchedCriterionKind::Extends => self::openNames($side->extends, $context->unresolvedAncestors('parents')),
+            default => throw new LogicException('A name criterion cannot be unresolved.'),
         };
+    }
+
+    /**
+     * @param list<string> $names
+     * @param array<string, true>|null $open
+     */
+    private static function decidable(array $names, ?array $open): bool
+    {
+        return $open === [] || ($open !== null && !array_any($names, static fn(string $name): bool => isset($open[$name])));
+    }
+
+    /**
+     * @param list<string> $names
+     * @param array<string, true>|null $open
+     *
+     * @return list<string>
+     */
+    private static function openNames(array $names, ?array $open): array
+    {
+        if ($open === null) {
+            return $names;
+        }
+        if (\count($open) === 1) {
+            return [array_key_first($open)];
+        }
+
+        return array_values(array_filter($names, static fn(string $name): bool => isset($open[$name])));
     }
 
     /** @param list<string> $patterns */
@@ -261,7 +332,7 @@ final class LayerCriteriaMatcher
      */
     private static function matchSuffix(ClassContext $context, array $suffix): ?MatchedCriterion
     {
-        if ($suffix === [] || $context->shortName === '') {
+        if ($context->shortName === '') {
             return null;
         }
 
@@ -272,38 +343,6 @@ final class LayerCriteriaMatcher
         }
 
         return null;
-    }
-
-    /**
-     * @param list<string> $attributes
-     */
-    private static function matchAttributes(ClassContext $context, array $attributes): ?MatchedCriterion
-    {
-        return self::matchFromSet($attributes, $context->attributeFqnSet, MatchedCriterionKind::Attribute);
-    }
-
-    /**
-     * @param list<string> $memberAttributes
-     */
-    private static function matchMemberAttributes(ClassContext $context, array $memberAttributes): ?MatchedCriterion
-    {
-        return self::matchFromSet($memberAttributes, $context->memberAttributeFqnSet, MatchedCriterionKind::MemberAttribute);
-    }
-
-    /**
-     * @param list<string> $implements
-     */
-    private static function matchImplements(ClassContext $context, array $implements): ?MatchedCriterion
-    {
-        return self::matchFromSet($implements, $context->interfaceSet, MatchedCriterionKind::Implements);
-    }
-
-    /**
-     * @param list<string> $extends
-     */
-    private static function matchExtends(ClassContext $context, array $extends): ?MatchedCriterion
-    {
-        return self::matchFromSet($extends, $context->parentClassSet, MatchedCriterionKind::Extends);
     }
 
     /**

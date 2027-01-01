@@ -52,7 +52,7 @@ final class LayerInstantiator
         $missing = array_values(array_diff($template->variables(), array_keys($bindings)));
         if ($missing !== []) {
             if ($path === null) {
-                throw new AssignmentLimit();
+                throw new AssignmentLimit(expansionOnly: true);
             }
             throw ConfigurationRefusal::atResolvedKey(
                 RefusedPosition::open(explode('.', $path), $template->nameTemplate()),
@@ -86,7 +86,7 @@ final class LayerInstantiator
             );
         } catch (InvalidLayerDefinitionException $e) {
             if ($path === null) {
-                throw new AssignmentLimit();
+                throw new AssignmentLimit(expansionOnly: true);
             }
             throw ConfigurationRefusal::atResolvedKey(
                 RefusedPosition::open(explode('.', $path), $template->nameTemplate()),

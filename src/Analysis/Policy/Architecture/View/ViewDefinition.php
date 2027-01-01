@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\View;
 
-use LogicException;
-use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TemplateEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\NamedType;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeOccurrence;
 
 /**
  * One ordered partition with its own assignment registry and permissions.
@@ -54,13 +49,6 @@ final readonly class ViewDefinition
      *                                                                    {@code $registry->definitions()}.
      * @param TemplateEvidence $templates What templates observed beyond the
      *                                    concrete layers they became.
-     * @param ConfiguredValueWriters|null $layerWriters The sources that wrote the
-     *                                                  {@code layers} list. A list
-     *                                                  is replaced whole by the last
-     *                                                  layer that writes it, so one
-     *                                                  set serves every declaration.
-     *                                                  Null when unknown: the
-     *                                                  findings then name no author.
      */
     public function __construct(
         private LayerRegistry $registry,
@@ -68,7 +56,7 @@ final readonly class ViewDefinition
         private CoverageMode $coverage,
         ?array $entries = null,
         public TemplateEvidence $templates = new TemplateEvidence(),
-        public ?ConfiguredValueWriters $layerWriters = null,
+        public ViewDeclarations $declarations = new ViewDeclarations(),
         private ?NamedView $named = null,
     ) {
         $this->entries = $entries ?? $registry->definitions();
@@ -91,6 +79,28 @@ final readonly class ViewDefinition
             new LayerPolicy([]),
             CoverageMode::Ignore,
         );
+    }
+
+    /**
+     * Templates can be referenced before expansion but cannot yet own declarations.
+     *
+     * @param list<LayerDefinition|TemplateLayerDefinition> $entries
+     *
+     * @return array{LayerRegistry, list<string>}
+     */
+    public static function beforeExpansion(array $entries): array
+    {
+        $names = $static = [];
+        foreach ($entries as $entry) {
+            if ($entry instanceof LayerDefinition) {
+                $static[] = $entry;
+                $names[] = $entry->name();
+            } else {
+                $names[] = $entry->nameTemplate();
+            }
+        }
+
+        return [new LayerRegistry($static), $names];
     }
 
     public function registry(): LayerRegistry
@@ -173,32 +183,9 @@ final readonly class ViewDefinition
      */
     public function layerWritersSentence(): string
     {
-        return $this->layerWriters === null ? '' : ' ' . $this->layerWriters->sentence();
-    }
+        $writers = $this->declarations->layerWriters;
 
-    /**
-     * Every authored named-type criterion, with expanded template copies
-     * collapsed back to the configuration value the author can edit.
-     *
-     * @return list<NamedType>
-     */
-    public function namedTypes(): array
-    {
-        $types = [];
-        foreach ($this->entries as $entry) {
-            $membership = $entry instanceof TemplateLayerDefinition ? $entry->membership : $entry->membership();
-            foreach ([$membership->namedTypes, $membership->exclude->namedTypes ?? []] as $declared) {
-                foreach ($declared as $type) {
-                    $identity = UnmatchedTypeOccurrence::identityOf($type);
-                    if (isset($types[$identity]) && serialize($types[$identity]->provenance) !== serialize($type->provenance)) {
-                        throw new LogicException(\sprintf('Two writes of "%s" share the authored path %s; an occurrence identity without the writer would merge them.', $type->fqn, $type->provenance->displayPath()));
-                    }
-                    $types[$identity] = $type;
-                }
-            }
-        }
-
-        return array_values($types);
+        return $writers === null ? '' : ' ' . $writers->sentence();
     }
 
     /**
@@ -235,23 +222,16 @@ final readonly class ViewDefinition
      *
      * The registry has a private assignment cache and shares the run's
      * already-bound class contexts with every other view.
-     *
-     * @param list<LayerDefinition> $expandedLayers
-     * @param array<string,true> $provisionalLayers
      */
-    public function withExpansion(
-        array $expandedLayers,
-        TemplateEvidence $templates,
-        ClassContextFactory $contexts,
-        array $provisionalLayers = [],
-    ): self {
+    public function withExpansion(LayerRegistry $registry, TemplateEvidence $templates): self
+    {
         return new self(
-            registry: new LayerRegistry($expandedLayers, $contexts, $provisionalLayers),
+            registry: $registry,
             policy: $this->policy,
             coverage: $this->coverage,
             entries: $this->entries,
             templates: $templates,
-            layerWriters: $this->layerWriters,
+            declarations: $this->declarations,
             named: $this->named,
         );
     }

@@ -10,7 +10,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 
 /**
  * A map — schema keys or names — with the layers that wrote into it. Keys are
- * canonical for a schema map and as written for a named map.
+ * canonical for a schema map and use the vocabulary's merge name for a named map.
  */
 final readonly class ResolvedMap implements ResolvedMapInterface
 {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Governance\ConfigurationEditorSchema;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\ConfigKeySpelling;
 use Qualimetrix\Subprocess\ChildProcess;
@@ -69,6 +70,32 @@ final class ConfigurationTextsPassTheEditorSchemaTest extends TestCase
 
     /** @var array<string, array<string, string>> refusal message by block source, per page */
     private static array $refusedBlocks = [];
+
+    #[Test]
+    #[TestWith(['required_roots: {src: null}', '/required_roots/src'])]
+    #[TestWith(['required-roots: {src: []}', '/required-roots/src'])]
+    #[TestWith(['requiredRoots: {src: {}}', '/requiredRoots/src'])]
+    #[TestWith(['required_roots: {src: [app, app]}', '/required_roots/src'])]
+    #[TestWith(['required_root_exceptions: {src/A.php: ~}', '/required_root_exceptions/src~1A.php'])]
+    #[TestWith(['required-root-exceptions: {src/A.php: []}', '/required-root-exceptions/src~1A.php'])]
+    #[TestWith(['requiredRootExceptions: {src/A.php: ""}', '/requiredRootExceptions/src~1A.php'])]
+    #[TestWith(['required_roots: {src: [app]}, required_root_exceptions: {src/A.php: generated}', null])]
+    #[TestWith(['requiredRoots: {src: {0: app}}, requiredRootExceptions: {src/A.php: generated}', null])]
+    #[TestWith(['required_roots: ~, required_root_exceptions: []', null])]
+    #[TestWith(['required_roots: {}, required_root_exceptions: null', null])]
+    #[TestWith(['forbid_reach: [], allow: {app: []}', null])]
+    public function itChecksIndividualRootEntriesLikeTheLoaderInBothViewForms(string $settings, ?string $error): void
+    {
+        $schema = json_decode(self::read('qmx.schema.json'), false, 512, \JSON_THROW_ON_ERROR);
+        self::assertInstanceOf(stdClass::class, $schema);
+        $view = '{layers: [{name: app, suffix: App}], ' . $settings . '}';
+        foreach (['/architecture' => $view, '/architecture/views/roles' => '{views: {roles: ' . $view . '}}'] as $path => $body) {
+            $yaml = 'architecture: ' . $body;
+            self::assertSame($error === null, EngineReading::refusal($yaml) === null, $yaml);
+            $errors = EditorSchemaValidator::yamlErrors($schema, $yaml);
+            self::assertSame($error === null ? [] : [$path . $error], array_column($errors, 'pointer'), $yaml);
+        }
+    }
 
     #[Test]
     public function itPassesEveryTextTheEngineAccepts(): void

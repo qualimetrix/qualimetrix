@@ -10,11 +10,14 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterf
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\ClassType;
-use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;
-use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
-/** Declaration relations used to build one run's class contexts. */
+/**
+ * Declaration relations used to build one run's class contexts.
+ *
+ * @phpstan-type Observations array{array<string, ClassContext>, array<string, ExternalSupertypes>}
+ * @phpstan-type Projection array{project: array<string, SymbolPath>, conflicts: array<string, true>, targets: array<string, string>, builtins: array<string, true>, observed: Observations, doubts: array<string, int>|null, fold: Closure(string): string}
+ */
 final class DeclarationRelations
 {
     /** @var array<string, ClassLikeDeclaration|null> Strongest Stringable evidence, null for conflicting declaration kinds. */
@@ -25,21 +28,27 @@ final class DeclarationRelations
 
     private readonly DeclarationRelationIndex $relations;
     public readonly InstalledFacts $installed;
+    public readonly HeaderSources $headers;
 
     /**
      * @param Closure(string): ?ExternalSupertypes $lookup
      * @param array<string, true>|null $stated see {@see ClassContextFactory}
+     * @param Projection|null $projection
      */
     public function __construct(
         DependencyFactsInterface $graph,
-        private readonly NameSpellingIndex $spellings,
+        NameSpellingIndex $spellings,
         Closure $lookup,
-        private readonly ?AssignmentWork $work = null,
+        public readonly ?AssignmentWork $work = null,
         private readonly ?array $stated = null,
+        ?array $projection = null,
     ) {
+        $this->headers = new HeaderSources($spellings, $projection);
         $this->relations = new DeclarationRelationIndex($graph, $this->nameOf(...), $work);
-        $this->installed = new InstalledFacts($this->relations, $stated === null ? $lookup : fn(string $fqn): ?ExternalSupertypes => isset($this->unstated[$fqn]) ? null : $lookup($fqn), $work);
         $this->collectDeclarations($graph);
+        $unstated = $this->unstated;
+        $read = $unstated === [] ? $lookup : static fn(string $fqn): ?ExternalSupertypes => isset($unstated[$fqn]) ? null : $lookup($fqn);
+        $this->installed = new InstalledFacts($this->relations, $read, $work, $this->headers, $projection['observed'][1] ?? null);
     }
 
     /**
@@ -57,9 +66,7 @@ final class DeclarationRelations
     {
         $this->work?->bytes(\strlen($fqn));
 
-        return PhpBuiltinClassRegistry::canonicalName($fqn)
-            ?? $this->spellings->spellingOf($fqn)
-            ?? $fqn;
+        return $this->headers->spellingOf($fqn);
     }
 
     /** @return list<string> */
@@ -71,7 +78,7 @@ final class DeclarationRelations
         }
         $this->work?->bytes(\strlen($fqn));
 
-        return PhpBuiltinClassHierarchy::attributesOf($fqn) ?? [];
+        return $this->headers->attributes($fqn);
     }
 
     /** @return list<string> */
@@ -143,6 +150,16 @@ final class DeclarationRelations
         $this->relations->addImplicitStringable($fqn, $type);
     }
 
+    /** @return 'implements'|'extends'|null */
+    public function implicitRelation(string $fqn): ?string
+    {
+        return match ($this->declarationOf($fqn)?->type) {
+            ClassType::Class_ => 'implements',
+            ClassType::Interface_ => 'extends',
+            default => null,
+        };
+    }
+
     private function collectDeclarations(DependencyFactsInterface $graph): void
     {
         foreach ($graph->getClassLikeDeclarations() as $declaration) {
@@ -155,6 +172,7 @@ final class DeclarationRelations
                 continue;
             }
             $this->recordBody($fqn, $declaration);
+            $this->headers->rememberFallback($fqn, $this->implicitRelation($fqn), $this->relations);
             $this->relations->recordDeclarationKind($fqn, $declaration->type);
         }
     }
@@ -179,19 +197,8 @@ final class DeclarationRelations
 
     private function nameOf(SymbolPath $path): ?string
     {
-        $fqn = self::fqn($path);
+        $fqn = AnalysedDeclarations::fqnFor($path);
 
         return $fqn === null ? null : $this->spellingOf($fqn);
-    }
-
-    private static function fqn(SymbolPath $path): ?string
-    {
-        if ($path->type === null || $path->type === '') {
-            return null;
-        }
-
-        return $path->namespace === null || $path->namespace === ''
-            ? $path->type
-            : $path->namespace . '\\' . $path->type;
     }
 }

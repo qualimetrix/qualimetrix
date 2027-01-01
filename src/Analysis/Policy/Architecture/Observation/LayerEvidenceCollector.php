@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use WeakMap;
 
@@ -49,6 +50,11 @@ final class LayerEvidenceCollector
             return [];
         }
         return $this->memo[$context] ??= $this->walk($context);
+    }
+
+    public function requiredRoots(AnalysisContext $context): ?RequiredRootEvidence
+    {
+        return $context->dependencyGraph === null ? null : $this->processor->requiredRootEvidence($context->dependencyGraph);
     }
 
     public function reachViews(AnalysisContext $context): ViewSet

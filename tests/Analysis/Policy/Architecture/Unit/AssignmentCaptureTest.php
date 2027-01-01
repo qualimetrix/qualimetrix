@@ -62,6 +62,7 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentS
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\ContextRecords;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\InstanceRecords;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\LayerRecords;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\RequiredRootRecords;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\StoredAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
@@ -205,6 +206,97 @@ final class AssignmentCaptureTest extends TestCase
     }
 
     #[Test]
+    public function itChecksRootPolicyBeforeHydrationReplayAndPublication(): void
+    {
+        $source = self::source();
+        $policy = new ArchitecturePolicy(install: $source);
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [
+                ['name' => 'app', 'suffix' => 'Page'],
+                ['name' => 'lib', 'suffix' => 'Base'],
+                ['name' => 'web-{m}', 'patterns' => ['Web\{m}\**']],
+            ],
+            'required_roots' => ['src/' => ['lib', 'app'], 'app' => ['app']],
+            'required_root_exceptions' => ['src/B.php' => 'generated', 'src/A.php' => 'legacy'],
+        ])));
+        $graph = self::graph(['App\Page' => [], 'Web\Admin\Index' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertInstanceOf(DetachedAssignments::class, $facts);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        foreach ([self::roundTrip($facts), self::stored($rows, $graph), $codec->verifyCandidate($rows, $facts, [false, false, null], 10000, 100000)] as $read) {
+            self::assertSame(['app' => ['app'], 'src' => ['app', 'lib']], $read->policy('default')['requiredRoots']);
+            self::assertSame(['src/A.php' => 'legacy', 'src/B.php' => 'generated'], $read->policy('default')['requiredRootExceptions']);
+        }
+        $positions = array_flip(array_column($rows, 0));
+        $header = $positions['view'];
+        $root = $positions['requiredRoot'];
+        $file = $positions['requiredRootException'];
+        $legacy = $rows;
+        $legacy[$header] = \array_slice($legacy[$header], 0, 10);
+        array_splice($legacy, $root - 2, 7);
+        self::refused($legacy);
+        self::invalidRead($legacy, $graph);
+        self::rejectCandidate($legacy, $facts);
+        foreach ([
+            [$header, 10, 1], [$header, 11, 3], [$header, 10, '2'], [$header, 11, -1],
+            [$root, 1, 'app'], [$root, 1, 'a'], [$root, 1, 'src/'], [$root, 1, 'src/../other'],
+            [$root, 1, 'vendor'], [$root, 2, 0], [$root, 2, 1], [$root, 2, \PHP_INT_MAX],
+            [$root + 2, 1, 'app'], [$root + 2, 1, 'absent'], [$root + 2, 1, 'web-{m}'], [$root + 2, 1, 'web-Admin'],
+            [$file, 1, 'src/A.php'], [$file, 1, 'src/0.php'], [$file, 1, 'src/B.txt'], [$file, 1, 'src/vendor/B.php'],
+            [$file, 1, 'src2/B.php'], [$file, 1, 'src//B.php'], [$file, 2, false], [$file, 2, "\u{A0} "],
+            [$file, 2, "generated\0legacy"],
+        ] as [$index, $field, $value]) {
+            $damaged = $rows;
+            $damaged[$index] = array_values(array_replace($rows[$index], [$field => $value]));
+            self::refused($damaged);
+            self::invalidRead($damaged, $graph);
+            self::rejectCandidate($damaged, $facts);
+        }
+        foreach ([[$root - 1, 1, 'lib'], [$file, 2, 'new reason']] as [$index, $field, $value]) {
+            $changed = $rows;
+            $changed[$index] = array_values(array_replace($rows[$index], [$field => $value]));
+            $other = $codec->decode($changed, 10000, 100000);
+            self::assertSame(iterator_to_array($facts->assignments()), iterator_to_array($other->assignments()));
+            self::assertFalse($facts->equivalentTo($other));
+            $digest = new AssignmentDigest();
+            foreach ($changed as $row) {
+                $digest->record($row);
+            }
+            self::assertFalse($facts->admits($digest->seal([false, false, null])));
+            self::rejectCandidate($changed, $facts);
+        }
+    }
+
+    #[Test]
+    public function itReservesThePeakForSortingRootLayersJustAfterPackedArrayGrowth(): void
+    {
+        $width = 65_537;
+        $entries = [];
+        for ($i = 0; $i < $width; ++$i) {
+            $entries[\sprintf('layer-%05d', $i)] = true;
+        }
+        $rows = static function () use ($entries): iterable {
+            yield ['requiredRoot', 'src', \count($entries)];
+            foreach ($entries as $name => $_) {
+                yield ['value', $name];
+            }
+        };
+        $refusal = new RuntimeException('Insufficient memory for the sort.');
+        $work = new AssignmentWork(100_000, 2_000_000, static function (int $upcoming) use ($refusal): void {
+            // Enough for the packed copy alone, below the measured 7.36 MB sorting peak.
+            if ($upcoming > 7_000_000) {
+                throw $refusal;
+            }
+        });
+        $input = new AssignmentInput($rows(), new AssignmentWork(100_000, 2_000_000));
+        self::assertSame(array_keys($entries), RequiredRootRecords::decode($input, $entries, 1, 0)->roots['src']);
+        $this->expectExceptionObject($refusal);
+        RequiredRootRecords::decode(new AssignmentInput($rows(), $work), $entries, 1, 0);
+    }
+
+    #[Test]
+    #[TestWith(['empty-roots'])]
     #[TestWith(['alternatives'])]
     #[TestWith(['clauses'])]
     #[TestWith(['patterns'])]
@@ -235,7 +327,7 @@ final class AssignmentCaptureTest extends TestCase
             ]],
             'overlap' => array_map(static fn(int $i): array => ['name' => 'layer-' . $i, 'suffix' => 'Page'], range(1, 12)),
             'instances' => [['name' => 'app-{m}', 'patterns' => array_map(static fn(int $i): string => 'App\{m}\C' . $i, range(1, 40))]],
-            'permissions' => [['name' => 'app', 'suffix' => 'Page']],
+            'permissions', 'empty-roots' => [['name' => 'app', 'suffix' => 'Page']],
             'views', 'empty-bans' => [['name' => 'app', 'patterns' => ['App\**']]],
             'template' => [['name' => 'app-{m}', 'patterns' => ['App\{m}\**']]],
             'empty-template' => [[
@@ -246,6 +338,12 @@ final class AssignmentCaptureTest extends TestCase
             default => [],
         };
         $section = $layers === [] ? [] : ['layers' => $layers];
+        if ($case === 'empty-roots') {
+            foreach (range(1, 100) as $index) {
+                $section['required_roots']['src/' . $index] = ['app'];
+                $section['required_root_exceptions']["src/$index/nested/A.php"] = str_repeat('reason', 30);
+            }
+        }
         if ($case === 'permissions') {
             $section['allow'] = ['app' => array_map(static fn(int $i): string => 'domain-' . $i . '*', range(1, 200))];
         }

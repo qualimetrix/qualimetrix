@@ -21,15 +21,24 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterf
 use Qualimetrix\Analysis\Evidence\Duplication\CodeDuplicationOptions;
 use Qualimetrix\Analysis\Evidence\Duplication\CodeDuplicationRule;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
+use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication;
+use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelSelectionRole;
+use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
+use Qualimetrix\Analysis\Finding\Contract\EnablementDecision;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
+use Qualimetrix\Analysis\Finding\Contract\RuleEnablement;
 use Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
+use Qualimetrix\Analysis\Finding\Contract\Selection\AuthoredCellDecision;
+use Qualimetrix\Analysis\Finding\Contract\Selection\CellAdmission;
+use Qualimetrix\Analysis\Finding\Contract\Selection\CellSwitch;
+use Qualimetrix\Analysis\Finding\Contract\Selection\SelectionCellAddress;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
@@ -61,6 +70,12 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InlineDirectivePolicyInterface;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInput;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInterface;
+use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
+use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
+use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface;
 use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
@@ -74,7 +89,9 @@ use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
+use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 use Qualimetrix\Infrastructure\Rule\ChannelUniverse;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 use stdClass;
@@ -84,6 +101,30 @@ use stdClass;
 #[CoversClass(InlineDirectiveRun::class)]
 final class RuleProducerPreparationTest extends TestCase
 {
+    #[Test]
+    public function itRequestsSupportingInputsOnlyForPublishedPlacementWithRoots(): void
+    {
+        $root = AbsolutePath::fromString(__DIR__);
+        $universe = new ProjectScopeUniverse($root, true, [], [], [], true, [], (new ComposerManifestReader())->read($root));
+        $scope = new ProjectScopeMeasurement($universe, [$root], ProjectScopeState::Covered, []);
+        $run = new RunConfiguration([], $root, GeneratedFilePolicy::Include, $scope, [], AutoloadDevPolicy::Exclude);
+        $policy = self::createStub(LayerPolicyPreparationInterface::class);
+        $policy->method('requiredRootPaths')->willReturn(['missing']);
+        $preparation = $this->preparation(architecture: $policy);
+        self::assertNull($preparation->requiredRoots(new ChannelPublication(new RuleEnablement([], null)), $run));
+        foreach ([ArchitectureChannels::STALE_ROOT_EXCEPTION, ArchitectureChannels::REQUIRED_ROOT] as $channel) {
+            $decision = new EnablementDecision(
+                new SelectionCellAddress(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel($channel), SymbolLevel::Project, ChannelSelectionRole::Selectable),
+                new AuthoredCellDecision(CellSwitch::On, CellAdmission::Direct),
+            );
+            $publication = new ChannelPublication(new RuleEnablement([$decision], null));
+            $check = $preparation->requiredRoots($publication, $run);
+            self::assertNotNull($check);
+            self::assertSame($channel === ArchitectureChannels::REQUIRED_ROOT, $check->passes() !== null);
+            self::assertNull($this->preparation(architecture: new ArchitecturePolicy())->requiredRoots($publication, $run));
+        }
+    }
+
     #[Test]
     #[TestWith([false, true, false])]
     #[TestWith([true, false, false])]

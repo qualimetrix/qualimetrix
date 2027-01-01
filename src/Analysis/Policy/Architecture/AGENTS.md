@@ -30,9 +30,10 @@ users see them: `manual/rules/architecture/`.
    `UnassignedClass/`. Indirect routes: `Reach/`.
    Unreached classes: `EntryPoint/`. Git comparison: `Movement/`.
 
-`LayerAssignment/` repeats steps 2 and 3 independently and stores the result for
-snapshots. `Expectation/` runs the same policy over the invented classes of
-`architecture:test-policy`.
+`LayerAssignment/` repeats preparation and assignment for snapshots.
+`Expectation/` judges `architecture:test-policy` cases.
+For `required_roots`, trace `Run/Observation/RootCheck` through `RequiredRootEvidence`
+to `LayerDeclaration/RequiredRoot/`. Verify live coverage with `RequiredRootsTest`.
 
 ## Common changes
 

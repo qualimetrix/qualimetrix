@@ -89,6 +89,11 @@ details. `--limit` (positive, default 50) shortens the preview only. Missing, in
 or inconsistent snapshots fail with exit 3. `--verify` checks live source
 freshness and is unavailable here.
 
+`snapshot-v5` records [required roots](../rules/architecture/coverage.md#required-roots).
+Fixed reads reject `snapshot-v4` before loading the body, even for projects
+without views. Old pins stay in history. Read an old ID with the creating
+build or run `snapshot:create` on the original inputs to get a new ID.
+
 QMX checks each candidate in depth before publication, including live
 refreshes. Ordinary reads check identity, build, checksum, schema and the
 records needed for the answer. A contradiction with a recomputed checksum
@@ -498,6 +503,13 @@ For live exports, repeat `--path` to select analysis roots. A fixed ID rejects
 `snapshot:export` defaults to a text preview. JSON and DOT exports ignore the
 preview limit. JSON includes `scope`, `complete`, `failures`, `coverage`,
 `views`, `viewDetails` and `assignments`, without private freshness data.
+`viewDetails[].policy` includes nonempty `requiredRoots` (directory to layer
+list) and `requiredRootExceptions` (file to reason). `snapshot:diff` reports
+their changes under `policy` even when membership is unchanged. For example,
+`requiredRoots[0].layers[0]` and `requiredRootExceptions[0].reason` refer
+to entries in byte-sorted path order. Saved policy cannot establish that
+the directories and files are present today.
+
 Read `nodes[]` for each declaration, including isolated ones. `status` is
 `declared`, `external` or `unresolved`; `kind`, `file` and `line` are null
 for nodes without a local declaration. Each `edges[]` occurrence keeps its

@@ -111,7 +111,7 @@ This page lists every rule's base estimate side by side, so a reader can ask whe
 
 The component estimate covers all internal references. Each `architecture.cycle-edge` counts as a finding and can fail CI, but adds zero minutes and has zero impact score even when the summary is hidden.
 
-`architecture.view-refinement` uses the 15-minute estimate of `architecture.layer-declaration`.
+`architecture.view-refinement`, `architecture.required-root` and `architecture.stale-root-exception` use the 15-minute estimate of `architecture.layer-declaration`.
 
 ## Discovery Rules
 

@@ -15,6 +15,12 @@
             ],
             "maxItems": 0,
             "properties": {
+                "required_roots": {
+                    "$ref": "#/definitions/f1ad74cf79c8"
+                },
+                "required_root_exceptions": {
+                    "$ref": "#/definitions/dba047a68fce"
+                },
                 "forbid_reach": {
                     "$ref": "#/definitions/879f6ddd062d"
                 },
@@ -60,6 +66,12 @@
                         ],
                         "maxItems": 0,
                         "properties": {
+                            "required_roots": {
+                                "$ref": "#/definitions/f1ad74cf79c8"
+                            },
+                            "required_root_exceptions": {
+                                "$ref": "#/definitions/dba047a68fce"
+                            },
                             "forbid_reach": {
                                 "$ref": "#/definitions/879f6ddd062d"
                             },
@@ -102,6 +114,12 @@
                             }
                         },
                         "patternProperties": {
+                            "^(?:required-roots|requiredRoots)$": {
+                                "$ref": "#/definitions/f1ad74cf79c8"
+                            },
+                            "^(?:required-root-exceptions|requiredRootExceptions)$": {
+                                "$ref": "#/definitions/dba047a68fce"
+                            },
                             "^(?:forbid-reach|forbidReach)$": {
                                 "$ref": "#/definitions/879f6ddd062d"
                             },
@@ -109,7 +127,29 @@
                                 "description": "Use \"coverage\" instead of \"coverage-gap\". The channel remains architecture.coverage-gap.",
                                 "not": {}
                             },
-                            "^<<$": true
+                            "^<<$": true,
+                            "^(?:required_roots|required-roots|requiredRoots)$": {
+                                "patternProperties": {
+                                    "^<<$": true
+                                },
+                                "additionalProperties": {
+                                    "type": [
+                                        "array",
+                                        "object"
+                                    ],
+                                    "minItems": 1,
+                                    "uniqueItems": true,
+                                    "minProperties": 1
+                                }
+                            },
+                            "^(?:required_root_exceptions|required-root-exceptions|requiredRootExceptions)$": {
+                                "patternProperties": {
+                                    "^<<$": true
+                                },
+                                "additionalProperties": {
+                                    "type": "string"
+                                }
+                            }
                         },
                         "additionalProperties": false
                     }
@@ -137,6 +177,12 @@
                 }
             },
             "patternProperties": {
+                "^(?:required-roots|requiredRoots)$": {
+                    "$ref": "#/definitions/f1ad74cf79c8"
+                },
+                "^(?:required-root-exceptions|requiredRootExceptions)$": {
+                    "$ref": "#/definitions/dba047a68fce"
+                },
                 "^(?:forbid-reach|forbidReach)$": {
                     "$ref": "#/definitions/879f6ddd062d"
                 },
@@ -165,7 +211,29 @@
                     "description": "Use \"coverage\" instead of \"coverage-gap\". The channel remains architecture.coverage-gap.",
                     "not": {}
                 },
-                "^<<$": true
+                "^<<$": true,
+                "^(?:required_roots|required-roots|requiredRoots)$": {
+                    "patternProperties": {
+                        "^<<$": true
+                    },
+                    "additionalProperties": {
+                        "type": [
+                            "array",
+                            "object"
+                        ],
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "minProperties": 1
+                    }
+                },
+                "^(?:required_root_exceptions|required-root-exceptions|requiredRootExceptions)$": {
+                    "patternProperties": {
+                        "^<<$": true
+                    },
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                }
             },
             "additionalProperties": false
         },
@@ -6357,6 +6425,24 @@
             },
             "additionalProperties": false
         },
+        "dba047a68fce": {
+            "type": [
+                "object",
+                "array",
+                "null"
+            ],
+            "maxItems": 0,
+            "patternProperties": {
+                "^<<$": true
+            },
+            "additionalProperties": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "pattern": "[^ \t\n\r\u0000\u000b]"
+            }
+        },
         "e107290c7b4b": {
             "type": [
                 "object",
@@ -6425,6 +6511,20 @@
                 "^<<$": true
             },
             "additionalProperties": false
+        },
+        "f1ad74cf79c8": {
+            "type": [
+                "object",
+                "array",
+                "null"
+            ],
+            "maxItems": 0,
+            "patternProperties": {
+                "^<<$": true
+            },
+            "additionalProperties": {
+                "$ref": "#/definitions/5d660e7a63ce"
+            }
         },
         "f36f4c7810e8": {
             "type": [

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use Closure;
-use InvalidArgumentException;
 use LogicException;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
@@ -21,6 +20,9 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * rebinding either input rebuilds all derived facts and clears context memoization.
  * Each ancestry branch includes at most 256 links; a relation beyond that limit
  * is carried as an unresolved cut rather than a complete negative answer.
+ *
+ * @phpstan-import-type Observations from DeclarationRelations
+ * @phpstan-import-type Projection from DeclarationRelations
  */
 final class ClassContextFactory
 {
@@ -36,6 +38,7 @@ final class ClassContextFactory
 
     /** @var array<string, ClassContext> */
     private array $contextCache = [];
+    private bool $localHistory = false;
 
     public private(set) AnalysedDeclarations $analysed;
 
@@ -50,10 +53,26 @@ final class ClassContextFactory
      * @param array<string, true>|null $stated the declared classes whose headers are whole in the graph, when that
      *                                         is not every analysed one. The header of any other declared class is
      *                                         unknown, and no source is asked about it.
+     * @param Projection|null $projection
      */
-    public function __construct(public readonly ?AssignmentWork $work = null, private readonly ?array $stated = null)
-    {
+    public function __construct(
+        public readonly ?AssignmentWork $work = null,
+        private readonly ?array $stated = null,
+        private readonly ?array $projection = null,
+    ) {
         $this->analysed = AnalysedDeclarations::unknown();
+    }
+
+    /** @return Observations */
+    public function observations(): array
+    {
+        return [$this->contextCache, $this->relations?->installed->answers ?? []];
+    }
+
+    /** @return array<string, int>|null First doubtful observation, only for an uninterrupted binding. */
+    public function methodDoubts(): ?array
+    {
+        return $this->localHistory ? $this->implicitStringability?->doubts : null;
     }
 
     public function bindExternalSupertypeSource(?ExternalSupertypeSourceInterface $source): void
@@ -94,13 +113,29 @@ final class ClassContextFactory
     public function cachedObserved(string $observedFqn): ?ClassContext
     {
         $spellings = $this->nameSpellings ?? throw new LogicException('A bound graph is required for context lookup.');
-        if ($observedFqn === '' || $spellings->spellingOf($observedFqn) !== $observedFqn) {
-            throw new InvalidArgumentException('Expected an exact observed class name.');
-        }
-
+        $spellings->requireObserved($observedFqn);
         $this->work?->observedKey($observedFqn);
 
-        return $this->contextCache[SymbolPath::fromClassFqn($observedFqn)->toCanonical()] ?? null;
+        return $this->cachedPath(SymbolPath::fromClassFqn($observedFqn)->toCanonical());
+    }
+
+    /** Reuse already observed, uncontested witnesses without opening an external source. */
+    public function reuseObserved(self $accepted, SymbolPath $class): void
+    {
+        $this->work?->path($class);
+        $key = $class->toCanonical();
+        $observed = $accepted->cachedPath($key);
+        if ($observed !== null) {
+            $this->work?->growing(\count($this->contextCache));
+            $this->localHistory = false;
+            $this->contextCache[$key] = $observed;
+        }
+    }
+
+    /** Optional placement refinement pays for the key itself and never warms the accepted binding. */
+    public function cachedPath(string $canonical): ?ClassContext
+    {
+        return $this->contextCache[$canonical] ?? null;
     }
 
     /**
@@ -118,7 +153,7 @@ final class ClassContextFactory
         foreach ($spellings->assignmentPaths($graph, $metricClasses, $this->analysed) as $path) {
             $this->build($path);
         }
-        (new ContextCoverage($spellings, $this->contextCache))->requireComplete($this->work);
+        (new ContextCoverage($spellings, $this->contextCache))->requireComplete();
         $this->completedForAssignments = true;
     }
 
@@ -133,8 +168,8 @@ final class ClassContextFactory
     public function build(SymbolPath $class): ClassContext
     {
         $this->work?->path($class);
-        $fqn = self::fqnFor($class);
-        if ($fqn === null) {
+        $fqn = trim("{$class->namespace}\\{$class->type}", '\\');
+        if ($fqn === '') {
             return new ClassContext('', '');
         }
 
@@ -143,29 +178,29 @@ final class ClassContextFactory
             return $this->contextCache[$cacheKey];
         }
 
-        return $this->contextCache[$cacheKey] = $this->buildUncached($class, $fqn);
+        return $this->contextCache[$cacheKey] = $this->buildUncached($class, $fqn, $cacheKey);
     }
 
-    private function buildUncached(SymbolPath $class, string $fqn): ClassContext
+    private function buildUncached(SymbolPath $class, string $fqn, string $cacheKey): ClassContext
     {
         if ($this->graph === null) {
             return new ClassContext(
                 $fqn,
-                self::deriveShortName($fqn),
+                ClassContext::deriveShortName($fqn),
                 graphBacked: false,
             );
         }
-        if ($class->type === null || $class->type === '') {
-            return new ClassContext($fqn, self::deriveShortName($fqn));
+        if (\in_array($class->type, [null, ''], true)) {
+            return new ClassContext($fqn, ClassContext::deriveShortName($fqn));
         }
 
         $relations = $this->relations;
         $ancestry = $this->ancestry;
         $stringability = $this->implicitStringability;
-        \assert($relations !== null && $ancestry !== null && $stringability !== null);
+        \assert(isset($relations, $ancestry, $stringability));
 
         $fqn = $relations->spellingOf($fqn);
-        $stringability->apply($fqn);
+        $stringability->apply($fqn, 1 + \count($this->contextCache));
         $parentCuts = [];
         $interfaceCuts = [];
         $parents = $ancestry->parentsOf($fqn, $parentCuts);
@@ -180,15 +215,18 @@ final class ClassContextFactory
             \count($this->contextCache),
         );
 
+        $cuts = ['parentChain' => array_keys($parentCuts), 'interfaces' => array_keys($interfaceCuts)];
+        $known = $stringability->knownFor([$fqn, ...$parents, ...$interfaces], $cacheKey, $cuts);
+
         return new ClassContext(
             $fqn,
-            self::deriveShortName($fqn),
+            ClassContext::deriveShortName($fqn),
             $attributes,
             $interfaces,
             $parents,
-            ancestryCuts: ['parentChain' => array_keys($parentCuts), 'interfaces' => array_keys($interfaceCuts)],
+            ancestryCuts: $cuts,
             memberAttributeFqns: $memberAttributes,
-            implicitStringableKnown: $stringability->knownFor([$fqn, ...$parents, ...$interfaces]),
+            implicitStringableKnown: $known,
             declarationAnalysed: $ancestry->hasOwnDeclarationFacts($fqn),
         );
     }
@@ -213,7 +251,7 @@ final class ClassContextFactory
         $declaredSpelling = null;
         if ($source !== null && $source->isConfigured()) {
             $installDeclares = $installed === null
-                ? static fn(string $fqn): bool => self::sourceDeclares($source, $fqn)
+                ? static fn(string $fqn): bool => self::sourceSpelling($source, $fqn) === ltrim($fqn, '\\')
                 : $installed->declares(...);
             $declaredSpelling = $installed === null
                 ? static fn(string $fqn): ?string => self::sourceSpelling($source, $fqn)
@@ -233,6 +271,7 @@ final class ClassContextFactory
     private function rebuildDerivedFacts(): void
     {
         $this->completedForAssignments = false;
+        $this->localHistory = $this->projection === null;
         $this->contextCache = [];
         $graph = $this->graph;
         $spellings = $this->nameSpellings;
@@ -246,20 +285,13 @@ final class ClassContextFactory
 
         $source = $this->externalSupertypes;
         $lookup = static fn(string $name) => $source?->isConfigured() === true ? $source->supertypesOf($name) : null;
-        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->stated);
+        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->stated, $this->projection);
         $ancestry = new Ancestry($relations, $this->analysed->orStated($this->stated), $this->work);
-        $stringability = new ImplicitStringability($relations, $ancestry, $this->work);
+        $stringability = new ImplicitStringability($relations, $ancestry, $this->work, $this->projection);
         $stringability->applyToDeclarations();
         $this->relations = $relations;
         $this->ancestry = $ancestry;
         $this->implicitStringability = $stringability;
-    }
-
-    private static function sourceDeclares(ExternalSupertypeSourceInterface $source, string $fqn): bool
-    {
-        $facts = $source->supertypesOf($fqn);
-
-        return $facts->placed && $facts->declaredSpelling === ltrim($fqn, '\\');
     }
 
     private static function sourceSpelling(ExternalSupertypeSourceInterface $source, string $fqn): ?string
@@ -267,19 +299,5 @@ final class ClassContextFactory
         $facts = $source->supertypesOf($fqn);
 
         return $facts->placed ? $facts->declaredSpelling : null;
-    }
-
-    private static function fqnFor(SymbolPath $class): ?string
-    {
-        $fqn = trim("{$class->namespace}\\{$class->type}", '\\');
-
-        return $fqn === '' ? null : $fqn;
-    }
-
-    private static function deriveShortName(string $fqn): string
-    {
-        $position = strrpos($fqn, '\\');
-
-        return $position === false ? $fqn : substr($fqn, $position + 1);
     }
 }

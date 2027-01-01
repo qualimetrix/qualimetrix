@@ -79,7 +79,7 @@ final class CollectionPhaseFold
         }
     }
 
-    /** Only the verified roster may publish transport evidence. */
+    /** Publish transport evidence through verified observations, never the failure list. */
     private static function publishedFailure(FileProcessingResult $result): FileProcessingResult
     {
         return $result->observation === null

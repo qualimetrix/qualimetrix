@@ -44,11 +44,31 @@ use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOpti
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Core\Symbol\SymbolLevel;
+use Qualimetrix\Tests\Analysis\Finding\Support\DocumentFixtureOptions;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\Qualimetrix\Analysis\Finding\Contract\Configuration\RuleOptionsBuild::class)]
 final class RuleOptionsBuildTest extends TestCase
 {
+    #[Test]
+    public function itPassesTheSelectedSectionAndResolvedEnablementToOptedInOptions(): void
+    {
+        $metadata = [
+            new RuleMetadata('fixture.policy', DocumentFixtureOptions::class, '', [], false),
+            new RuleMetadata(GotoRule::NAME, CodeSmellOptions::class, '', [], false),
+        ];
+        $document = ResolvedOptionsFixture::document([
+            ['source' => 'config', 'values' => ['rules' => [GotoRule::NAME => ['enabled' => true]], 'disabled_rules' => ['fixture.policy']]],
+        ], AbsolutePath::fromString('/project'), $metadata);
+        $ready = ResolvedOptionsFixture::ready(FindingConfiguration::fromDocument($document), $metadata);
+        $policy = $ready->resolvedOptions?->for('fixture.policy');
+        self::assertInstanceOf(DocumentFixtureOptions::class, $policy);
+        self::assertFalse($policy->isEnabled());
+        self::assertSame($ready->document->get('rules'), $policy->effective);
+        self::assertSame($ready->document->projectPolicy()->get('rules'), $policy->project);
+        self::assertInstanceOf(CodeSmellOptions::class, $ready->resolvedOptions?->for(GotoRule::NAME));
+    }
+
     #[Test]
     public function itRetainsTheAuthoredModeWriterWhenTheFinalModeIsActive(): void
     {

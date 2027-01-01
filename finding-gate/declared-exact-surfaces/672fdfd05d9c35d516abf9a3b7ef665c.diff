@@ -1,0 +1,14 @@
+--- candidate
++++ reference (mapped)
+@@ -1,5 +1,3 @@
+-visible 262
+-::error title=architecture.required-root::View "default": required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
+-
+-invocation-format:github 262
+-::error title=architecture.required-root::View "default": required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
++visible 0
++
++invocation-format:github 0
+@@ -10,1 +8,1 @@
+-2
++0

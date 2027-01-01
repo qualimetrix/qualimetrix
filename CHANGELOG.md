@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Saved analyses now use `snapshot-v5` to preserve required roots and exceptions. Fixed reads reject `snapshot-v4` even without views. Read old IDs with the creating build or run `snapshot:create` again on the original inputs. Pins remain in history (#426).
+- PHP adapters: implement `LayerPolicyPreparationInterface::requiredRootPaths()` and `finishRequiredRoots(object $binding, RequiredRootEvidence $evidence)` to bind the final file observations to the current run. Extend `CollectionOrchestratorInterface::collect()` with a seventh argument `array $requestedSources = []`. Collect source proofs for those original `SplFileInfo::getPathname()` keys mapped to `true`, even when `shouldObserveSources` is false (#426).
 - `coupling.unmatched-ce-limit` and `coupling.unmatched-cbo-limit` now report proven misses as validator errors instead of suppressible warnings, including imported packages. Correct the selector or remove its pair. Drop any inert old entry with `baseline:cleanup baseline.json --remove=<selector-from-report>`; ordinary threshold excesses still support baseline ceilings (#473).
 - Active `coupling.ce` and `coupling.cbo` namespace limits now require `namespace.selection` to make fallback coverage explicit. Add `selection: all` beside `limits` to preserve the previous behaviour, or `selection: named` to check only matched namespaces (#472).
 - PHP integrations: replace `DecisionBand`'s `selector` constructor argument with `selection` containing `mode`, `source`, `removed` and `selector`, or omit it for controls without selection. Implement `selectsNamespace()` and `policyObligations()` on `NamespaceLimitOptionsInterface` for historical subjects and coverage. Remove the `installed` argument to `PopulationIdentity::namespaceLimit()`; installed limits follow the same policy.
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Use `required_roots` per architecture view to catch missing directories, omitted PHP files and declarations in the wrong directory. Document individual omissions with `required_root_exceptions`, review stale exceptions and compare both maps with `snapshot:diff` (#426).
 - `check --strict-policy` requires configured project obligations, refuses scope and rule overrides (3) and fails on missing evidence (4). Text and JSON include policy coverage and known breaches (#417).
 - Set a selector to `false` to remove its inherited pair. `baseline:explain` shows the mode, ignored fallback and removed selectors. Entries outside `named` selection survive stale cleanup.
 - `baseline:explain` now shows own Ce, CBO and distance, selection, applied limits and their sources for a namespace, including quiet results. Use `--format=json` for any subject. Incomplete runs return partial evidence with exit 4 (#418).

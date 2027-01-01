@@ -22,6 +22,9 @@ final class CollectionPhaseOutput
     /** @var list<SourceOutcome>|null */
     public private(set) ?array $observations = null;
 
+    /** @var array<string, SourceOutcome> Verified replies by original pathname; missing entries are unknown. */
+    public private(set) array $requestedObservations = [];
+
     public readonly int $filesAnalyzed;
     public readonly int $filesSkipped;
 
@@ -57,14 +60,18 @@ final class CollectionPhaseOutput
         $this->filesSkipped = \count($this->failures);
     }
 
-    /** @param list<SourceOutcome>|null $observations */
-    public function withObservations(?array $observations): self
+    /**
+     * @param list<SourceOutcome>|null $observations
+     * @param array<string, SourceOutcome> $requestedObservations
+     */
+    public function withObservations(?array $observations, array $requestedObservations = []): self
     {
-        if ($observations === null) {
+        if ($observations === null && $requestedObservations === []) {
             return $this;
         }
         $copy = clone $this;
         $copy->observations = $observations;
+        $copy->requestedObservations = $requestedObservations;
 
         return $copy;
     }

@@ -1,0 +1,80 @@
+--- candidate
++++ reference (mapped)
+@@ -13,6 +13,6 @@
+-        "violationCount": 1,
+-        "errorCount": 1,
+-        "warningCount": 0,
+-        "infoCount": 0,
+-        "techDebtMinutes": 15,
+-        "debtPer1kLoc": 1000
++        "violationCount": 0,
++        "errorCount": 0,
++        "warningCount": 0,
++        "infoCount": 0,
++        "techDebtMinutes": 0,
++        "debtPer1kLoc": 0
+@@ -39,45 +39,0 @@
+-    "policy": {
+-        "sources": [
+-            "defaults",
+-            "composer.json",
+-            "qmx.yaml"
+-        ],
+-        "required": 2,
+-        "evaluated": 2,
+-        "skipped": 0,
+-        "unjudged": 0,
+-        "obligations": [
+-            {
+-                "owner": "architecture.layer-declaration",
+-                "key": "7:default:src/Billing",
+-                "label": "View default, required root src/Billing: billing",
+-                "channel": "architecture.required-root",
+-                "level": "project",
+-                "local": false,
+-                "state": "evaluated",
+-                "reasons": [],
+-                "breaches": [],
+-                "outside": 0
+-            },
+-            {
+-                "owner": "architecture.layer-declaration",
+-                "key": "7:default:src/Orders",
+-                "label": "View default, required root src/Orders: orders",
+-                "channel": "architecture.required-root",
+-                "level": "project",
+-                "local": false,
+-                "state": "evaluated",
+-                "reasons": [],
+-                "breaches": [
+-                    {
+-                        "reference": "architecture.required-root:project::19b83ae5bbac3fb3",
+-                        "channel": "architecture.required-root",
+-                        "message": "View \"default\": required root \"src/Orders\" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\\Billing\\Invoice@src/Orders/Invoice.php \u2014 forbidden ownership [billing].",
+-                        "path": "",
+-                        "line": null
+-                    }
+-                ],
+-                "outside": 0
+-            }
+-        ]
+-    },
+@@ -748,11 +703,7 @@
+-    "violations": [
+-        
+-    ],
+-    "violationsMeta": {
+-        "total": 1,
+-        "shown": 1,
+-        "limit": null,
+-        "truncated": false,
+-        "byRule": {
+-            "architecture.required-root": 1
+-        }
++    "violations": [],
++    "violationsMeta": {
++        "total": 0,
++        "shown": 0,
++        "limit": null,
++        "truncated": false,
++        "byRule": []

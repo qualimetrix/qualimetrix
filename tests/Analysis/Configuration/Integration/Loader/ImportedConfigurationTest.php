@@ -102,8 +102,54 @@ final class ImportedConfigurationTest extends TestCase
         $effective = $this->resolve()->resolved();
         self::assertSame([['domain']], $effective->get('architecture', 'allow', 'app')?->plain());
         self::assertSame([], $effective->get('coupling', 'framework_namespaces')?->plain());
-        self::assertNull($effective->projectPolicy()->get('architecture'));
+        self::assertSame($effective->get('architecture')?->plain(), $effective->projectPolicy()->get('architecture')?->plain());
         self::assertNull($effective->projectPolicy()->get('coupling'));
+    }
+
+    #[Test]
+    public function itMergesRequiredRootsByDirectoryPreservingTheAuthoredSpelling(): void
+    {
+        $this->write('cfg/a.yaml', "architecture:\n  required_roots:\n    src: [base]\n    src/A: [app]\n");
+        $this->write('qmx.yaml', "imports: [cfg/a.yaml]\narchitecture:\n  layers: [{name: app, patterns: [App]}]\n  requiredRoots:\n    src/: [app]\n");
+
+        $document = $this->resolve()->resolved()->projectPolicy();
+        self::assertSame(['src' => ['app'], 'src/A' => ['app']], $document->get('architecture', 'required_roots')?->plain());
+        $writer = $document->get('architecture', 'required_roots', 'src')?->contributors()[0];
+        self::assertSame(['architecture', 'requiredRoots', 'src/'], $writer?->path);
+        self::assertStringEndsWith('qmx.yaml', (string) $writer->origin->locator());
+        self::assertStringEndsWith('cfg/a.yaml', (string) $document->get('architecture', 'required_roots', 'src/A')?->contributors()[0]->origin->locator());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function numericRoots(): iterable
+    {
+        foreach (['0', '0/', '2026', '2026/', '-1', '-1/', '001', '001/'] as $root) {
+            yield 'quoted ' . $root => ["{'$root': [app]}"];
+        }
+        yield 'consecutive keys' => ["{'0': [app], '1': [app]}"];
+        yield 'different spellings' => ["{'0/': [app], '2026': [app]}"];
+        yield 'sequence' => ['[[app], [app]]'];
+    }
+
+    #[Test]
+    #[DataProvider('numericRoots')]
+    public function itRefusesNumericRootsBeforeMergingAnImport(string $roots): void
+    {
+        $this->write('cfg/a.yaml', "architecture:\n  required_roots: $roots\n");
+        $this->write('qmx.yaml', "imports: [cfg/a.yaml]\narchitecture:\n  layers: [{name: app, patterns: [App]}]\n");
+
+        $error = $this->refusal();
+        self::assertStringContainsString('single numeric segment', $error->summary());
+        self::assertStringEndsWith('cfg/a.yaml', (string) $error->sources()[0]->locator());
+    }
+
+    #[Test]
+    public function itAcceptsNumericSegmentsInLongerRequiredRootPaths(): void
+    {
+        $this->write('qmx.yaml', "architecture:\n  views:\n    api:\n      layers: [{name: app, patterns: [App]}]\n      required_roots: {src/2026: [app], 2026/src/: [app]}\n");
+
+        $roots = $this->resolve()->resolved()->get('architecture', 'views', 'api', 'required_roots');
+        self::assertSame(['src/2026' => ['app'], '2026/src' => ['app']], $roots?->plain());
     }
 
     #[Test]

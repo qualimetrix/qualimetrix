@@ -38,12 +38,12 @@ final class WrittenNames
      *
      * @throws ConfigurationRefusal
      */
-    public function nameOf(string $written, AuthoredNode $child, ReadingContext $at, ?NameVocabulary $vocabulary, ?KeyClaims $fixed): string
+    public function nameOf(string $written, AuthoredNode $child, ReadingContext $at, ?NameVocabulary $vocabulary, KeyClaims $claims): string
     {
         $childAt = $at->child($written, $written, $child);
 
-        if ($fixed !== null || $vocabulary === null) {
-            return $fixed?->claim($written, $child) ?? $written;
+        if ($vocabulary === null || $vocabulary->isFixed()) {
+            return $vocabulary === null ? $written : $claims->claim($written, $child);
         }
 
         if (!$vocabulary->isPredicate()) {
@@ -57,7 +57,7 @@ final class WrittenNames
             throw $childAt->refusal($refused->summary, $written, $refused->accepted);
         }
 
-        return $written;
+        return $claims->claimAs($written, $vocabulary->canonicalName($written));
     }
 
     /** @return list<PendingName> */

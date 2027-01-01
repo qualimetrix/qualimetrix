@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
 
+use Composer\InstalledVersions;
 use FilesystemIterator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -11,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
 use Qualimetrix\Analysis\Snapshot\Format\ImageFrame;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
+use Qualimetrix\Core\Version;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseRecords;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
@@ -73,6 +75,33 @@ final class SnapshotCommandsTest extends TestCase
             $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
         }
         rmdir($this->root);
+    }
+
+    #[Test]
+    public function itRefusesTheV4BuildBeforeLazyReadsEvenWithoutAnyViewRows(): void
+    {
+        unlink($this->project . '/qmx.yaml');
+        $created = $this->json(0, 'snapshot:create', 'src', '--workers=0');
+        self::assertSame([], $created['views']);
+        $id = $created['id'];
+        $files = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($files);
+        self::assertCount(1, $files);
+        // The build in the suffix must suffice: no body access or repair is allowed.
+        $parts = ['snapshot-v4', Version::get(), \PHP_VERSION, \PCRE_VERSION, (string) \ini_get('short_open_tag'), [100_000_000, 8_589_934_592, 16_777_216]];
+        foreach (['qualimetrix/qualimetrix', 'nikic/php-parser'] as $package) {
+            $parts[] = InstalledVersions::isInstalled($package) ? InstalledVersions::getReference($package) : null;
+        }
+        $legacy = hash('sha256', json_encode($parts, \JSON_THROW_ON_ERROR));
+        $path = str_replace($this->json(0, 'snapshot:validate', $id)['build'], $legacy, $files[0]);
+        self::assertNotSame($files[0], $path);
+        rename($files[0], $path);
+        file_put_contents($path, 'unreadable body');
+        foreach (['snapshot:show', 'snapshot:validate', 'snapshot:export'] as $command) {
+            self::assertStringContainsString('Incompatible snapshot', $this->json(3, $command, $id)['error']);
+            self::assertSame('unreadable body', file_get_contents($path));
+        }
+        self::assertSame([$path], glob($this->root . '/cache/snapshots/*/*.qmx'));
     }
 
     #[Test]

@@ -1,0 +1,8 @@
+{
+    "id": "required-root",
+    "description": "Invoice moved into Orders while its namespace still assigns it to Billing.",
+    "coverage": "authoritative",
+    "paths": ["src"],
+    "config": "qmx.yaml",
+    "channels": ["architecture.required-root@project"]
+}

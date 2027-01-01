@@ -37,18 +37,18 @@ final readonly class NameSpellingIndex
     {
         $byIdentity = [];
         foreach ($analysedClasses as $class) {
-            $this->add($byIdentity, self::fqn($class));
+            $this->add($byIdentity, AnalysedDeclarations::fqnFor($class));
         }
         foreach ($graph->getClassLikeDeclarations() as $declaration) {
-            $this->add($byIdentity, self::fqn($declaration->logical->symbolPath));
+            $this->add($byIdentity, AnalysedDeclarations::fqnFor($declaration->logical->symbolPath));
         }
         foreach ($graph->getOrdinaryClasses() as $class) {
-            $this->add($byIdentity, self::fqn($class));
+            $this->add($byIdentity, AnalysedDeclarations::fqnFor($class));
         }
         foreach ([$graph->getAllDependencies(), $graph->getDeclarationDependencies()] as $dependencies) {
             foreach ($dependencies as $dependency) {
-                $this->add($byIdentity, self::fqn($dependency->sourceLogical()));
-                $this->add($byIdentity, self::fqn($dependency->targetLogical()));
+                $this->add($byIdentity, AnalysedDeclarations::fqnFor($dependency->sourceLogical()));
+                $this->add($byIdentity, AnalysedDeclarations::fqnFor($dependency->targetLogical()));
             }
         }
 
@@ -138,7 +138,7 @@ final readonly class NameSpellingIndex
     /** @param array<array-key,array<array-key,true>> $seen */
     private function remember(array &$seen, SymbolPath $path): void
     {
-        $this->work?->nestedIndex($seen, $path->namespace);
+        $this->reserveSpelling($seen, $path->namespace);
         $seen[$path->namespace][$path->type] = true;
     }
 
@@ -153,7 +153,7 @@ final readonly class NameSpellingIndex
 
     private function requireMetricClass(SymbolPath $path, AnalysedDeclarations $analysed): void
     {
-        $name = self::fqn($path);
+        $name = AnalysedDeclarations::fqnFor($path);
         if ($name !== null && $this->spellingOf($name) === $name && $analysed->explicitlyContains($name)) {
             $expected = SymbolPath::fromClassFqn($name);
             if ([$path->getType(), $path->namespace, $path->type] === [$expected->getType(), $expected->namespace, $expected->type]) {
@@ -164,6 +164,18 @@ final readonly class NameSpellingIndex
             throw new AssignmentLimit();
         }
         throw new InvalidArgumentException('Expected an exact analysed metric class.');
+    }
+
+    public function isBudgeted(): bool
+    {
+        return $this->work !== null;
+    }
+
+    public function requireObserved(string $fqn): void
+    {
+        if ($fqn === '' || $this->spellingOf($fqn) !== $fqn) {
+            throw new InvalidArgumentException('Expected an exact observed class name.');
+        }
     }
 
     public function spellingOf(string $name): ?string
@@ -185,18 +197,13 @@ final readonly class NameSpellingIndex
             return;
         }
         $identity = ClassNameSpelling::fold($spelling);
-        $this->work?->nestedIndex($index, $identity);
+        $this->reserveSpelling($index, $identity);
         $index[$identity][$spelling] = true;
     }
 
-    private static function fqn(SymbolPath $path): ?string
+    /** @param array<array-key,array<array-key,true>> $index */
+    private function reserveSpelling(array $index, ?string $key): void
     {
-        if ((string) $path->type === '') {
-            return null;
-        }
-
-        return (string) $path->namespace === ''
-            ? $path->type
-            : $path->namespace . '\\' . $path->type;
+        $this->work?->checkMemory(AssignmentWork::growth(\count($index)) + AssignmentWork::growth(\count($index[$key] ?? [])));
     }
 }

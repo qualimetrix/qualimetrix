@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\AllowListBuilder;
 
@@ -66,7 +67,7 @@ final class ArchitectureConfigurationTest extends TestCase
     {
         $config = new ViewDefinition(new LayerRegistry([]), new LayerPolicy([]), CoverageMode::Ignore);
 
-        self::assertNull($config->layerWriters);
+        self::assertNull($config->declarations->layerWriters);
         self::assertSame('', $config->layerWritersSentence());
     }
 
@@ -78,13 +79,13 @@ final class ArchitectureConfigurationTest extends TestCase
             new LayerRegistry([]),
             new LayerPolicy([]),
             CoverageMode::Ignore,
-            layerWriters: $writers,
+            declarations: new ViewDeclarations(layerWriters: $writers),
             named: new NamedView('default', acyclic: false, refines: 'parent'),
         );
 
-        $expanded = $config->withExpansion([], new TemplateEvidence(['module-{module}']), $config->registry()->contextFactory);
+        $expanded = $config->withExpansion(new LayerRegistry([]), new TemplateEvidence(['module-{module}']));
 
-        self::assertSame($writers, $expanded->layerWriters);
+        self::assertSame($writers, $expanded->declarations->layerWriters);
         self::assertSame('default', $expanded->name());
         self::assertSame('architecture.views.default.layers', $expanded->sectionPath('layers'));
         self::assertFalse($expanded->acyclic());

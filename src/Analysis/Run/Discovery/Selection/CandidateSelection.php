@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Discovery\Selection;
 
+use Qualimetrix\Analysis\Run\Discovery\Observation\CandidatePasses;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -27,9 +28,9 @@ final readonly class CandidateSelection
      *
      * @return array{array<string, SplFileInfo>, self}
      */
-    public static function capture(array $candidates, AbsolutePath $root, ?SelectionRoots $roots, ?SelectionCapture $capture = null): array
+    public static function capture(array $candidates, AbsolutePath $root, ?SelectionRoots $roots, ?SelectionCapture $capture = null, ?CandidatePasses $passes = null): array
     {
-        $regularTargets = self::regularTargets($candidates, $capture);
+        $regularTargets = self::regularTargets($candidates, $capture, $passes);
         $files = [];
         $aliases = [];
         $linkTargets = [];
@@ -37,21 +38,23 @@ final readonly class CandidateSelection
             $relative = CandidateAddress::published($file->getPathname(), $root);
             $target = self::alias($file, $relative, $aliases);
             $capture?->published($index, [$relative->value(), $target !== null, $target ?? false]);
-            if ($target !== null) {
-                $loss = self::claimLink($regularTargets, $linkTargets, $target);
-                if ($loss !== null) {
-                    $capture?->discard($index, $loss);
-                    continue;
-                }
-            }
-            if (isset($files[$relative->value()])) {
-                $capture?->discard($index, 'published-collision');
+            $passes?->published($index, $file->getPathname(), [$relative->value(), $target !== null, $target ?? false]);
+            $loss = $target === null ? null : self::claimLink($regularTargets, $linkTargets, $target);
+            if ($loss !== null || isset($files[$relative->value()])) {
+                self::discard($capture, $passes, $index, $loss);
                 continue;
             }
             $files[$relative->value()] = $file;
         }
 
         return [$files, new self(\count($files), SelectedSources::capture($roots, $files, $aliases))];
+    }
+
+    private static function discard(?SelectionCapture $capture, ?CandidatePasses $passes, int $index, ?string $loss): void
+    {
+        $loss ??= 'published-collision';
+        $capture?->discard($index, $loss);
+        $passes?->discard($index, $loss);
     }
 
     /**
@@ -95,13 +98,14 @@ final readonly class CandidateSelection
      *
      * @return array<string, true>
      */
-    private static function regularTargets(array $candidates, ?SelectionCapture $capture): array
+    private static function regularTargets(array $candidates, ?SelectionCapture $capture, ?CandidatePasses $passes): array
     {
         $targets = [];
         foreach ($candidates as $file) {
             $link = $file->isLink();
             $target = !$link && $file->isFile() ? realpath($file->getPathname()) : false;
             $capture?->candidate([$file->getPathname(), $link, $target]);
+            $passes?->candidate([$file->getPathname(), $link, $target]);
             if ($target !== false) {
                 $targets[$target] = true;
             }

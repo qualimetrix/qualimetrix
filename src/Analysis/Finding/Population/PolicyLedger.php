@@ -11,7 +11,10 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation;
 
-/** @phpstan-import-type Answer from PolicyCoverage */
+/**
+ * @phpstan-import-type Answer from PolicyCoverage
+ * @phpstan-import-type Evidence from PolicyCoverage
+ */
 final class PolicyLedger
 {
     /** @var array<string, array<string, PolicyObligation>> */
@@ -108,8 +111,9 @@ final class PolicyLedger
     /**
      * @param list<string> $reasons
      * @param list<Finding> $breaches
+     * @param list<Evidence> $evidence
      */
-    public function record(string $owner, string $key, array $reasons, array $breaches, ?string $skipped, int $outside = 0): void
+    public function record(string $owner, string $key, array $reasons, array $breaches, ?string $skipped, int $outside = 0, array $evidence = []): void
     {
         if ($this->frozen !== null) {
             throw new LogicException('Policy coverage has already been published.');
@@ -120,6 +124,7 @@ final class PolicyLedger
         $item = $this->pending[$owner][$key];
         self::validateReasons($reasons, $skipped, $breaches);
         $details = self::details($item, $breaches);
+        $observations = array_map(self::observation(...), $evidence);
         array_push($this->recorded, ...$breaches);
         unset($this->pending[$owner][$key]);
         $this->answers[] = [
@@ -128,6 +133,22 @@ final class PolicyLedger
             'reasons' => $skipped === null ? $reasons : [$skipped],
             'breaches' => $details,
             'outside' => $outside,
+            ...($observations === [] ? [] : ['evidence' => $observations]),
+        ];
+    }
+
+    /**
+     * Copy each value to detach references held by the producer.
+     *
+     * @param Evidence $entry
+     *
+     * @return Evidence
+     */
+    private static function observation(array $entry): array
+    {
+        return [
+            'view' => $entry['view'], 'root' => $entry['root'], 'file' => $entry['file'],
+            'reason' => $entry['reason'], 'source' => $entry['source'], 'status' => $entry['status'],
         ];
     }
 

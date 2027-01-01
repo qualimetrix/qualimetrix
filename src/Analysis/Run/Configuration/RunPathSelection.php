@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
+use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\PathsAuthorship;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectSourceSelection;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -38,9 +39,23 @@ final class RunPathSelection
         if ($effective === $project) {
             return new ProjectSourceSelection($paths, coversProject: true);
         }
-        if (!self::sameFilters($document)) {
+        if (self::exclusions($project->get(ConfigSchema::EXCLUDE)?->plain()) !== self::exclusions($effective->get(ConfigSchema::EXCLUDE)?->plain())) {
             return new ProjectSourceSelection($paths, changed: true);
         }
+        $selection = self::comparePaths($document, $autoloadDev, $paths);
+        $included = $effective->get(ConfigSchema::INCLUDE_GENERATED)?->plain() === true;
+        if ($included === ($project->get(ConfigSchema::INCLUDE_GENERATED)?->plain() === true)) {
+            return $selection;
+        }
+
+        return $selection->withGeneratedOverride($included ? GeneratedFilePolicy::Include : GeneratedFilePolicy::Exclude);
+    }
+
+    /** @param list<AbsolutePath> $paths */
+    private static function comparePaths(ConfigurationDocument $document, AutoloadDevPolicy $autoloadDev, array $paths): ProjectSourceSelection
+    {
+        $effective = $document->resolved();
+        $project = $effective->projectPolicy();
         $projectDev = $project->get(ConfigSchema::INCLUDE_AUTOLOAD_DEV)?->plain() === true ? AutoloadDevPolicy::Include : AutoloadDevPolicy::Exclude;
         $written = $project->get(ConfigSchema::PATHS);
         if ($projectDev === $autoloadDev && $written === $effective->get(ConfigSchema::PATHS)) {
@@ -54,17 +69,6 @@ final class RunPathSelection
         }
 
         return ProjectSourceSelection::compared($paths, $expected, $autoloadDev, $projectDev, $authorship);
-    }
-
-    private static function sameFilters(ConfigurationDocument $document): bool
-    {
-        $effective = $document->resolved();
-        $project = $effective->projectPolicy();
-        if (($project->get(ConfigSchema::INCLUDE_GENERATED)?->plain() === true) !== ($effective->get(ConfigSchema::INCLUDE_GENERATED)?->plain() === true)) {
-            return false;
-        }
-
-        return self::exclusions($project->get(ConfigSchema::EXCLUDE)?->plain()) === self::exclusions($effective->get(ConfigSchema::EXCLUDE)?->plain());
     }
 
     /**

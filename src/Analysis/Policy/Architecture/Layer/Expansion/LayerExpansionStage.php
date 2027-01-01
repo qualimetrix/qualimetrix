@@ -71,9 +71,23 @@ final class LayerExpansionStage
     public function __construct(
         ?TupleExtractor $tupleExtractor = null,
         ?LayerInstantiator $layerInstantiator = null,
+        private readonly bool $placement = false,
     ) {
         $this->tupleExtractor = $tupleExtractor ?? new TupleExtractor();
         $this->layerInstantiator = $layerInstantiator ?? new LayerInstantiator();
+    }
+
+    /** @param array{entries:list<LayerDefinition|TemplateLayerDefinition>,path:string} $input */
+    public static function replay(string $view, array $input, ClassSet $classes, int $limit, int &$total): LayerExpansionResult|string
+    {
+        try {
+            return (new self(placement: true))->expandViews([$view => $input], $classes, $limit, $total)[$view];
+        } catch (AssignmentLimit $failure) {
+            if (!$failure->expansionOnly) {
+                throw $failure;
+            }
+            return $failure->getMessage() === '' ? 'Template instance could not be constructed.' : $failure->getMessage();
+        }
     }
 
     /** Builds the refusal noise every throw site in this class shares: a position under the resolved document. */
@@ -98,6 +112,17 @@ final class LayerExpansionStage
      */
     public function expand(array $entriesByView, ClassSet $classes, int $maxExpansion): array
     {
+        $total = 0;
+        return $this->expandViews($entriesByView, $classes, $maxExpansion, $total);
+    }
+
+    /**
+     * @param array<string,array{entries:list<LayerDefinition|TemplateLayerDefinition>,path:string}> $entriesByView
+     *
+     * @return array<string,LayerExpansionResult>
+     */
+    private function expandViews(array $entriesByView, ClassSet $classes, int $maxExpansion, int &$total): array
+    {
         $private = $classes->contextFactory->work !== null;
         if ($maxExpansion < 1) {
             if ($private) {
@@ -111,19 +136,19 @@ final class LayerExpansionStage
 
         $results = [];
         $counts = $private ? null : array_fill_keys(array_keys($entriesByView), null);
-        $total = 0;
+        $limitReason = $this->placement ? "Template expansion exceeded architecture.max_expanded_layers ($maxExpansion)." : '';
         foreach ($entriesByView as $view => $input) {
             if ($counts !== null) {
                 $counts[$view] = 0;
             }
-            $reserveOne = static function (string $template, int $templateOrdinal) use (&$counts, &$total, $view, $maxExpansion): void {
+            $reserveOne = static function (string $template, int $templateOrdinal) use (&$counts, &$total, $view, $maxExpansion, $limitReason): void {
                 ++$total;
                 if ($counts !== null) {
                     $counts[$view] = ($counts[$view] ?? 0) + 1;
                 }
                 if ($total > $maxExpansion) {
                     if ($counts === null) {
-                        throw new AssignmentLimit();
+                        throw new AssignmentLimit($limitReason, expansionOnly: true);
                     }
                     $details = [];
                     foreach ($counts as $name => $observed) {
@@ -158,6 +183,7 @@ final class LayerExpansionStage
         $expandedLayers = [];
         $templates = new TemplateEvidence();
         $provisionalLayers = [];
+        $conditionalOwners = [];
         /** @var array<string, LayerDefinition|TemplateLayerDefinition> */
         $seenNames = [];
 
@@ -169,19 +195,26 @@ final class LayerExpansionStage
                     $work->bytes(\strlen($entry->name));
                     (new MembershipWork($work))->evaluation($entry, 0);
                 }
-                self::recordName($seenNames, $entry->name(), $entry, $view, $path);
+                $this->recordName($seenNames, $entry->name(), $entry, $view, $path);
                 $expandedLayers[] = $entry;
 
                 continue;
             }
 
-            $observation = $this->tupleExtractor->collect($entry, $classes, $reserveOne, $expandedLayers);
+            $observation = $this->tupleExtractor->collect(
+                $entry,
+                $classes,
+                $reserveOne,
+                $expandedLayers,
+                $this->placement ? ['optional' => $provisionalLayers, 'conditional' => $conditionalOwners] : null,
+            );
+            self::retainWitnesses($conditionalOwners, $observation, $work?->checkpoint);
             ['tuples' => $tuples, 'provisional' => $provisional] = $observation;
             $templates = $templates->with($entry->nameTemplate(), $observation);
 
             foreach ($tuples as $index => $tuple) {
                 $concreteLayer = $this->layerInstantiator->instantiate($entry, $tuple, $path);
-                self::recordName($seenNames, $concreteLayer->name(), $entry, $view, $path);
+                $this->recordName($seenNames, $concreteLayer->name(), $entry, $view, $path);
                 if (isset($provisional[$index])) {
                     $provisionalLayers[$concreteLayer->name()] = true;
                 }
@@ -189,7 +222,20 @@ final class LayerExpansionStage
             }
         }
 
-        return new LayerExpansionResult($expandedLayers, $templates, $provisionalLayers);
+        return new LayerExpansionResult($expandedLayers, $templates, $provisionalLayers, $conditionalOwners);
+    }
+
+    /**
+     * @param array<string,string> $owners
+     * @param array{conditional?:array<string,string>} $observation
+     * @param (Closure(int):void)|null $checkpoint
+     */
+    private static function retainWitnesses(array &$owners, array $observation, ?Closure $checkpoint): void
+    {
+        foreach ($observation['conditional'] ?? [] as $fqn => $name) {
+            $checkpoint?->__invoke(1024 + 80 * \count($owners));
+            $owners[$fqn] = $name;
+        }
     }
 
     /**
@@ -197,11 +243,11 @@ final class LayerExpansionStage
      *
      * @param-out array<string, LayerDefinition|TemplateLayerDefinition> $seenNames
      */
-    private static function recordName(array &$seenNames, string $name, LayerDefinition|TemplateLayerDefinition $entry, string $view, ?string $path): void
+    private function recordName(array &$seenNames, string $name, LayerDefinition|TemplateLayerDefinition $entry, string $view, ?string $path): void
     {
         if (isset($seenNames[$name])) {
             if ($path === null) {
-                throw new AssignmentLimit();
+                throw new AssignmentLimit($this->placement ? 'Template expansion produced a duplicate layer name.' : '', expansionOnly: true);
             }
             self::refuse($path, \sprintf(
                 'LayerExpansionStage: layer name "%s" produced by %s collides with %s in view "%s". '

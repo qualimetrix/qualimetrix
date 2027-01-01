@@ -27,9 +27,7 @@ use Symfony\Component\Process\Process;
  * scope, so `--report=git:staged` turned the gate a user had switched on into
  * a green build with nothing printed to say what had happened.
  *
- * The run is deliberately made from a temporary repository with nothing
- * staged: an empty scope is the sharpest form of the narrowing, and it does
- * not depend on what the developer running the suite happens to have staged.
+ * The repository starts with nothing staged so a test can request an empty scope.
  */
 final class CheckCommandProjectScopedGateTest extends TestCase
 {
@@ -136,6 +134,47 @@ final class CheckCommandProjectScopedGateTest extends TestCase
 
         $scoped = $this->runCheck(['--report' => 'git:staged']);
         self::assertStringNotContainsString(self::FILE_SCOPED_CHANNEL, $scoped->getDisplay());
+    }
+
+    #[Test]
+    public function itJudgesWorkingCopyPlacementAcrossPartialStagingAndHistoricalReports(): void
+    {
+        file_put_contents('qmx.yaml', <<<'YAML'
+            paths: [src]
+            architecture:
+              layers:
+                - {name: covered, patterns: ['Demo\A']}
+                - {name: other, patterns: ['Demo\B']}
+              required_roots: {src: [covered]}
+            YAML);
+        foreach ([
+            ['add', 'src'],
+            ['commit', '-m', 'Initial classes'],
+        ] as $arguments) {
+            (new Process(['git', ...$arguments], $this->tempDir))->mustRun();
+        }
+        $this->writeClass('A', '        return 2;');
+        (new Process(['git', 'commit', '-am', 'Change A'], $this->tempDir))->mustRun();
+        $this->writeClass('B', '        return 3;');
+        (new Process(['git', 'add', 'src/B.php'], $this->tempDir))->mustRun();
+        $this->writeClass('B', '        return 4;');
+
+        $keys = [];
+        foreach ([[], ['--report' => 'git:staged'], ['--report' => 'git:HEAD~1..HEAD', '--report-strict' => true]] as $options) {
+            $tester = $this->runCheck($options + ['--only-rule' => ['architecture.required-root'], '--format' => 'json', '--rule-opt' => [], '--fail-on' => 'none']);
+            self::assertSame(self::EXIT_ERROR, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
+            $result = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame(['architecture.required-root'], array_column($result['violations'], 'channel'));
+            self::assertStringContainsString('src/B.php', $result['violations'][0]['message']);
+            $keys[] = $result['violations'][0]['occurrence'];
+        }
+        self::assertNotEmpty($keys[0]);
+        self::assertSame([$keys[0], $keys[0], $keys[0]], $keys);
+        $movement = $this->runCheck(['--report' => 'git:staged', '--format' => 'json', '--rule-opt' => [], '--fail-on' => 'none']);
+        self::assertSame(4, $movement->getStatusCode());
+        $report = json_decode($movement->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(1, $report['policy']['evaluated']);
+        self::assertSame($keys[0], $report['violations'][0]['occurrence']);
     }
 
     private function writeClass(string $name, string $body): void

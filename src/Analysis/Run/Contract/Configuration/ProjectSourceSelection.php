@@ -14,7 +14,7 @@ final readonly class ProjectSourceSelection
      * @param list<AbsolutePath> $paths
      * @param list<string> $requiredFiles Canonical inferred file targets that must win during discovery.
      */
-    public function __construct(public array $paths, public bool $changed = false, public bool $coversProject = false, private array $requiredFiles = []) {}
+    public function __construct(public array $paths, public bool $changed = false, public bool $coversProject = false, private array $requiredFiles = [], public bool $additive = false) {}
 
     /**
      * An added root can disprove a missing selector without preserving a measurement.
@@ -34,7 +34,7 @@ final readonly class ProjectSourceSelection
         }
         $changed = $effective !== $project || array_diff($paths, $expected) !== [];
 
-        return new self($paths, $changed, coversProject: true);
+        return new self($paths, $changed, coversProject: true, additive: $changed);
     }
 
     /**
@@ -58,6 +58,13 @@ final readonly class ProjectSourceSelection
         return new self($paths, changed: true, coversProject: true, requiredFiles: $required);
     }
 
+    public function withGeneratedOverride(GeneratedFilePolicy $policy): self
+    {
+        $additive = $policy === GeneratedFilePolicy::Include && (!$this->changed || $this->additive);
+
+        return new self($this->paths, changed: true, additive: $additive);
+    }
+
     /** @param list<AbsolutePath> $paths */
     public function narrowTo(array $paths): self
     {
@@ -65,7 +72,7 @@ final readonly class ProjectSourceSelection
             return new self($paths, changed: true);
         }
 
-        return new self($paths, $this->changed, $this->coversProject, $this->requiredFiles);
+        return new self($paths, $this->changed, $this->coversProject, $this->requiredFiles, $this->additive);
     }
 
     /** @param list<AbsolutePath> $paths */
@@ -74,13 +81,14 @@ final readonly class ProjectSourceSelection
         return array_diff($this->paths, $paths) === [] && array_diff($paths, $this->paths) === [];
     }
 
-    /** @return array{changed: bool, covered: bool} */
+    /** @return array{changed: bool, covered: bool, additive: bool} */
     public function proof(ProjectScopeState $state, ProjectScopeUniverse $universe, DiscoveredProjectFiles $files): array
     {
         $sources = $files->candidates->sources;
 
         return [
             'changed' => $this->changed,
+            'additive' => $this->additive,
             'covered' => $this->coversProject && $state === ProjectScopeState::Covered && $universe->namespaceMapUsable
                 && $files->skippedEntries === [] && $sources !== null && $sources->coversDeclaredRoots
                 && $sources->roots->declared->requiresAll($this->requiredFiles),

@@ -427,6 +427,21 @@ function table(array $rows, string $language): string
 
     $removable = [];
     foreach ($rows as $row) {
+        // The architecture section judges each written entry before the generic merge.
+        $entry = match ($row['path']) {
+            'architecture.required_roots.<name>', 'architecture.views.<name>.required_roots.<name>' => $language === 'ru'
+                ? ['непустой список разных имён слоёв', 'Последняя запись для каталога заменяет весь список.']
+                : ['nonempty list of distinct layer names', 'The last entry for the directory replaces the whole list.'],
+            'architecture.required_root_exceptions.<name>', 'architecture.views.<name>.required_root_exceptions.<name>' => $language === 'ru'
+                ? ['строка с непробельным символом', 'Последняя запись для файла заменяет причину.']
+                : ['nonblank string', 'The last entry for the file replaces the reason.'],
+            default => null,
+        };
+        if ($entry !== null) {
+            $refused = $language === 'ru' ? 'Отказ до объединения.' : 'Refused before merging.';
+            $lines[] = ['`' . $row['path'] . '`', ...$entry, $refused, $refused];
+            continue;
+        }
         if ($row['node']->map->removalNotice !== null) {
             $removable[$row['path']] = true;
         }
