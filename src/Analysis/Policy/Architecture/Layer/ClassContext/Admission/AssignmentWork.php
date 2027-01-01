@@ -23,7 +23,7 @@ final class AssignmentWork
     /** @param (Closure(int):void)|null $checkpoint */
     public function __construct(private int $entries, private int $bytes, public readonly ?Closure $checkpoint = null)
     {
-        if ($entries < 1 || $bytes < 1) {
+        if (min($entries, $bytes) < 1) {
             throw new AssignmentLimit();
         }
     }
@@ -121,7 +121,7 @@ final class AssignmentWork
 
     private static function charge(int &$remaining, int $amount, int $repeat, int $copies = 1): void
     {
-        if ($amount < 0 || $repeat < 0 || $copies < 1 || ($repeat > 0 && $amount > intdiv(intdiv($remaining, $copies), $repeat))) {
+        if (min($amount, $repeat) < 0 || $copies < 1 || ($repeat > 0 && $amount > intdiv(intdiv($remaining, $copies), $repeat))) {
             throw new AssignmentLimit();
         }
         $remaining -= $amount * $repeat * $copies;
