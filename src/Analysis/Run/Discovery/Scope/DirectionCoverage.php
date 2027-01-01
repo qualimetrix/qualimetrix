@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Run\Discovery\Scope;
 use Closure;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerAutoloadSection;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestReadState;
+use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
 use Qualimetrix\Core\Path\AbsolutePath;
 
@@ -20,16 +21,16 @@ final class DirectionCoverage
     /** @var array<string, string> Physical file targets awaiting a winning candidate. */
     private array $pending = [];
     private ?ClassmapOmissions $classmap = null;
+    private bool $hasNamespaceMap = false;
+    private bool $includeDevelopment = false;
 
     /** @param Closure(string, string): bool $admit */
     public function __construct(private readonly Closure $admit) {}
 
-    public function classmap(ProjectScopeUniverse $universe): ?ClassmapOmissions
+    /** Optimized Composer loaders also build classmaps from PSR-4 and PSR-0 directories. */
+    public function begin(AutoloadDevPolicy $development): ClassmapOmissions
     {
-        $facts = $universe->manifestFacts;
-        if (($facts->production->mappings['classmap'] ?? []) === [] && ($facts->development->mappings['classmap'] ?? []) === []) {
-            return null;
-        }
+        $this->includeDevelopment = $development === AutoloadDevPolicy::Include;
 
         return $this->classmap ??= new ClassmapOmissions($this->admit);
     }
@@ -82,7 +83,7 @@ final class DirectionCoverage
             return;
         }
         if (is_dir($physical) && $kind !== 'files') {
-            $this->directory($physical, $kind, $label, $visited);
+            $this->directory($physical, $kind, $section, $visited);
             return;
         }
         if (!ComposerTarget::supportedFile($kind, $target, $physical)) {
@@ -95,9 +96,13 @@ final class DirectionCoverage
     }
 
     /** @param array<string, true> $visited */
-    private function directory(string $physical, string $kind, string $label, array $visited): void
+    private function directory(string $physical, string $kind, string $section, array $visited): void
     {
-        $problem = $kind === 'classmap' ? $this->classmap?->problem($physical) : null;
+        if ($kind === 'psr-4' && ($section === 'autoload' || $this->includeDevelopment)) {
+            $this->hasNamespaceMap = true;
+        }
+        $label = $section . ' ' . $kind;
+        $problem = $this->classmap?->problem($physical);
         if ($problem !== null) {
             $this->gap($label . ' ' . $problem);
         } elseif (!isset($visited['run:' . $physical]) && !self::removed($physical, $visited)) {
@@ -130,6 +135,9 @@ final class DirectionCoverage
         }
         $this->pending = [];
         $this->classmap = null;
+        if (!$this->hasNamespaceMap) {
+            $this->gap('Proving absence requires an applicable PSR-4 directory in the project autoload policy.');
+        }
         if ($skipped > 0) {
             $this->gap('Some selected entries could not be inspected.');
         }

@@ -7,7 +7,7 @@ namespace Qualimetrix\Analysis\Run\Discovery\Scope;
 use Closure;
 use Qualimetrix\Core\Path\AbsolutePath;
 
-/** Match omissions to enclosing physical classmap roots, never to the target of an omitted link. */
+/** Match omissions to enclosing Composer directories by the physical parent of the entry, including links. */
 final class ClassmapOmissions
 {
     /** @var array<string, string> */

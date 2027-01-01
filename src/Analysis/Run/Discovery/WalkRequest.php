@@ -26,7 +26,7 @@ final readonly class WalkRequest
         public ?CandidatePasses $passes = null,
     ) {
         $this->directions = $passes?->direction?->coverage;
-        $this->classmap = $this->directions?->classmap($run->projectScope->universe);
+        $this->classmap = $this->directions?->begin($run->autoloadDevPolicy);
     }
 
     public function pruned(string $zone, string $parent, ?EntryKind $kind = null): void

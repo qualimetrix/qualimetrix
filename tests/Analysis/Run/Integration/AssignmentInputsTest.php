@@ -155,7 +155,7 @@ final class AssignmentInputsTest extends TestCase
     #[TestWith(['{"psr-4":{"Unrelated\\\\":"other/"}}'])]
     public function itRequiresRunVisitsForEachDevelopmentPopulation(string $development): void
     {
-        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"classmap":["required"]},"autoload-dev":' . $development . '}');
+        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"psr-4":{"":"required"}},"autoload-dev":' . $development . '}');
         foreach ([['required'], ['other', 'required']] as $paths) {
             $this->start(GeneratedFilePolicy::Include, paths: $paths, direction: true);
             $scope = $this->finish($this->collect())->directionScope;
@@ -179,7 +179,9 @@ final class AssignmentInputsTest extends TestCase
     public function itSeparatesOutsideProbesDamagedTargetsAndConfirmedAbsence(string $manifest, bool $covered): void
     {
         $root = $this->root->value();
-        file_put_contents($root . '/composer.json', $manifest);
+        $records = json_decode($manifest, true, flags: \JSON_THROW_ON_ERROR);
+        $records['autoload']['psr-4'] = ['' => 'required'];
+        file_put_contents($root . '/composer.json', json_encode($records, \JSON_THROW_ON_ERROR));
         file_put_contents($root . '/boot.inc', '<?php class Boot {}');
         symlink('required', $root . '/alias');
         symlink('absent', $root . '/missing-link');
@@ -206,10 +208,13 @@ final class AssignmentInputsTest extends TestCase
     }
 
     #[Test]
-    #[TestWith(['vendor'])]
-    #[TestWith(['node_modules'])]
-    #[TestWith(['.git'])]
-    public function itTracksOnlyOverlappingClassmapFloorsWithoutListingThem(string $directory): void
+    #[TestWith(['vendor', 'classmap'])]
+    #[TestWith(['node_modules', 'classmap'])]
+    #[TestWith(['.git', 'classmap'])]
+    #[TestWith(['vendor', 'psr-4'])]
+    #[TestWith(['node_modules', 'psr-0'])]
+    #[TestWith(['.git', 'psr-4'])]
+    public function itTracksOnlyOverlappingAutoloadFloorsWithoutListingThem(string $directory, string $kind): void
     {
         $root = $this->root->value();
         $blocked = "$root/other/nested/$directory";
@@ -217,7 +222,8 @@ final class AssignmentInputsTest extends TestCase
         file_put_contents("$blocked/Hidden.php", '<?php class Hidden {}');
         symlink('other', "$root/alias");
         foreach (['required', 'alias', 'other/nested'] as $map) {
-            file_put_contents("$root/composer.json", json_encode(['autoload-dev' => ['classmap' => [$map]]], \JSON_THROW_ON_ERROR));
+            $locations = $kind === 'classmap' ? [$map] : ['Dev\\' => $map];
+            file_put_contents("$root/composer.json", json_encode(['autoload' => ['psr-4' => ['' => 'required']], 'autoload-dev' => [$kind => $locations]], \JSON_THROW_ON_ERROR));
             foreach ([false, true] as $enabled) {
                 $native = new EntryInspector();
                 $spy = self::createStub(EntryInspectorInterface::class);
@@ -238,8 +244,31 @@ final class AssignmentInputsTest extends TestCase
                 self::assertNotNull($scope);
                 self::assertSame($map === 'required', $scope->problem === null);
                 self::assertSame($map === 'required', $scope->omissions === []);
+                if ($map !== 'required') {
+                    self::assertStringContainsString('autoload-dev ' . $kind, $scope->problem ?? '');
+                }
                 self::assertArrayHasKey('other/Base.php', $scope->verifiedFiles);
             }
+        }
+    }
+
+    #[Test]
+    #[TestWith(['psr-4', 'other/nested/Only.inc'])]
+    #[TestWith(['psr-0', 'other/nested'])]
+    public function itAttributesAnExcludedOptimizedSourceOnlyToTheEnclosingMap(string $kind, string $exclude): void
+    {
+        $root = $this->root->value();
+        mkdir("$root/other/nested");
+        file_put_contents("$root/target.inc", '<?php class Hidden {}');
+        symlink('../../target.inc', "$root/other/nested/Only.inc");
+        foreach (['required', 'other'] as $map) {
+            $records = ['autoload' => ['psr-4' => ['' => 'required']], 'autoload-dev' => [$kind => ['Dev\\' => $map]]];
+            file_put_contents("$root/composer.json", json_encode($records, \JSON_THROW_ON_ERROR));
+            $this->start(GeneratedFilePolicy::Include, direction: true, exclude: $exclude);
+            $scope = $this->finish($this->collect())->directionScope;
+            self::assertNotNull($scope);
+            self::assertSame($map === 'required', $scope->problem === null);
+            self::assertArrayHasKey('other/Base.php', $scope->verifiedFiles);
         }
     }
 
@@ -252,7 +281,7 @@ final class AssignmentInputsTest extends TestCase
     public function itChecksTheLinkNameInsideTheClassmapEvenWhenRemoved(string $file, ?string $exclude, bool $gap): void
     {
         $root = $this->root->value();
-        file_put_contents("$root/composer.json", '{"autoload-dev":{"classmap":["other/"]}}');
+        file_put_contents("$root/composer.json", '{"autoload":{"psr-4":{"":"required"}},"autoload-dev":{"classmap":["other/"]}}');
         mkdir("$root/other/nested");
         file_put_contents("$root/target.inc", '<?php class Hidden {}');
         symlink('../../target.inc', "$root/other/nested/$file");
@@ -350,7 +379,7 @@ final class AssignmentInputsTest extends TestCase
     #[TestWith(['other'])]
     public function itSurveysRemovedCodeForDirectionsAlone(?string $exclude): void
     {
-        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"classmap":["required","other"]}}');
+        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"psr-4":{"":"required"},"classmap":["other"]}}');
         file_put_contents($this->base, "<?php\n// @generated\nnamespace Removed;\nclass Base {}");
         $this->start(GeneratedFilePolicy::Exclude, direction: true, exclude: $exclude);
         $removed = $this->discovery->measuredScope->judgement()->removedCode();
