@@ -57,9 +57,12 @@ final class RootAudit
             $audit = new self($policy, $context, $budget, $gaps, $name, $pending);
             if ($problem === null) {
                 try {
-                    $index = $audit->inspect($view, $evidence, $index);
+                    $index ??= PhysicalDeclarations::collect($context, $evidence, $budget, $gaps);
                     if ($index === null) {
                         $problem = 'No final evidence for this graph.';
+                    } else {
+                        $audit->directories($index->evidence);
+                        $audit->files($index, ...ViewBinding::placement($view, $index->safe));
                     }
                 } catch (AssignmentLimit) {
                     $problem = 'Required root work or memory limit reached.';
@@ -68,20 +71,6 @@ final class RootAudit
             array_push($findings, ...$audit->publish($evidence, $problem));
         }
         return $findings;
-    }
-
-    private function inspect(ViewDefinition $view, ?RequiredRootEvidence $evidence, ?PhysicalDeclarations $index): ?PhysicalDeclarations
-    {
-        if ($evidence === null) {
-            return null;
-        }
-        $index ??= PhysicalDeclarations::collect($this->context, $evidence, $this->work, $this->gaps);
-        if ($index !== null) {
-            $this->directories($evidence);
-            $this->files($evidence, $index, ...ViewBinding::placement($view, $index->safe));
-        }
-
-        return $index;
     }
 
     /** @return array<string, string> Pending root => ledger key. */
@@ -111,6 +100,11 @@ final class RootAudit
                 $answer->breach('missing', $root, 'required directory is missing');
             }
         }
+        $this->descendantGaps($evidence);
+    }
+
+    private function descendantGaps(RequiredRootEvidence $evidence): void
+    {
         foreach ($evidence->gaps as $path => $reason) {
             $this->work->assignment->record([$path]);
             $root = $this->policy->deepestRoot((string) $path);
@@ -121,9 +115,9 @@ final class RootAudit
     }
 
     /** @param Closure(SymbolPath):non-empty-list<string|null> $owners */
-    private function files(RequiredRootEvidence $evidence, PhysicalDeclarations $index, Closure $owners, int $layers): void
+    private function files(PhysicalDeclarations $index, Closure $owners, int $layers): void
     {
-        foreach ($evidence->files as $file => $state) {
+        foreach ($index->evidence->files as $file => $state) {
             $this->work->assignment->record([$file]);
             $answer = $this->answers[$this->policy->deepestRoot($file)] ?? null;
             if ($answer === null || $this->gaps->gap($file) !== null) {

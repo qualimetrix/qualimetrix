@@ -18,15 +18,16 @@ final readonly class PhysicalDeclarations
      */
     private function __construct(
         private RootWork $budget,
+        public RequiredRootEvidence $evidence,
         private array $byFile,
         private array $ambiguous,
         public ?UncontestedFacts $safe,
     ) {}
 
-    public static function collect(AnalysisContext $context, RequiredRootEvidence $evidence, RootWork $budget, RootGaps $gaps): ?self
+    public static function collect(AnalysisContext $context, ?RequiredRootEvidence $evidence, RootWork $budget, RootGaps $gaps): ?self
     {
         $graph = $context->dependencyGraph;
-        if ($graph === null) {
+        if ($graph === null || $evidence === null) {
             return null;
         }
         $byFile = $ambiguous = [];
@@ -52,7 +53,7 @@ final readonly class PhysicalDeclarations
         }
         unset($seen);
 
-        return new self($budget, $byFile, $ambiguous, $conflicts === [] ? null : new UncontestedFacts($graph, $conflicts, $work));
+        return new self($budget, $evidence, $byFile, $ambiguous, $conflicts === [] ? null : new UncontestedFacts($graph, $conflicts, $work));
     }
 
     /** @param Closure(SymbolPath):non-empty-list<string|null> $owners */
