@@ -248,6 +248,13 @@ without an exception is an error. Include the files in the project inputs
 or [explain individual omissions](#root-exceptions).
 Even a file containing only functions must be analysed or excused.
 
+An ancestor, duplicate declaration or template witness in another file can
+change the layer of a required class. Placement therefore checks the inputs
+of ordinary discovery and can reread selected files outside the required
+directories. Those files acquire no placement obligation of their own.
+If their evidence is incomplete, the report keeps any independent directory,
+omission and placement errors.
+
 An unreadable directory, an uncertain link, changed input or failed inspection
 can leave a root unjudged. The extra traversal, file verification and reporting
 have separate limits on work, bytes and available memory. A policy too large
@@ -286,7 +293,12 @@ An exception leaves a gap in what you know about consumers of a layer.
 `architecture.stale-root-exception` is an ordinary project warning from
 `architecture.layer-declaration`. Remove the entry when a complete project
 check shows that the file is gone, renamed or already analysed. Running
-locally with `--include-generated` alone cannot establish that. If status
+locally with `--include-generated` alone cannot establish that. A gap in
+the file survey of the owning root withholds the warning. A gap assigned
+to a separate nested root in this view affects only that nested root.
+Incomplete collection or an interrupted final comparison affects every
+exception. Doubt about layer membership alone does not affect file status.
+If status
 is unknown, the check withholds the warning and baseline cleanup cannot
 assume an old warning has expired. This channel follows `fail_on`, selection
 and baseline rules and adds no strict obligation.
