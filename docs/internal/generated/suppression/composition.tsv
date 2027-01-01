@@ -161,7 +161,7 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Symbol/SymbolPath.php	Q
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Symbol/SymbolType.php	Qualimetrix\Core\Symbol\SymbolType	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Reporting/Contract/Formatting/FormatterContext.php	Qualimetrix\Reporting\Contract\Formatting\FormatterContext	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Reporting/Contract/Report/Report.php	Qualimetrix\Reporting\Contract\Report\Report	error	1
-rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Document/Provenance.php	Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	warning	1
+rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Document/Provenance.php	Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Document/Schema/NodeSchema.php	Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema	warning	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/ConfigurationOrigin.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/ConfigurationRefusal.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	error	1
@@ -230,7 +230,7 @@ suppression	src/Analysis/Run/Contract/Configuration/GeneratedFilePolicy.php	code
 suppression	src/Analysis/Run/Discovery/EntryInspector.php	code-smell.error-suppression	src/Analysis/Run/Discovery/EntryInspector.php	Qualimetrix\Analysis\Run\Discovery\EntryInspector::canList	warning	1
 suppression	src/Analysis/Run/Discovery/EntryInspector.php	code-smell.error-suppression	src/Analysis/Run/Discovery/EntryInspector.php	Qualimetrix\Analysis\Run\Discovery\EntryInspector::inspect	warning	1
 suppression	src/Analysis/Run/Discovery/EntryInspector.php	code-smell.error-suppression	src/Analysis/Run/Discovery/EntryInspector.php	Qualimetrix\Analysis\Run\Discovery\EntryInspector::inspectLink	warning	1
-suppression	src/Analysis/Run/Discovery/EntryInspector.php	code-smell.error-suppression	src/Analysis/Run/Discovery/EntryInspector.php	Qualimetrix\Analysis\Run\Discovery\EntryInspector::list	warning	1
+suppression	src/Analysis/Run/Discovery/EntryInspector.php	code-smell.error-suppression	src/Analysis/Run/Discovery/EntryInspector.php	Qualimetrix\Analysis\Run\Discovery\EntryInspector::listBounded	warning	1
 suppression	src/Analysis/Run/Discovery/GeneratedFileFilter.php	code-smell.error-suppression	src/Analysis/Run/Discovery/GeneratedFileFilter.php	Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter::isGenerated	warning	1
 suppression	src/Analysis/Run/Discovery/RemovedNamespaceText.php	code-smell.error-suppression	src/Analysis/Run/Discovery/RemovedNamespaceText.php	Qualimetrix\Analysis\Run\Discovery\RemovedNamespaceText::read	warning	1
 suppression	src/Analysis/Run/Discovery/WalkedEntryOutcome.php	code-smell.boolean-argument	src/Analysis/Run/Discovery/WalkedEntryOutcome.php	Qualimetrix\Analysis\Run\Discovery\WalkedEntryOutcome::result	warning	2
