@@ -49,6 +49,27 @@ final class RequiredRootsTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(["{name: trusted, implements: ['\\Trusted']}", "exclude: {implements: ['\\Trusted']}"])]
+    #[TestWith(["{name: negative, patterns: ['App\\Billing'], exclude: {implements: ['\\Trusted']}}", "implements: ['\\Trusted'], match: all"])]
+    public function itRejectsEveryPossibleOwnerWhenTemplateAndStaticTestsAreComplementary(string $first, string $conditions): void
+    {
+        file_put_contents($this->root . '/src/Billing/Invoice.php', '<?php namespace App\Billing; class Invoice extends \Missing {}');
+        $config = <<<YAML
+            paths: [src]
+            architecture:
+              layers:
+                - $first
+                - {name: 'region-{m}', patterns: ['App\\{m}\\**'], $conditions}
+                - {name: orders, patterns: ['App']}
+              required_roots: {src/Billing: [orders]}
+            YAML;
+        file_put_contents($this->root . '/qmx.yaml', $config);
+        $report = $this->check(2, '--strict-policy');
+        self::assertSame(1, $report['policy']['evaluated']);
+        self::assertCount(1, $report['policy']['obligations'][0]['breaches']);
+    }
+
+    #[Test]
     #[TestWith([''])]
     #[TestWith(['class BAD {}'])]
     public function itCannotCertifyAClassThroughATemporarilyReplacedParentOutsideItsRoot(string $sibling): void

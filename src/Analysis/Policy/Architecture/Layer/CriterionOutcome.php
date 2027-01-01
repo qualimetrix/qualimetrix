@@ -38,4 +38,16 @@ enum CriterionOutcome
     case Matches;
     case DoesNotMatch;
     case Undecidable;
+
+    public function excluding(self $negative): self
+    {
+        if ($this === self::DoesNotMatch) {
+            return $this;
+        }
+        return match ($negative) {
+            self::Matches => self::DoesNotMatch,
+            self::Undecidable => self::Undecidable,
+            self::DoesNotMatch => $this,
+        };
+    }
 }

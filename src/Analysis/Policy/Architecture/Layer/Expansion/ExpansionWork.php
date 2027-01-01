@@ -13,7 +13,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 /** Admission precedes pattern splitting, capture extraction and substitution. */
 final readonly class ExpansionWork
 {
-    public function __construct(private AssignmentWork $work) {}
+    public function __construct(public AssignmentWork $work) {}
 
     /** A single allowance across the views replayed from cached live witnesses. */
     public static function placementBudget(): AssignmentWork
@@ -75,6 +75,22 @@ final readonly class ExpansionWork
     public function binding(int $count): void
     {
         $this->work->growing($count);
+    }
+
+    /**
+     * One additional match, including the two candidate maps and the retained open clauses.
+     *
+     * @param list<string> ...$clauses
+     */
+    public function candidate(int $count, int $nameLength, array ...$clauses): void
+    {
+        $this->work->reserve(1, upcoming: 32_768 + 2 * AssignmentWork::growth($count) + 32 * $nameLength);
+        foreach ($clauses as $patterns) {
+            $this->work->reserve(\count($patterns));
+            foreach ($patterns as $pattern) {
+                $this->work->checkMemory(32_768 + 32 * $nameLength + 16 * \strlen($pattern));
+            }
+        }
     }
 
     /** Reserve the extra substitution and the per-template index before retaining a conditional witness. */

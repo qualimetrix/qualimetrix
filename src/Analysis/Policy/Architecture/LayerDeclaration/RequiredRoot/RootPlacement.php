@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot;
 
+use Closure;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 
-/** Reuse the declaration index across views; never retry a refused allocation. */
+/**
+ * Reuse the declaration index across views; never retry a refused allocation.
+ *
+ * @phpstan-import-type Refinement from ViewBinding
+ */
 final class RootPlacement
 {
+    /** @var Refinement|null */
+    private ?Closure $refinement = null;
     private ?PhysicalDeclarations $index = null;
     private ?string $problem = null;
 
@@ -48,7 +55,11 @@ final class RootPlacement
     private function files(string $name, array $pending, RootWork $work, PhysicalDeclarations $index): void
     {
         $view = $this->views[$name];
-        [$owners, $layers] = ViewBinding::placement($view, $index->safe, $index->evidence->supportProblem);
+        $problem = $index->evidence->supportProblem;
+        if ($problem === null) {
+            $this->refinement ??= ViewBinding::refinement();
+        }
+        [$owners, $layers] = ViewBinding::placement($view, $index->safe, $this->refinement, $problem);
         foreach ($index->evidence->files as $file => $state) {
             $work->assignment->record([$file]);
             if ($state !== 'analyzed') {

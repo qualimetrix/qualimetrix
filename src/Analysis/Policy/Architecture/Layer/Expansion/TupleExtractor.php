@@ -67,6 +67,32 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 final class TupleExtractor
 {
     /**
+     * The concrete criteria answer membership under each alternative. Only
+     * actual observation captures can make a provisional instance mandatory
+     * for the class reaching it. A match on a non-capturing pattern cannot.
+     *
+     * @param list<LayerDefinition|TemplateLayerDefinition> $entries
+     *
+     * @return iterable<string,string> Concrete name => originating template.
+     */
+    public static function ownInstances(array $entries, ClassContext $context, ExpansionWork $work): iterable
+    {
+        foreach ($entries as $entry) {
+            if (!$entry instanceof TemplateLayerDefinition) {
+                continue;
+            }
+            $work->work->checkMemory(16384);
+            $work->template($entry, 1);
+            foreach (self::witnesses($entry, [$context], $work) as [$tuple, , $removed]) {
+                if ($removed !== CriterionOutcome::Matches) {
+                    $work->conditional($entry->nameTemplate, $context->fqn, 0);
+                    yield CapturePattern::applySubstitution($entry->nameTemplate, $tuple) => $entry->nameTemplate;
+                }
+            }
+        }
+    }
+
+    /**
      * Collects the distinct observed binding tuples for the template, lex-
      * sorted by the template's variable order.
      *
@@ -155,12 +181,7 @@ final class TupleExtractor
 
         [$captureProducing, $nonCapturePatterns] = self::splitPatterns($membership->patterns, $work);
 
-        if ($captureProducing === []) {
-            // TemplateLayerDefinition's invariant guarantees at least one
-            // capture-producing pattern, but defend against future contract
-            // drift.
-            return;
-        }
+        \assert($captureProducing !== []);
 
         foreach ($contexts as $context) {
             if ($context->fqn === '') {

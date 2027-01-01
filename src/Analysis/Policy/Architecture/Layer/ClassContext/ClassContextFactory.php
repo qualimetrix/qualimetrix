@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use Closure;
-use InvalidArgumentException;
 use LogicException;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
@@ -94,13 +93,10 @@ final class ClassContextFactory
     public function cachedObserved(string $observedFqn): ?ClassContext
     {
         $spellings = $this->nameSpellings ?? throw new LogicException('A bound graph is required for context lookup.');
-        if ($observedFqn === '' || $spellings->spellingOf($observedFqn) !== $observedFqn) {
-            throw new InvalidArgumentException('Expected an exact observed class name.');
-        }
-
+        $spellings->requireObserved($observedFqn);
         $this->work?->observedKey($observedFqn);
 
-        return $this->contextCache[SymbolPath::fromClassFqn($observedFqn)->toCanonical()] ?? null;
+        return $this->cachedPath(SymbolPath::fromClassFqn($observedFqn)->toCanonical());
     }
 
     /** Reuse already observed, uncontested witnesses without opening an external source. */
@@ -108,10 +104,17 @@ final class ClassContextFactory
     {
         $this->work?->path($class);
         $key = $class->toCanonical();
-        if (isset($accepted->contextCache[$key])) {
+        $observed = $accepted->cachedPath($key);
+        if ($observed !== null) {
             $this->work?->growing(\count($this->contextCache));
-            $this->contextCache[$key] = $accepted->contextCache[$key];
+            $this->contextCache[$key] = $observed;
         }
+    }
+
+    /** Optional placement refinement pays for the key itself and never warms the accepted binding. */
+    public function cachedPath(string $canonical): ?ClassContext
+    {
+        return $this->contextCache[$canonical] ?? null;
     }
 
     /**

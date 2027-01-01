@@ -13,20 +13,36 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\UncontestedFacts
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\PlacementAlternatives;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\UncertainPlacement;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
-/** Both sides expand the same configuration with independent class contexts. */
+/**
+ * Both sides expand the same configuration with independent class contexts.
+ *
+ * @phpstan-import-type Owners from PlacementAlternatives
+ * @phpstan-import-type Entries from PlacementAlternatives
+ *
+ * @phpstan-type Refinement Closure(LayerRegistry,SymbolPath,Entries,Owners):Owners
+ */
 final readonly class ViewBinding
 {
+    /** @return Refinement One allowance for the full execution, across all views. */
+    public static function refinement(): Closure
+    {
+        return (new PlacementAlternatives(new ExpansionWork(ExpansionWork::placementBudget())))->refine(...);
+    }
+
     /**
      * Rebuild the original ordered entries, including templates that had no
      * witnesses in the merged graph. A disputed exclusion may restore one.
      *
+     * @param Refinement|null $refinement Only for a live run with proven supporting inputs.
+     *
      * @return array{Closure(SymbolPath):list<string|null>, int}
      */
-    public static function placement(ViewDefinition $view, ?UncontestedFacts $facts, ?string $supportProblem = null): array
+    public static function placement(ViewDefinition $view, ?UncontestedFacts $facts, ?Closure $refinement = null, ?string $supportProblem = null): array
     {
         if ($supportProblem !== null) {
             return UncertainPlacement::forEntries($view->entries());
@@ -34,7 +50,7 @@ final readonly class ViewBinding
         $accepted = $view->registry();
         $classes = $view->templates->placementClasses;
         if ($facts === null && $classes === null) {
-            return [$accepted->possibleOwners(...), \count($view->layers())];
+            return [self::resolver($accepted, $view, $refinement), \count($view->layers())];
         }
         $layers = $view->layers();
         $provisional = $accepted->provisionalLayers;
@@ -50,13 +66,29 @@ final readonly class ViewBinding
             $expanded = (new LayerExpansionStage(placement: true))->expand($input, $witnesses, $accepted->expansionLimit)[$view->name()];
             // A changed witness can change the layer list even for other classes.
             $isolated = new LayerRegistry($expanded->expandedLayers, $witnesses->contextFactory, $expanded->provisionalLayers);
-            $owners = static fn(SymbolPath $class): array => self::placementOwners($isolated, $class, $expanded->conditionalOwners);
+            $owners = self::resolver($isolated, $view, $refinement, $expanded->conditionalOwners);
             return [$owners, \count($expanded->expandedLayers)];
         }
         \assert($facts !== null);
         $isolated = new LayerRegistry($layers, $facts->contexts, $provisional);
-        $owners = static fn(SymbolPath $class): array => ($facts->affects($class) ? $isolated : $accepted)->possibleOwners($class);
+        $isolatedOwners = self::resolver($isolated, $view, $refinement);
+        $acceptedOwners = self::resolver($accepted, $view, $refinement);
+        $owners = static fn(SymbolPath $class): array => ($facts->affects($class) ? $isolatedOwners : $acceptedOwners)($class);
         return [$owners, \count($layers)];
+    }
+
+    /**
+     * @param Refinement|null $refinement
+     * @param array<string,string> $conditional
+     *
+     * @return Closure(SymbolPath):Owners
+     */
+    private static function resolver(LayerRegistry $registry, ViewDefinition $view, ?Closure $refinement, array $conditional = []): Closure
+    {
+        return static function (SymbolPath $class) use ($registry, $view, $refinement, $conditional): array {
+            $owners = self::placementOwners($registry, $class, $conditional);
+            return $refinement === null || \count($owners) === 1 ? $owners : $refinement($registry, $class, $view->entries(), $owners);
+        };
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
+use Closure;
 use LogicException;
 
 /**
@@ -56,22 +57,57 @@ final readonly class CriteriaEvaluation
      */
     public function outcome(MatchMode $mode): CriterionOutcome
     {
+        return self::combine($mode, \count($this->matched), \count($this->undecidable), $this->declaredKinds);
+    }
+
+    /**
+     * @param Closure(MatchedCriterionKind):list<string> $operands
+     *
+     * @return Closure(int):CriterionOutcome
+     */
+    public function alternatives(MatchMode $mode, UnresolvedCriteria $facts, Closure $operands): Closure
+    {
+        $fixed = $this->outcome($mode);
+        if ($fixed !== CriterionOutcome::Undecidable) {
+            return static fn(int $alternative): CriterionOutcome => $fixed;
+        }
+        $answers = [];
+        foreach ($this->undecidable as $kind) {
+            $answers[] = $facts->disjunction($kind, $operands($kind));
+        }
+        return fn(int $alternative): CriterionOutcome => $this->refined($mode, $answers, $alternative);
+    }
+
+    /** @param list<Closure(int):CriterionOutcome> $answers */
+    private function refined(MatchMode $mode, array $answers, int $alternative): CriterionOutcome
+    {
+        $hits = \count($this->matched);
+        $open = 0;
+        foreach ($answers as $answer) {
+            $outcome = $answer($alternative);
+            $hits += (int) ($outcome === CriterionOutcome::Matches);
+            $open += (int) ($outcome === CriterionOutcome::Undecidable);
+        }
+        return self::combine($mode, $hits, $open, $this->declaredKinds);
+    }
+
+    private static function combine(MatchMode $mode, int $decided, int $open, int $declared): CriterionOutcome
+    {
         if ($mode === MatchMode::Any) {
-            if ($this->matched !== []) {
+            if ($decided !== 0) {
                 return CriterionOutcome::Matches;
             }
 
-            return $this->undecidable === [] ? CriterionOutcome::DoesNotMatch : CriterionOutcome::Undecidable;
+            return $open === 0 ? CriterionOutcome::DoesNotMatch : CriterionOutcome::Undecidable;
         }
 
-        $decided = \count($this->matched);
-        if ($decided === $this->declaredKinds) {
+        if ($decided === $declared) {
             return CriterionOutcome::Matches;
         }
 
         // Every declared kind is either a hit or unanswerable: the ones left
         // would decide the spec, and the run cannot say which way.
-        if ($this->undecidable !== [] && $decided + \count($this->undecidable) === $this->declaredKinds) {
+        if ($open !== 0 && $decided + $open === $declared) {
             return CriterionOutcome::Undecidable;
         }
 

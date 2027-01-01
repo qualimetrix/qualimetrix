@@ -113,18 +113,19 @@ final class LayerExpansionStage
         $results = [];
         $counts = $private ? null : array_fill_keys(array_keys($entriesByView), null);
         $total = 0;
+        $limitReason = $this->placement ? "Template expansion exceeded architecture.max_expanded_layers ($maxExpansion)." : '';
         foreach ($entriesByView as $view => $input) {
             if ($counts !== null) {
                 $counts[$view] = 0;
             }
-            $reserveOne = function (string $template, int $templateOrdinal) use (&$counts, &$total, $view, $maxExpansion): void {
+            $reserveOne = static function (string $template, int $templateOrdinal) use (&$counts, &$total, $view, $maxExpansion, $limitReason): void {
                 ++$total;
                 if ($counts !== null) {
                     $counts[$view] = ($counts[$view] ?? 0) + 1;
                 }
                 if ($total > $maxExpansion) {
                     if ($counts === null) {
-                        throw new AssignmentLimit($this->placement ? "Template expansion exceeded architecture.max_expanded_layers ($maxExpansion)." : '');
+                        throw new AssignmentLimit($limitReason);
                     }
                     $details = [];
                     foreach ($counts as $name => $observed) {
