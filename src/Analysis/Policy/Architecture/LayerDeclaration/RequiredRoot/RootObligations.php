@@ -18,14 +18,26 @@ final class RootObligations
     public static function resolve(?ResolvedValueInterface $project, ?ResolvedValueInterface $effective, ?string $disabled): array
     {
         $declared = RequiredRootsDecoder::fromSection($project);
-        $local = $active = RequiredRootsDecoder::fromSection($effective);
+        $active = RequiredRootsDecoder::fromSection($effective);
         if ($declared === [] && $active === []) {
             return [];
         }
         self::checkSize($declared, $project);
         self::checkSize($active, $effective);
-        $before = self::layers($project);
-        $after = self::layers($effective);
+        return self::reconcile($declared, $active, self::layers($project), self::layers($effective), $disabled);
+    }
+
+    /**
+     * @param array<string, RequiredRoots> $declared
+     * @param array<string, RequiredRoots> $active
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     *
+     * @return list<PolicyObligation>
+     */
+    private static function reconcile(array $declared, array $active, array $before, array $after, ?string $disabled): array
+    {
+        $local = $active;
         $items = [];
         foreach ($declared as $name => $policy) {
             $reason = $disabled ?? self::replacement(
