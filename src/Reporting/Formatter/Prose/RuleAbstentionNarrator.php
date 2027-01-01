@@ -7,6 +7,7 @@ namespace Qualimetrix\Reporting\Formatter\Prose;
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage;
 use Qualimetrix\Analysis\Finding\Contract\Population\RuleAbstention;
+use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Publication\PublishedUtf8;
 
@@ -46,8 +47,10 @@ final readonly class RuleAbstentionNarrator
             $prefix = '  ' . ($item->local ? 'Local ' : '') . $item->describe() . ' — ';
             foreach (self::details($answer) as $detail) {
                 $lines[] = PublishedUtf8::singleLine($prefix . $detail);
-                // A policy label can be much larger than all its observations.
-                $prefix = '    ';
+                // Project-wide details share one potentially large policy label.
+                if ($item->level === SymbolLevel::Project) {
+                    $prefix = '    ';
+                }
             }
         }
         return $lines;
