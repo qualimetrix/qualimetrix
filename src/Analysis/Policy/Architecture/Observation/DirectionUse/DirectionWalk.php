@@ -29,6 +29,7 @@ final class DirectionWalk
     /** @var array<string, array<string, LayerMatch|null>> */
     private array $assignments = [];
     private bool $finished = false;
+    private bool $ranked = false;
 
     public function __construct(private readonly ViewSet $views)
     {
@@ -72,6 +73,7 @@ final class DirectionWalk
             $population = new DirectionPopulation($graph, $evidence, $context->projectScope, $work, $context->collectionComplete);
             $tallies = $this->tallies($population);
             $this->scan($this->edges, $population, $tallies);
+            $this->ranked = true;
             foreach ($tallies as $tally) {
                 $tally->finish();
             }
@@ -132,7 +134,7 @@ final class DirectionWalk
         foreach ($this->questions as $questions) {
             foreach ($questions as $question) {
                 if ($question->used) {
-                    $question->partialRanking = true;
+                    $question->partialRanking = $question->partialRanking || !$this->ranked;
                 } else {
                     $question->uncertainty ??= $reason;
                 }

@@ -69,6 +69,27 @@ final class DirectionWalkTest extends TestCase
     }
 
     #[Test]
+    public function itPaysForRepeatedEndpointLookupsWithoutRebuildingTheirKeys(): void
+    {
+        $name = 'Reader' . str_repeat('x', 100);
+        $answer = $this->walk(array_fill(0, 100, $name), bytes: 80_000);
+        self::assertTrue($answer->used);
+        self::assertFalse($answer->partialRanking);
+        self::assertSame(1, $answer->site()['line'] ?? null);
+    }
+
+    #[Test]
+    public function itKeepsTheCompleteRankingWhenOnlyPopulationFinalizationRunsOutOfWork(): void
+    {
+        $budget = new AssignmentWork(10_000, 1_000_000);
+        $full = $this->walk(['Reader'], budget: $budget);
+        $short = $this->walk(['Reader'], entries: 10_000 - $budget->entries - 1);
+        self::assertTrue($short->used);
+        self::assertSame($full->site(), $short->site());
+        self::assertFalse($short->partialRanking);
+    }
+
+    #[Test]
     public function itLeavesTheEntireSiteAllowanceAvailableToTheOnlyWitness(): void
     {
         $section = self::POLICY;
@@ -141,7 +162,7 @@ final class DirectionWalkTest extends TestCase
      * @param list<string> $names
      * @param array<string,mixed> $section
      */
-    private function walk(array $names, int $entries = 1_000_000, int $bytes = 1_000_000, int $siteBytes = 8_388_608, array $section = self::POLICY): DirectionWitness
+    private function walk(array $names, int $entries = 1_000_000, int $bytes = 1_000_000, int $siteBytes = 8_388_608, array $section = self::POLICY, ?AssignmentWork $budget = null): DirectionWitness
     {
         $target = self::body('Api\\Service', 'lib/Service.php');
         $bodies = ['Service' => $target];
@@ -166,7 +187,7 @@ final class DirectionWalkTest extends TestCase
         $evidence = new RequiredRootEvidence(['src' => true], [], [], directionScope: new DirectionScopeEvidence(null, $verified, []));
         $walk = new DirectionWalk($views);
         (new EdgeEvidenceWalk($views, $context, []))->collect($walk);
-        $walk->collect($context, $evidence, new AssignmentWork($entries, $bytes), $siteBytes);
+        $walk->collect($context, $evidence, $budget ?? new AssignmentWork($entries, $bytes), $siteBytes);
         return array_values($walk->questions)[0][0];
     }
 

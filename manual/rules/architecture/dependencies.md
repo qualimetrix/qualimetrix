@@ -405,7 +405,11 @@ files. If `tests/` could contain the only consumer, scanning just `src/`
 can give `unknown` even with a passing required root. Include the missing
 paths in project configuration. A file exception does not prove absence.
 An unresolved target, a vendor-only layer or an ambiguous assignment can
-also prevent a decision. A verified site survives unrelated gaps.
+also prevent a decision. A site counts through a gap only if both owners
+are certain. An unscanned directory or a parse failure can hide another
+declaration with different capitalization. If that spelling could change
+a case-sensitive layer match, the answer can be `unknown` even with a
+visible reference. In that case a reserve cannot be declared stale.
 
 On a completed run, a known error gives exit 2 even with `--fail-on=none`.
 If a proven site cannot fit in the report, the answer is `unknown` and

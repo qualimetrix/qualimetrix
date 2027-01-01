@@ -110,6 +110,21 @@ final class DirectionUseTest extends TestCase
     }
 
     #[Test]
+    public function itRequiresAnInvariantOwnerWhenDevelopmentCodeCouldChangeTheSpelling(): void
+    {
+        mkdir("$this->root/dev", 0o700);
+        file_put_contents("$this->root/composer.json", '{"autoload":{"psr-4":{"App\\\\":"src/"}},"autoload-dev":{"classmap":["dev/"]}}');
+        $this->client('public Gateway $gateway;');
+        $reserve = "\n    reserves: [{category: directions, from: client, to: api, reason: 'Release window'}]";
+        $this->configure(self::CONFIG . $reserve);
+        self::assertSame('unknown', $this->answer(4, '--strict-policy')['status']);
+        // A missing declaration can change case but cannot change segment lengths.
+        $invariant = str_replace(['App\Client\**', 'App\Api\**'], ['*\??????\**', '*\???\**'], self::CONFIG);
+        $this->configure($invariant . $reserve);
+        self::assertSame('witnessed', $this->answer(2, '--strict-policy')['status']);
+    }
+
+    #[Test]
     public function itKeepsAProvenSiteBesideAnIndependentMissingDirectory(): void
     {
         $this->client('public Gateway $gateway;');

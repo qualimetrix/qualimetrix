@@ -17,7 +17,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final class DirectionOwners
 {
-    /** @var array<string, Owners> */
+    /** @var array<string, array<string, Owners>> Exact class components, without folding or joining them on a hit. */
     private array $cache = [];
     /** @var Closure(SymbolPath):(list<string|null>|string) */
     private readonly Closure $resolve;
@@ -52,33 +52,43 @@ final class DirectionOwners
     public function possible(SymbolPath $path): ?array
     {
         $work = $this->population->work;
-        $work->path($path);
-        $key = $path->toCanonical();
-        if (\array_key_exists($key, $this->cache)) {
-            return $this->cache[$key];
+        $work->reserve(1);
+        $namespace = (string) $path->namespace;
+        $type = (string) $path->type;
+        if (\array_key_exists($type, $this->cache[$namespace] ?? [])) {
+            return $this->cache[$namespace][$type];
         }
+        $work->path($path);
         $work->growing(\count($this->cache));
+        $work->growing(\count($this->cache[$namespace] ?? []));
+        return $this->cache[$namespace][$type] = $this->resolveOwners($path);
+    }
+
+    /** @return Owners */
+    private function resolveOwners(SymbolPath $path): ?array
+    {
+        $work = $this->population->work;
         $work->reserve(1 + $this->layers + \count($this->view->layers()), upcoming: 1024 + 128 * $this->layers);
         $registry = $this->view->registry();
-        if ($registry->contextFactory->cachedPath($key) === null) {
-            return $this->cache[$key] = null;
+        if ($registry->contextFactory->cachedPath($path->toCanonical()) === null) {
+            return null;
         }
         $ordinary = $registry->possibleOwners($path, $this->placement->scan->layer(...));
         $owners = $this->confirm($path, $ordinary);
         if (\is_string($owners)) {
-            return $this->cache[$key] = null;
+            return null;
         }
         $set = [];
         foreach ([$ordinary, $owners] as $list) {
             foreach ($list as $layer) {
                 if ($layer !== null && str_contains($layer, '{')) {
-                    return $this->cache[$key] = null;
+                    return null;
                 }
                 $set[$layer ?? ''] = true;
             }
         }
 
-        return $this->cache[$key] = $set;
+        return $set;
     }
 
     /**

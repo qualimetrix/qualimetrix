@@ -1,5 +1,7 @@
 # Architecture decisions
 
+Update decisions in place; Git keeps history.
+
 ## Which layer owns a class
 
 **The first matching layer wins.** Specificity scoring overrides author intent.
@@ -26,9 +28,10 @@ the result would depend on the local PHP version and extensions.
 
 ## Templates
 
-**An instance needs a possible owner.** Earlier layers can absorb every
-witness. Ignore sibling instances during creation: their order is alphabetical.
-The first still wins overlaps.
+**An instance exists only if it can own a class.** A binding whose classes all
+belong to earlier layers becomes no layer. Classes in doubt still create one.
+This check ignores the other instances of the same template, whose order is
+alphabetical, not the author's; an overlap still goes to the first of them.
 
 **A partly absorbed template is silent.** A finding would fire on correct
 configurations, where the shared layer is intended. `snapshot:views:explain`
@@ -42,9 +45,7 @@ criterion would be copied into every instance as one net over the whole project.
 
 ## Views and permissions
 
-**Only verified internal sites prove use.** Required roots cannot bound all
-consumers. Check both Composer sections before declaring absence; opaque
-container operations remain outside static evidence.
+**Permission audits need both Composer sections.** Required roots cannot bound consumers.
 
 **Views are independent partitions.** Each has its own assignments, permissions
 and findings; the graph and class facts are shared. `refines` checks containment
