@@ -544,6 +544,16 @@ final class RequiredRootVerdictTest extends TestCase
         [$owners] = \Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding::placement($view, null);
         self::assertSame(['region-Sales', 'orders'], $owners($class));
         self::assertSame(['region-Sales'], $view->registry()->possibleOwners($class));
+        $witnesses = $view->templates->placementClasses;
+        self::assertNotNull($witnesses);
+        $work = $witnesses()->contextFactory->work;
+        self::assertNotNull($work);
+        try {
+            $work->reserve(4_000_001);
+            self::fail('Expected the live witness budget to refuse excess work.');
+        } catch (AssignmentLimit $failure) {
+            self::assertSame(AssignmentLimit::WITNESS, $failure->getCode());
+        }
         foreach ([[$one, $two], [$two, $one]] as $pair) {
             $answer = $this->judge($section, $evidence, [$target, ...$pair], [$edge])->answers[0];
             self::assertSame('evaluated', $answer['state']);

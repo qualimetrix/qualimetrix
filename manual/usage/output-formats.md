@@ -549,6 +549,12 @@ only, with no synthetic `publication.invalid-utf8` record. Prose repairs the
 whole body as one published string and preserves literal percentages; structured
 formats count repaired fields. These counts need not be equal across formats.
 
+In a structured field containing invalid bytes, repair also encodes every
+literal `%` as `%25` to preserve the original field. For example, a root
+diagnostic renders a line feed as `%0A` before publication. If the same
+message contains byte `FF`, JSON shows `%FF%250A` for those two adjacent
+inputs and prose shows `%FF%0A`. The repair count refers to the field.
+
 
 `json.violations`, `json.topIssues` and HTML use the same finding record keys:
 `file`, `line`, `symbol`, `channel`, `subject`, `view`, `occurrence`, `edge`, `namespace`, `namespaces`,

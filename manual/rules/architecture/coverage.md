@@ -276,6 +276,10 @@ allowances. Retries share the request allowance. Only supporting checks omit
 the verified project directory prefix when counting path bytes. Long relative
 names, outside paths, retries or shared memory limits can still stop a check
 below 100,000 files. Memory estimates include full paths.
+For short paths, allow roughly 20 KiB per additional analysed file with
+header checks. This conservative reservation accumulates across passes
+and can exceed the measured heap increase. If the diagnostic names the
+memory reservation, try `--memory-limit=1G` on a machine with enough RAM.
 
 Final rereads allow 256 MiB each for required and
 supporting files, including one end-of-file probe per read. The inventory
