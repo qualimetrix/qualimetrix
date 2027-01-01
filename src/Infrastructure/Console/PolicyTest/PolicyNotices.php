@@ -11,7 +11,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInt
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ExpectationCase;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswer;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\Mismatch;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions;
 
 /** What the configuration keeps the test from seeing, said even when every expectation holds. */
@@ -21,14 +20,13 @@ final readonly class PolicyNotices
         private RuleExecutionInterface $execution,
         private RuleConfigurationInterface $rules,
         private ClassOriginInterface $origin,
-        private LayerPolicyPreparationInterface $architecture,
     ) {}
 
     /** @return list<string> */
     public function about(ConfiguredFindingExclusions $exclusions): array
     {
         $notices = [];
-        if ($this->architecture->requiredRootPaths() !== []) {
+        if ($this->rules->resolvedOptions()->hasObligation(ArchitectureChannels::REQUIRED_ROOT)) {
             $notices[] = 'Hypothetical classes have no source files. Run check --strict-policy to verify required_roots and their exceptions.';
         }
         if ($exclusions->suppressPaths !== []) {
