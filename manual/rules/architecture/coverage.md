@@ -260,7 +260,8 @@ Each project root in each view is one [strict policy obligation](../../usage/cli
 A narrowed run or hook cannot certify the project. A Git report still judges
 the working tree, even when the diff is empty or the staged file differs.
 Neither Git filtering, `fail_on: none`, suppressions nor a baseline can hide
-a proven validator error.
+a proven validator error. If a separate Git movement comparison is incomplete,
+the report retains the placement error and exits with code 4.
 
 ### File exceptions and stale entries { #root-exceptions }
 <!-- man: rule architecture.stale-root-exception -->
