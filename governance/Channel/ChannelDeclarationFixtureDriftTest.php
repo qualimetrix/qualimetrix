@@ -209,6 +209,7 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
                 'architecture.empty-template',
                 'architecture.pending-layer-matched',
                 'architecture.potential-shadow',
+                'architecture.required-root',
                 'architecture.unreachable-layer',
                 'architecture.view-refinement',
                 'coupling.unmatched-cbo-limit',
@@ -316,6 +317,8 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
         $names[] = LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME;
         $names[] = LayerDeclarationValidator::PENDING_LAYER_MATCHED_DIAGNOSTIC_NAME;
         $names[] = ArchitectureChannels::VIEW_REFINEMENT;
+        $names[] = ArchitectureChannels::REQUIRED_ROOT;
+        $names[] = ArchitectureChannels::STALE_ROOT_EXCEPTION;
         $names[] = ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME;
         $names[] = ArchitectureChannels::DOUBTED_ASSIGNMENT_DIAGNOSTIC_NAME;
         $names[] = ArchitectureChannels::LAYER_OVERLAP_DIAGNOSTIC_NAME;
