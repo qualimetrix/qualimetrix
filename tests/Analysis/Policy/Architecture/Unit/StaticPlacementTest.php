@@ -142,6 +142,36 @@ final class StaticPlacementTest extends TestCase
         $owners($paths[0]);
     }
 
+    #[Test]
+    public function itChargesConditionalLookupsForEachExpandedTemplateInstance(): void
+    {
+        $subject = self::body('App\\Sales\\Subject');
+        $bodies = [$subject, self::body('App\\Other\\Witness'), self::body('Stringable', ClassType::Interface_), self::body('T', ClassType::Trait_)];
+        $graph = AdjacencyGraphBuilder::builder()->build([self::edge($subject, 'T', DependencyType::TraitUse)], $bodies)->graph;
+        $names = array_map(static fn(int $i): string => '\\I' . $i, range(1, 255));
+        $names[] = '\\Stringable';
+        $binding = self::binding([
+            ['name' => 'region-{m}', 'patterns' => ['App\\{m}\\**'], 'exclude' => ['implements' => $names]],
+            ['name' => 'fallback', 'patterns' => ['**']],
+        ]);
+        $paths = array_map(static fn(ClassLikeDeclaration $body) => $body->logical->symbolPath, $bodies);
+        [, $views] = $binding->bind($graph, $paths, null);
+        $view = $views->get('default');
+        self::assertNotNull($view);
+        // Replay costs about 15,340 units. Two instances with 256 exclusions
+        // each require another 1024 units for the two membership walks.
+        foreach ([17_000, 16_100] as $entries) {
+            $facts = new UncontestedFacts($graph, ['t' => true], AssignmentWork::forPlacement($entries));
+            [$owners, $layers] = ViewBinding::placement($view, $facts);
+            self::assertSame(3, $layers);
+            self::assertSame(['region-Other'], $owners($paths[1]));
+            if ($entries === 16_100) {
+                $this->expectException(AssignmentLimit::class);
+            }
+            self::assertSame(['region-Sales', 'fallback'], $owners($paths[0]));
+        }
+    }
+
     /** @param list<array<string,mixed>> $layers */
     private static function binding(array $layers): ViewBinding
     {

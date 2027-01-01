@@ -85,14 +85,12 @@ final readonly class ViewBinding
     private static function staticResolver(ViewDefinition $view, UncontestedFacts $facts, ?Closure $refinement): Closure
     {
         $accepted = $view->registry();
-        $affected = $facts->affected($accepted->contextFactory);
+        $reusable = $facts->prepareReuse($accepted->contextFactory);
         $ordinary = self::resolver($accepted, $view, $refinement);
-        return static function (SymbolPath $class) use ($view, $accepted, $ordinary, $facts, $affected, $refinement): array {
+        return static function (SymbolPath $class) use ($view, $accepted, $ordinary, $facts, $reusable, $refinement): array {
             /** @var (Closure(SymbolPath):Owners)|null $isolated */
             static $isolated = null;
-            // Physical declarations supply the project's exact path for every undisputed name.
-            $facts->work->path($class);
-            if (!isset($affected[strtolower($class->toString())]) && $accepted->contextFactory->cachedPath($class->toCanonical()) !== null) {
+            if ($reusable($class->toString())) {
                 return $ordinary($class);
             }
             if ($isolated === null) {

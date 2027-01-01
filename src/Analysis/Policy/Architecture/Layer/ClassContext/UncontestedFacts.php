@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
+use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
@@ -34,7 +35,8 @@ final class UncontestedFacts implements DependencyFactsInterface
     /** @var array<string, true> */
     private array $builtins = [];
     private bool $inspected = false;
-    private bool $prepared = false;
+    /** @var Closure(string):bool */
+    private Closure $reusable;
 
     /**
      * @param array<string, true> $conflicts
@@ -43,7 +45,7 @@ final class UncontestedFacts implements DependencyFactsInterface
     public function __construct(
         private readonly DependencyFactsInterface $graph,
         private readonly array $conflicts,
-        public readonly AssignmentWork $work,
+        private readonly AssignmentWork $work,
         private array $project = [],
     ) {}
 
@@ -104,11 +106,11 @@ final class UncontestedFacts implements DependencyFactsInterface
         $this->affected[$name] = true;
     }
 
-    /** @return array<string,true> Folded names after propagation through every observed relation. */
-    public function affected(ClassContextFactory $accepted): array
+    /** @return Closure(string):bool Test an exact physical declaration name after propagation. */
+    public function prepareReuse(ClassContextFactory $accepted): Closure
     {
-        if ($this->prepared) {
-            return $this->affected;
+        if (isset($this->reusable)) {
+            return $this->reusable;
         }
         $this->forPlacement($accepted);
         $projectStringable = $this->relations();
@@ -126,8 +128,20 @@ final class UncontestedFacts implements DependencyFactsInterface
         }
         $this->propagate();
         $this->dependents = [];
-        $this->prepared = true;
-        return $this->affected;
+        $work = $this->work;
+        $project = $this->project;
+        $affected = $this->affected;
+        // Physical declarations charge their path before dispatch. The project
+        // index holds that same path for every undisputed declaration.
+        return $this->reusable = static function (string $fqn) use ($work, $project, $affected, $accepted): bool {
+            $name = strtolower($fqn);
+            $path = $project[$name] ?? null;
+            if ($path === null) {
+                return false;
+            }
+            $work->path($path);
+            return !isset($affected[$name]) && $path->toString() === $fqn && $accepted->cachedPath($path->toCanonical()) !== null;
+        };
     }
 
     private function propagate(): void
@@ -153,7 +167,7 @@ final class UncontestedFacts implements DependencyFactsInterface
         if (isset($this->contexts)) {
             return $this->contexts;
         }
-        $this->affected($accepted);
+        $this->prepareReuse($accepted);
         [$contexts, $installed] = $accepted->observations();
         $isolated = new ClassContextFactory($this->work, projection: [
             'doubts' => $accepted->methodDoubts(),
