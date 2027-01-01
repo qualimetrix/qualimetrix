@@ -142,6 +142,8 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
                 'channel' => $item->channel->code, 'level' => $item->level->value, 'local' => $item->local,
                 'state' => $answer['state'], 'reasons' => $answer['reasons'], 'breaches' => $answer['breaches'],
                 'outside' => $answer['outside'] ?? 0,
+                ...($answer['state'] === 'skipped' && $item->directionDeclaration !== null
+                    ? ['declaration' => $item->directionDeclaration] : []),
                 ...(($answer['evidence'] ?? []) === [] ? [] : ['evidence' => array_map(
                     static fn(array $entry): array => isset($entry['category']) ? $entry + ['scope' => 'internal-static'] : $entry,
                     $answer['evidence'],

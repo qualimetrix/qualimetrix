@@ -49,7 +49,12 @@ final readonly class ResolvedRuleOptions
     {
         $answers = [];
         foreach ($this->obligations as $item) {
-            $cause = $omission($item->owner, $item->channel, $item->level) ?? $item->overrideReason;
+            $cause = $omission($item->owner, $item->channel, $item->level);
+            // A long import chain is reported once per producer, not once per selected pair.
+            if ($item->directionDeclaration !== null && $cause !== null && \strlen($cause) > 256) {
+                $cause = "Selection disabled this check. See --format=suppressed, notRun, producer={$item->owner} (statement and layer).";
+            }
+            $cause ??= $item->overrideReason;
             $answers[] = [
                 'obligation' => $item,
                 'state' => $cause === null ? 'unjudged' : 'skipped',

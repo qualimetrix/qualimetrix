@@ -101,19 +101,17 @@ final class DirectionObligations
 
     private static function item(string $view, DirectionUse $use, int &$remaining, string $prefix, ?string $reason): PolicyObligation
     {
-        // Reserve identity and origins even if a witness will not fit. Findings repeat the label.
+        // The fixed allowance includes a selection cause of up to 256 bytes before escaping.
+        \assert($use->source !== null && $use->grantSource !== null);
+        $source = PolicySource::position($use->source);
+        $grantSource = PolicySource::position($use->grantSource);
+        $reserveSource = $use->reserveSource === null ? null : PolicySource::position($use->reserveSource);
         $names = \strlen($view) + \strlen($use->from) + \strlen($use->to);
-        $bytes = 8 * $names + \strlen($use->reserve ?? '');
-        foreach ([$use->source, $use->grantSource, $use->reserveSource] as $writer) {
-            if ($writer !== null) {
-                $bytes += \strlen(PolicySource::position($writer));
-            }
-        }
+        $bytes = 8 * $names + \strlen($use->reserve ?? '') + \strlen($source) + \strlen($grantSource) + \strlen($reserveSource ?? '');
         foreach ($use->roots as $root) {
             $bytes += 3 + \strlen($root);
         }
         if (($remaining -= 4096 + 6 * $bytes) < 0) {
-            \assert($use->source !== null);
             throw Provenance::refusalOf([$use->source], 'Selected direction answers exceed the policy report budget.');
         }
 
@@ -125,6 +123,11 @@ final class DirectionObligations
             "View $view, direction {$use->from} → {$use->to}",
             $prefix !== '',
             $reason,
+            [
+                'category' => 'directions', 'view' => $view, 'from' => $use->from, 'to' => $use->to,
+                'roots' => $use->roots, 'relations' => $use->relations, 'source' => $source,
+                'grantSource' => $grantSource, 'reserveSource' => $reserveSource, 'reserve' => $use->reserve,
+            ],
         );
     }
 }

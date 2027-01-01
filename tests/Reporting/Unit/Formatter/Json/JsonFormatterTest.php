@@ -29,8 +29,11 @@ use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation;
+use Qualimetrix\Analysis\Finding\Contract\ResolvedRuleOptions;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Population\PolicyLedger;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionObligations;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionUseOptions;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -55,6 +58,7 @@ use Qualimetrix\Reporting\ReportBuilder;
 use Qualimetrix\Reporting\ReportSelection;
 use Qualimetrix\Tests\Analysis\Evidence\Prioritization\Support\StubRemediationMinutes;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
+use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
 #[CoversClass(JsonFormatter::class)]
 final class JsonFormatterTest extends TestCase
@@ -163,6 +167,100 @@ final class JsonFormatterTest extends TestCase
             self::assertStringContainsString($detail, $lines[1]);
         }
         self::assertStringContainsString('lib/B.php', $lines[2]);
+    }
+
+    #[Test]
+    public function itKeepsTheOriginalAndReplacementReserveDistinctAcrossSelection(): void
+    {
+        $pair = ['from' => 'client', 'to' => 'api'];
+        $reserve = $pair + ['category' => 'directions'];
+        $document = ArchitectureDocument::compose(
+            ArchitectureDocument::fileLayer([
+                'layers' => [['name' => 'client', 'patterns' => ['Client']], ['name' => 'api', 'patterns' => ['Api']]],
+                'allow' => ['client' => ['api']], 'required_roots' => ['src' => ['client']],
+            ], '/project/grants.yaml'),
+            ArchitectureDocument::fileLayer(['require_use' => [
+                'directions' => [$pair + ['roots' => ['src']]],
+                'reserves' => [$reserve + ['reason' => "Original\nwindow"]],
+            ]], '/project/selection.yaml'),
+            ArchitectureDocument::presetLayer(['require_use' => [
+                'reserves' => [$reserve + ['reason' => 'Replacement']],
+            ]], 'local'),
+        );
+        $project = $document->projectPolicy()->get('architecture');
+        $active = $document->get('architecture');
+        $items = DirectionObligations::resolve($project, $active, null);
+        $options = new ResolvedRuleOptions(['architecture.direction-use' => new DirectionUseOptions(true, $items)], []);
+        $seed = $options->policySeed(static fn(): null => null);
+        self::assertNotNull($seed);
+        $ledger = new PolicyLedger($seed, static fn(): bool => true);
+        $ledger->enterValidator($items[1]->owner, [$items[1]->channel->code]);
+        $ledger->record($items[1]->owner, $items[1]->key, [], [], null);
+        $ledger->verifyValidator([]);
+        $report = ReportBuilder::create()->population(JudgedPopulation::empty()->withPolicy($ledger->freeze()))->build();
+        $data = json_decode($this->formatter->format($report, new FormatterContext())->body, true, flags: \JSON_THROW_ON_ERROR);
+        [$original, $local] = $data['policy']['obligations'];
+        self::assertSame(1, $data['policy']['required']);
+        self::assertSame(1, $data['policy']['skipped']);
+        self::assertSame(0, $data['policy']['evaluated']);
+        self::assertSame('skipped', $original['state']);
+        self::assertStringContainsString('changed require_use', $original['reasons'][0]);
+        self::assertSame("Original\nwindow", $original['declaration']['reserve']);
+        self::assertStringStartsWith('selection.yaml ', $original['declaration']['reserveSource']);
+        self::assertStringStartsWith('grants.yaml ', $original['declaration']['grantSource']);
+        self::assertArrayNotHasKey('evidence', $original);
+        self::assertSame('local:' . $original['key'], $local['key']);
+        self::assertSame('evaluated', $local['state']);
+        self::assertArrayNotHasKey('declaration', $local);
+        $text = implode("\n", RuleAbstentionNarrator::lines($report));
+        self::assertStringContainsString('reserve: Original%0Awindow; reserve source: selection.yaml', $text);
+        self::assertStringNotContainsString('Replacement', $text);
+        $onlyLocal = DirectionObligations::resolve(null, $active, null);
+        self::assertSame($items[1]->directionDeclaration, $onlyLocal[0]->directionDeclaration);
+        self::assertSame('Replacement', $onlyLocal[0]->directionDeclaration['reserve'] ?? null);
+        self::assertStringStartsWith('local ', $onlyLocal[0]->directionDeclaration['reserveSource'] ?? '');
+    }
+
+    #[Test]
+    public function itCopiesDeclarationFieldsAndBoundsOnlyLongDirectionSelectionReasons(): void
+    {
+        $code = 'architecture.direction-use';
+        $root = 'src';
+        $kind = 'new';
+        $source = "policy\xFF.yaml";
+        $reserve = str_repeat('r', 257);
+        $channel = new \Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel($code);
+        $level = \Qualimetrix\Core\Symbol\SymbolLevel::Project;
+        $item = new PolicyObligation($code, 'original', $channel, $level, 'Original', directionDeclaration: [
+            'category' => 'directions', 'view' => 'api', 'from' => 'Client', 'to' => 'Service',
+            'roots' => [&$root], 'relations' => [&$kind], 'source' => &$source,
+            'grantSource' => 'base.yaml', 'reserveSource' => 'reason.yaml', 'reserve' => &$reserve,
+        ]);
+        $root = $kind = $source = $reserve = 'changed';
+        $plain = new PolicyObligation($code, 'plain', $channel, $level, 'Plain');
+        $options = new ResolvedRuleOptions([$code => new DirectionUseOptions(true, [$item, $plain])], []);
+        foreach ([256, 257] as $bytes) {
+            $cause = str_repeat("\x01", $bytes);
+            $seed = $options->policySeed(static fn(): string => $cause);
+            self::assertNotNull($seed);
+            $report = ReportBuilder::create()->population(JudgedPopulation::empty()->withPolicy($seed))->build();
+            $data = json_decode($this->formatter->format($report, new FormatterContext())->body, true, flags: \JSON_THROW_ON_ERROR);
+            [$row, $other] = $data['policy']['obligations'];
+            self::assertSame([$cause], $other['reasons']);
+            self::assertArrayNotHasKey('declaration', $other);
+            self::assertSame(['src'], $row['declaration']['roots']);
+            self::assertSame(['new'], $row['declaration']['relations']);
+            self::assertSame('policy%FF.yaml', $row['declaration']['source']);
+            self::assertSame(str_repeat('r', 257), $row['declaration']['reserve']);
+            self::assertSame(1, $data['invalidUtf8Replaced']);
+            if ($bytes === 256) {
+                self::assertSame([$cause], $row['reasons']);
+            } else {
+                self::assertStringContainsString('notRun', $row['reasons'][0]);
+                self::assertLessThan(256, \strlen($row['reasons'][0]));
+            }
+            self::assertLessThan(4096, \strlen(json_encode($row, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT)));
+        }
     }
 
     #[Test]
