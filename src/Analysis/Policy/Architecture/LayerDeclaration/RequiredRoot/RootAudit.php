@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot;
 
-use Closure;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
-use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
-use Qualimetrix\Core\Symbol\SymbolPath;
 
 final class RootAudit
 {
@@ -21,6 +18,9 @@ final class RootAudit
 
     /** @var array<string, RootAnswer> */
     private array $answers = [];
+    /** @var array<string, RootAnswer> Roots with verified parser inputs awaiting assignment. */
+    private array $placements = [];
+    private ?string $problem = null;
 
     /** @param array<string, string> $pending */
     private function __construct(
@@ -44,8 +44,7 @@ final class RootAudit
     public static function validate(array $views, AnalysisContext $context, ?RequiredRootEvidence $evidence, ?RootWork $budget = null): array
     {
         $findings = [];
-        $index = null;
-        $problem = null;
+        $audits = [];
         $gaps = new RootGaps($evidence->gaps ?? []);
         foreach ($views as $name => $view) {
             $policy = $view->declarations->requiredRoots;
@@ -54,23 +53,33 @@ final class RootAudit
                 continue;
             }
             $budget ??= new RootWork();
-            $audit = new self($policy, $context, $budget, $gaps, $name, $pending);
-            if ($problem === null) {
-                try {
-                    $index ??= PhysicalDeclarations::collect($context, $evidence, $budget, $gaps);
-                    if ($index === null) {
-                        $problem = 'No final evidence for this graph.';
-                    } else {
-                        $audit->directories($index->evidence);
-                        $audit->files($index, ...ViewBinding::placement($view, $index->safe));
-                    }
-                } catch (AssignmentLimit) {
-                    $problem = 'Required root work or memory limit reached.';
-                }
+            $audit = $audits[$name] = new self($policy, $context, $budget, $gaps, $name, $pending);
+            $audit->inventory($evidence);
+        }
+
+        // A large graph cannot revoke independent directory and omission evidence in a later view.
+        $placement = new RootPlacement($views, $context, $evidence, $gaps);
+        foreach ($audits as $name => $audit) {
+            if ($audit->placements !== [] && $audit->problem === null) {
+                $placement->judge($name, $audit->placements, $audit->work);
             }
-            array_push($findings, ...$audit->publish($evidence, $problem));
+            array_push($findings, ...$audit->publish($evidence, $audit->problem));
         }
         return $findings;
+    }
+
+    private function inventory(?RequiredRootEvidence $evidence): void
+    {
+        if ($evidence === null) {
+            $this->problem = 'No final evidence for this graph.';
+            return;
+        }
+        try {
+            $this->directories($evidence);
+            $this->selection($evidence);
+        } catch (AssignmentLimit) {
+            $this->problem = 'Required root work or memory limit reached.';
+        }
     }
 
     /** @return array<string, string> Pending root => ledger key. */
@@ -114,19 +123,18 @@ final class RootAudit
         }
     }
 
-    /** @param Closure(SymbolPath):non-empty-list<string|null> $owners */
-    private function files(PhysicalDeclarations $index, Closure $owners, int $layers): void
+    private function selection(RequiredRootEvidence $evidence): void
     {
-        foreach ($index->evidence->files as $file => $state) {
+        foreach ($evidence->files as $file => $state) {
             $this->work->assignment->record([$file]);
-            $answer = $this->answers[$this->policy->deepestRoot($file)] ?? null;
-            if ($answer === null || $this->gaps->gap($file) !== null) {
+            $root = $this->policy->deepestRoot($file);
+            if ($root === null || !isset($this->answers[$root]) || $this->gaps->gap($file) !== null) {
                 continue;
             }
             if ($state === 'analyzed') {
-                $index->judge($owners, $layers, $file, $answer);
+                $this->placements[$root] = $this->answers[$root];
             } elseif (!isset($this->policy->exceptions[$file]) && $this->context->projectScope->judgesProjectOmissions) {
-                $answer->breach('omission', $file, "required PHP file was $state");
+                $this->answers[$root]->breach('omission', $file, "required PHP file was $state");
             }
         }
     }

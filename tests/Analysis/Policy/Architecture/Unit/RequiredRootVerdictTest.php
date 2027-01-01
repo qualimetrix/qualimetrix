@@ -100,7 +100,9 @@ final class RequiredRootVerdictTest extends TestCase
         $scope = new ProjectScopeJudgement(projectSources: ['changed' => true, 'covered' => true]);
         $narrow = $this->judge(self::POLICY, $evidence, $bodies, scope: $scope)->answers[0];
         self::assertCount(2, $narrow['reasons']);
-        self::assertSame([$answer['breaches'][0]], $narrow['breaches']);
+        self::assertCount(1, $narrow['breaches']);
+        self::assertStringContainsString('src/X.php', $narrow['breaches'][0]['message']);
+        self::assertContains($narrow['breaches'][0], $answer['breaches']);
         self::assertSame(1, $this->judge(self::POLICY, null)->unjudged);
         self::assertSame(1, $this->judge(self::POLICY, new RequiredRootEvidence([], [], ['.' => 'unknown']))->unjudged);
     }
@@ -457,6 +459,27 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itJudgesEveryDirectoryAndOmissionBeforeIndexingSupportingDeclarations(): void
+    {
+        $missing = self::POLICY;
+        $missing['required_roots'] = ['gone' => ['billing']];
+        $views = ['layout' => $missing, 'modules' => self::POLICY];
+        $evidence = new RequiredRootEvidence(['.' => true, 'src' => true], ['src/A.php' => 'omitted', 'src/B.php' => 'analyzed'], []);
+        $bodies = [self::body('Orders\B', 'src/B.php')];
+        for ($i = 0; $i < 20; ++$i) {
+            $bodies[] = self::body('Lib\C' . $i, "lib/C$i.php");
+        }
+        foreach ([$views, array_reverse($views)] as $ordered) {
+            $result = $this->judge(['views' => $ordered], $evidence, $bodies, budget: new RootWork(entries: 20));
+            $messages = implode("\n", array_column(array_merge(...array_column($result->answers, 'breaches')), 'message'));
+            self::assertStringContainsString('required directory is missing', $messages);
+            self::assertStringContainsString('src/A.php', $messages);
+            self::assertSame(1, $result->unjudged);
+            self::assertSame(1, $result->evaluated);
+        }
+    }
+
+    #[Test]
     public function itPreservesEarlierErrorsOnExhaustionAndSkipsDisabledCoordinates(): void
     {
         $evidence = new RequiredRootEvidence(['src' => true], ['src/A.php' => 'omitted', 'src/B.php' => 'generated'], []);
@@ -517,9 +540,12 @@ final class RequiredRootVerdictTest extends TestCase
         $context = new AnalysisContext(new InMemoryMetricRepository(), $graph, projectScope: $scope, populationSession: $session);
         $off = static fn() => new LayerDeclarationOptions(false);
         $collector = new LayerEvidenceCollector($off, $off, static fn() => $options, $policy, $off, $off, $off);
-        $view = $collector->collect($context)['default']->architecture ?? null;
-        $findings = $budget === null || $view === null ? (new LayerDeclarationValidator($collector))->validate($context)
-            : RootAudit::validate(['default' => $view], $context, $evidence, $budget);
+        $views = [];
+        foreach ($collector->collect($context) as $name => $facts) {
+            $views[$name] = $facts->architecture;
+        }
+        $findings = $budget === null ? (new LayerDeclarationValidator($collector))->validate($context)
+            : RootAudit::validate($views, $context, $evidence, $budget);
         $ledger->verifyValidator($findings);
         return $ledger->freeze();
     }
