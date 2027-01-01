@@ -126,7 +126,7 @@ final class RootCheck implements CandidateObserverInterface
 
     public function relevant(string $name): bool
     {
-        return $this->initial->covers($name);
+        return !isset($this->initial->fileAncestors[$name]) && $this->initial->covers($name);
     }
 
     public function resurvey(): RootInventory

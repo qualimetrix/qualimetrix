@@ -68,7 +68,7 @@ final class RootReconciliation
     {
         foreach ($coverage->failures as $failure) {
             $name = $failure->path->value();
-            if ($this->check->relevant($name) && !$this->routes->unexpected($name, 'Source discovery, collection or inspection failed.')) {
+            if ($this->check->initial->covers($name) && !$this->routes->unexpected($name, 'Source discovery, collection or inspection failed.')) {
                 return false;
             }
         }

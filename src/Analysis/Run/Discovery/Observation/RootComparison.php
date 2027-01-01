@@ -25,7 +25,26 @@ final class RootComparison
             return false;
         }
         return $this->mergeGaps($initial) && $this->mergeGaps($this->final)
-            && $this->compareDirectories($initial) && $this->compareFiles($initial);
+            && $this->compareDirectories($initial) && $this->compareAncestors($initial) && $this->compareFiles($initial);
+    }
+
+    private function compareAncestors(RootInventory $initial): bool
+    {
+        foreach ($initial->fileAncestors as $name => $sample) {
+            if (!$this->reserve((string) $name)) {
+                return false;
+            }
+            if (($this->final->fileAncestors[$name] ?? null) !== $sample) {
+                $this->gaps[$name] = 'Regular file on a required directory route changed during analysis.';
+            }
+        }
+        foreach ($this->final->fileAncestors as $name => $_) {
+            if (!isset($initial->fileAncestors[$name]) && !$this->unexpected((string) $name, 'A regular file appeared on a required directory route.')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function compareFiles(RootInventory $initial): bool

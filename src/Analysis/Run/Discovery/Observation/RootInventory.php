@@ -19,8 +19,15 @@ final readonly class RootInventory
      * @param array<string, Sample> $files
      * @param array<string, string> $gaps
      * @param array<string, RootRoute>|null $routes The admitted selection, including absent directories.
+     * @param array<string, Sample> $fileAncestors Regular files blocking a directory route outside every requested subtree.
      */
-    public function __construct(public array $directories, public array $files, public array $gaps, private ?array $routes = null) {}
+    public function __construct(
+        public array $directories,
+        public array $files,
+        public array $gaps,
+        private ?array $routes = null,
+        public array $fileAncestors = [],
+    ) {}
 
     public function covers(string $name): bool
     {

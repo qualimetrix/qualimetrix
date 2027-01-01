@@ -79,6 +79,84 @@ final class RootReconciliationTest extends TestCase
     }
 
     #[Test]
+    public function itUsesAStableFileAncestorOnlyToProveTheDirectoryCannotExist(): void
+    {
+        foreach (['A.php', 'B.php'] as $name) {
+            $roots = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), [$name . '/child'], GeneratedFilePolicy::Exclude, $this->project);
+            $file = new SplFileInfo($this->project->value() . '/' . $name);
+            $path = RelativePath::fromString($name);
+            $roots->candidates([$name => $file]);
+            $roots->selected([$file], [$path]);
+            self::assertSame([], $roots->requestedSources());
+            foreach ([new AnalysisCoverage([$path], [], []), new AnalysisCoverage([], [$path], []), new AnalysisCoverage([], [], [], [$path])] as $coverage) {
+                $check = new RootReconciliation($roots, $roots->resurvey());
+                $check->reconcile($coverage, []);
+                self::assertSame([], $check->routes->gaps);
+                self::assertNull($check->routes->incomplete);
+                self::assertSame(['.' => true], $check->routes->directories);
+                self::assertSame([], $check->files);
+            }
+        }
+    }
+
+    #[Test]
+    public function itDoesNotRequestPlacementProofForAnAncestorDeliveredThroughADirectoryAlias(): void
+    {
+        $project = $this->project->value();
+        mkdir($project . '/src');
+        rename($project . '/A.php', $project . '/src/A.php');
+        symlink('src', $project . '/alias');
+        $name = 'src/A.php';
+        $file = new SplFileInfo($project . '/alias/A.php');
+        $roots = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), [$name . '/child'], GeneratedFilePolicy::Include, $this->project);
+        $roots->candidates([$name => $file]);
+        $path = RelativePath::fromString($name);
+        $roots->selected([$file], [$path]);
+        self::assertSame([], $roots->requestedSources());
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        $check->reconcile(new AnalysisCoverage([$path], [], []), []);
+        self::assertSame([], $check->routes->gaps);
+        self::assertSame([], $check->files);
+        self::assertArrayNotHasKey($name . '/child', $check->routes->directories);
+    }
+
+    #[Test]
+    public function itWithholdsAbsenceWhenAFileAncestorAppearsDisappearsOrIsReplaced(): void
+    {
+        $path = $this->project->value() . '/A.php';
+        $roots = $this->start(['A.php/child']);
+        rename($path, $path . '.saved');
+        $missing = $this->start(['A.php/child']);
+        $removed = $roots->resurvey();
+        copy($path . '.saved', $path);
+        $replaced = $roots->resurvey();
+        unlink($path);
+        symlink('C.php', $path);
+        $linked = $roots->resurvey();
+        unlink($path);
+        mkdir($path);
+        foreach ([[$roots, $removed], [$roots, $replaced], [$missing, $replaced], [$roots, $linked], [$roots, $roots->resurvey()]] as [$before, $after]) {
+            $check = new RootReconciliation($before, $after);
+            $check->reconcile(new AnalysisCoverage([], [], []), []);
+            self::assertTrue($check->routes->uncertain('A.php/child'));
+            self::assertSame([], $check->files);
+        }
+    }
+
+    #[Test]
+    public function itStillChecksPlacementInsideAnOverlappingOuterRoot(): void
+    {
+        $roots = $this->start(['A.php/child', '.'], winners: ['A.php']);
+        $file = new SplFileInfo($this->project->value() . '/A.php');
+        $path = RelativePath::fromString('A.php');
+        $roots->selected([$file], [$path]);
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        $check->reconcile(new AnalysisCoverage([$path], [], []), [$file->getPathname() => $this->read($file->getPathname())]);
+        self::assertSame('analyzed', $check->files['A.php']);
+        self::assertSame([], $check->routes->gaps);
+    }
+
+    #[Test]
     public function itSeparatesVerifiedGeneratedAndOmittedFilesFromFunctionOnlyInputs(): void
     {
         $roots = $this->start(policy: GeneratedFilePolicy::Exclude, winners: ['A.php', 'B.php']);

@@ -425,7 +425,10 @@ matches do not determine live evidence.
 `RootComparison` joins directory identities and gaps. `RootReconciliation`
 checks terminal paths inside the requested trees, including paths observed
 only between surveys. A missing parent makes absence uncertain from the
-first unconfirmed component. `CollectionTerminals` compares parser proof
+first unconfirmed component. A stable regular file blocking a directory
+route proves the directory missing. Compare its identity across surveys;
+only files inside an actual required subtree participate in placement.
+`CollectionTerminals` compares parser proof
 with the discovery binding. `CurrentSourceDigest` checks the regular file
 again immediately before opening it and streams the final digest. Each
 verified analyzed file costs one additional full read and, where generated

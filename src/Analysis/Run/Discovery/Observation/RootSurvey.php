@@ -24,6 +24,8 @@ final class RootSurvey
     private array $directories = [];
     /** @var array<string, Sample> */
     private array $files = [];
+    /** @var array<string, Sample> */
+    private array $fileAncestors = [];
     /** @var array<string, string> */
     private array $gaps = [];
 
@@ -41,7 +43,7 @@ final class RootSurvey
             $survey->directory($project->value(), '.', $routes['.']);
         }
 
-        return new RootInventory($survey->directories, $survey->files, $survey->gaps, $routes);
+        return new RootInventory($survey->directories, $survey->files, $survey->gaps, $routes, $survey->fileAncestors);
     }
 
     /**
@@ -96,12 +98,12 @@ final class RootSurvey
             $child = $relative === '.' ? $name : $relative . '/' . $name;
             $next = $route === RootRoute::Subtree ? $route : ($this->routes[$child] ?? null);
             if ($next !== null && !EntryInspector::reservedName($name)) {
-                $this->visit(rtrim($path, '/') . '/' . $name, $child, $next);
+                $this->visit(rtrim($path, '/') . '/' . $name, $child, $next, $route);
             }
         }
     }
 
-    private function visit(string $path, string $relative, RootRoute $route): void
+    private function visit(string $path, string $relative, RootRoute $route, RootRoute $parent): void
     {
         if (!$this->budget->hasHeadroom()) {
             $this->gaps[$relative] = 'Insufficient memory for the required root observation.';
@@ -113,8 +115,8 @@ final class RootSurvey
             return;
         }
         if ($kind === EntryKind::RegularFile) {
-            if ($route === RootRoute::Subtree && str_ends_with($relative, '.php')) {
-                $this->file($path, $relative);
+            if ($parent === RootRoute::Ancestor || str_ends_with($relative, '.php')) {
+                $this->file($path, $relative, $parent);
             }
             return;
         }
@@ -137,11 +139,15 @@ final class RootSurvey
         return $kind === EntryKind::Special || $kind === EntryKind::FileLink;
     }
 
-    private function file(string $path, string $relative): void
+    private function file(string $path, string $relative, RootRoute $parent): void
     {
         $sample = SourceStat::capture($path);
         if ($sample === null || $sample['canonicalPath'] !== $path || SourceStat::observedLink($path) !== false) {
-            $this->gaps[$relative] = 'PHP source identity could not be established.';
+            $this->gaps[$relative] = 'Regular file identity could not be established.';
+            return;
+        }
+        if ($parent === RootRoute::Ancestor) {
+            $this->fileAncestors[$relative] = $sample;
             return;
         }
         $this->files[$relative] = $sample;
