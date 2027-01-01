@@ -87,7 +87,34 @@ final class DirectionWalkTest extends TestCase
         $budget = new AssignmentWork(10_000, 1_000_000);
         $this->walk(['Reader'], section: $section, budget: $budget);
         $question = $this->walk(['Reader'], entries: 10_000 - $budget->entries - 1, section: $section);
+        $this->assertPublished($section, [$question], ['unused']);
+    }
 
+    #[Test]
+    public function itKeepsOnlyProvenPairsWhenPopulationStopsInsideOneView(): void
+    {
+        $policy = self::POLICY;
+        $policy['layers'][] = ['name' => 'other', 'patterns' => ['Other']];
+        $policy['required_roots']['src'][] = 'other';
+        $policy['allow']['other'] = $policy['allow']['client'] = [['target' => 'api', 'relations' => ['property_type']]];
+        $policy['require_use']['directions'][] = ['from' => 'other', 'to' => 'api', 'roots' => ['src']];
+        $policy['require_use']['reserves'][0]['from'] = 'other';
+        $section = ['views' => ['first' => $policy]];
+        foreach ([['B', 'Other\\Z'], ['Other\\Z', 'B']] as $index => $names) {
+            $budget = new AssignmentWork(10_000, 1_000_000);
+            $this->walk($names, section: $section, budget: $budget);
+            $this->walk($names, entries: 10_000 - $budget->entries - 1, section: $section, questions: $questions);
+            $this->assertPublished($section, $questions, $index === 0 ? ['unused', 'unknown'] : ['unknown', 'exempt']);
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $section
+     * @param list<DirectionWitness> $questions
+     * @param list<string> $expected
+     */
+    private function assertPublished(array $section, array $questions, array $expected): void
+    {
         $document = ArchitectureDocument::file($section)->get('architecture');
         $options = DirectionUseOptions::fromDocument(ResolvedOptionsFixture::values(DirectionUseOptions::class, []), $document, $document);
         $owner = DirectionUseRule::NAME;
@@ -99,10 +126,15 @@ final class DirectionWalkTest extends TestCase
         self::assertNotNull($ledger);
         $ledger->enterValidator($owner, [$owner]);
         $context = new AnalysisContext(new InMemoryMetricRepository(), populationSession: $session);
-        $key = DirectionObligations::key('first', $question->selection);
-        $breaches = (new DirectionAnswer('first', $question))->publish($context, $key, []);
-        self::assertSame([$owner], array_column($breaches, 'ruleName'));
+        $breaches = [];
+        foreach ($questions as $question) {
+            $key = DirectionObligations::key('first', $question->selection);
+            array_push($breaches, ...(new DirectionAnswer('first', $question))->publish($context, $key, []));
+        }
+        self::assertSame(\in_array('unused', $expected, true) ? [$owner] : [], array_column($breaches, 'ruleName'));
         $ledger->verifyValidator($breaches);
+        $answers = $ledger->freeze()->answers;
+        self::assertSame($expected, array_column(array_merge(...array_column($answers, 'evidence')), 'status'));
     }
 
     #[Test]
@@ -232,6 +264,9 @@ final class DirectionWalkTest extends TestCase
     /**
      * @param list<string> $names
      * @param array<string,mixed> $section
+     * @param list<DirectionWitness>|null $questions
+     *
+     * @param-out list<DirectionWitness> $questions
      */
     private function walk(
         array $names,
@@ -241,6 +276,7 @@ final class DirectionWalkTest extends TestCase
         array $section = self::POLICY,
         ?AssignmentWork $budget = null,
         ?string $fixedFile = null,
+        ?array &$questions = null,
     ): DirectionWitness {
         $target = self::body('Api\\Service', 'lib/Service.php');
         $bodies = ['Service' => $target];
@@ -248,7 +284,7 @@ final class DirectionWalkTest extends TestCase
         $edges = [];
         foreach ($names as $line => $name) {
             $file = $fixedFile ?? "src/$name.php";
-            $body = $bodies[$name] ??= self::body("Client\\$name", $file);
+            $body = $bodies[$name] ??= self::body(str_contains($name, '\\') ? $name : "Client\\$name", $file);
             if ($name !== 'Missing') {
                 $verified[$file] = true;
             }
@@ -266,7 +302,8 @@ final class DirectionWalkTest extends TestCase
         $walk = new DirectionWalk($views);
         (new EdgeEvidenceWalk($views, $context, []))->collect($walk);
         $walk->collect($context, $evidence, $budget ?? new AssignmentWork($entries, $bytes), $siteBytes);
-        return array_values($walk->questions)[0][0];
+        $questions = array_values($walk->questions)[0];
+        return $questions[0];
     }
 
     private static function body(string $name, string $file): ClassLikeDeclaration

@@ -29,7 +29,6 @@ final class DirectionWalk
     /** @var array<string, array<string, LayerMatch|null>> */
     private array $assignments = [];
     private bool $finished = false;
-    private bool $ranked = false;
 
     public function __construct(private readonly ViewSet $views)
     {
@@ -65,22 +64,20 @@ final class DirectionWalk
         $this->finished = true;
         $graph = $context->dependencyGraph;
         if ($graph === null || $evidence?->directionScope === null || $this->edges === null) {
-            $this->incomplete($this->questions, 'No final direction evidence for the prepared graph.');
+            $this->incomplete('No final direction evidence for the prepared graph.');
             return;
         }
-        $pending = $this->questions;
         try {
             $work = $budget ?? AssignmentWork::forPlacement();
             $population = new DirectionPopulation($graph, $evidence, $context->projectScope, $work, $context->collectionComplete);
             $tallies = $this->tallies($population);
             $this->scan($this->edges, $population, $tallies);
-            $this->ranked = true;
-            foreach ($tallies as $name => $tally) {
-                $tally->finish();
-                unset($pending[$name]);
+            $failure = null;
+            foreach ($tallies as $tally) {
+                $failure = $tally->finish($failure);
             }
         } catch (AssignmentLimit $failure) {
-            $this->incomplete($pending, $failure->getMessage());
+            $this->incomplete($failure->getMessage());
         } finally {
             $this->edges = null;
             $this->assignments = [];
@@ -129,18 +126,16 @@ final class DirectionWalk
     /**
      * A later edge can improve the published example or prove an open
      * permission live. It cannot revoke a site that already proved use.
-     *
-     * @param array<string,list<DirectionWitness>> $pending
      */
-    private function incomplete(array $pending, string $reason): void
+    private function incomplete(string $reason): void
     {
         if ($reason === '') {
             $reason = 'Insufficient resources to confirm direction use.';
         }
-        foreach ($pending as $questions) {
+        foreach ($this->questions as $questions) {
             foreach ($questions as $question) {
                 if ($question->used) {
-                    $question->partialRanking = $question->partialRanking || !$this->ranked;
+                    $question->partialRanking = true;
                 } else {
                     $question->uncertainty ??= $reason;
                 }

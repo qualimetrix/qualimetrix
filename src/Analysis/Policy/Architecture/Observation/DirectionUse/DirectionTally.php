@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse;
 
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /** Direction admission is independent of visibility, cycle marks and other producers. */
@@ -66,20 +67,33 @@ final class DirectionTally
         return $from !== null && $to !== null && \count($from) === 1 && \count($to) === 1;
     }
 
+    /** After all edges, further declarations can only add to the set of proven layers. */
+    public function finish(?string $failure): ?string
+    {
+        if ($failure === null) {
+            try {
+                $this->collectLayers();
+            } catch (AssignmentLimit $limit) {
+                $failure = $limit->getMessage() === '' ? 'Insufficient resources to confirm direction use.' : $limit->getMessage();
+            }
+        }
+        foreach ($this->questions as $question) {
+            $use = $question->selection;
+            if (!$question->used && !isset($this->internal[$use->from], $this->internal[$use->to])) {
+                $question->uncertainty ??= $failure ?? 'Both layers need a verified internal declaration to establish absence.';
+            }
+        }
+        return $failure;
+    }
+
     /** A layer hit by a package name alone cannot establish an internal population. */
-    public function finish(): void
+    private function collectLayers(): void
     {
         foreach ($this->population->declared as $path) {
             $this->population->work->reserve(1);
             $possible = $this->owners->possible($path);
             if ($possible !== null && \count($possible) === 1) {
                 $this->internal[array_key_first($possible)] = true;
-            }
-        }
-        foreach ($this->questions as $question) {
-            $use = $question->selection;
-            if (!isset($this->internal[$use->from], $this->internal[$use->to])) {
-                $question->uncertainty ??= 'Both layers need a verified internal declaration to establish absence.';
             }
         }
     }
