@@ -27,7 +27,7 @@ final readonly class PhysicalDeclarations
     public static function collect(AnalysisContext $context, ?RequiredRootEvidence $evidence, RootWork $budget, RootGaps $gaps): ?self
     {
         $graph = $context->dependencyGraph;
-        if ($graph === null || $evidence === null) {
+        if (!isset($graph, $evidence)) {
             return null;
         }
         $byFile = $ambiguous = [];
