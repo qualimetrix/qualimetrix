@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\EntryPoint;
 
 use LogicException;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachOutput;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
@@ -21,7 +22,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\EntryReach;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\ReachEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\ReachPopulation;
-use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\MetricSubject;
 
 /** @phpstan-import-type Complement from ReachEvidence */
@@ -63,7 +63,15 @@ final class UnreachedDeclarationRule extends AbstractRule
             $population->missing();
             return [];
         }
-        $result = $evidence->complement(static fn(ReachOutput $output): array => self::measure($context, $views, $output));
+        $result = $evidence->complement(static function (ReachOutput $output) use ($context, $views): array {
+            $graph = $context->dependencyGraph ?? throw new LogicException('Missing entry graph.');
+            $classes = $views->classes ?? throw new LogicException('Missing prepared class set.');
+            $work = new ReachWork($views->maxReachWork);
+            $outcomes = EntryCriteria::live($classes, $views->entryPoints, $work);
+            $result = EntryReach::classify($graph, $outcomes, $context->collectionComplete, $work);
+            self::reserve($graph->getClassLikeDeclarations(), $result, $output);
+            return $result;
+        });
         if ($result['roots'] === []) {
             $evidence->reserveGap(self::NAME);
             $population->missing();
@@ -73,23 +81,19 @@ final class UnreachedDeclarationRule extends AbstractRule
         return self::findings($context, $population, $result);
     }
 
-    /** @return Complement */
-    private static function measure(AnalysisContext $context, ViewSet $views, ReachOutput $output): array
+    /**
+     * @param list<ClassLikeDeclaration> $declarations
+     * @param Complement $result
+     */
+    private static function reserve(array $declarations, array $result, ReachOutput $output): void
     {
-        $graph = $context->dependencyGraph ?? throw new LogicException('Missing entry graph.');
-        $classes = $views->classes ?? throw new LogicException('Missing prepared class set.');
-        $work = new ReachWork($views->maxReachWork);
-        $outcomes = EntryCriteria::live($classes, $views->entryPoints, $work);
-        $result = EntryReach::classify($graph, $outcomes, $context->collectionComplete, $work);
         $reserve = array_fill_keys($result['unreached'], true) + array_fill_keys($result['uncertain'], true);
-        foreach ($graph->getClassLikeDeclarations() as $declaration) {
+        foreach ($declarations as $declaration) {
             $name = $declaration->logical->symbolPath->toString();
             if (isset($reserve[$name])) {
                 $output->reserveResult([$name, $declaration->declaration->toCanonical()]);
             }
         }
-
-        return $result;
     }
 
     /**
