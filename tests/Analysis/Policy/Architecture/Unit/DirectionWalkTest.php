@@ -204,6 +204,8 @@ final class DirectionWalkTest extends TestCase
             $bodies[] = self::body("Client\\C$i", $file);
         }
         $bodies[] = self::body('Other\\C0', 'src/C0.php');
+        $repeat = DeclarationPath::of(SymbolPath::fromClassFqn('Client\\C0'), RelativePath::fromString('src/C0.php'), DeclarationOrdinal::fromRank(1));
+        $bodies[] = ClassLikeDeclaration::of($repeat, ClassType::Class_, false, false);
         $graph = AdjacencyGraphBuilder::builder()->build([], $bodies)->graph;
         $evidence = new RequiredRootEvidence(['src' => true], [], [], directionScope: new DirectionScopeEvidence(null, $verified, []));
         $scope = new ProjectScopeJudgement(removedCode: RemovedCodeNamespaces::none(), projectSources: ['changed' => false, 'covered' => true]);
@@ -216,6 +218,11 @@ final class DirectionWalkTest extends TestCase
         self::assertNull($population->declaration('src/C0.php', SymbolPath::fromClassFqn('Other\\c0'), 0));
         self::assertNull($population->declaration('src/C0.php', $name, 1));
         self::assertNull($population->declaration('src/C1.php', $name, 0));
+        $client = SymbolPath::fromClassFqn('Client\\C0');
+        self::assertSame($bodies[0], $population->declaration('src/C0.php', $client, 0));
+        $second = $population->declaration('src/C0.php', $client, 1);
+        self::assertNotNull($second);
+        self::assertSame('declaration:class:Client\\C0@src/C0.php#1', $population->key($second));
     }
 
     #[Test]
