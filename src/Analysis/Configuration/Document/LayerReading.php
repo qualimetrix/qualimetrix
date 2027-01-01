@@ -142,15 +142,20 @@ final class LayerReading
             $written = (string) $writtenKey;
             $canonical = $keys->claim($written, $child);
 
-            if ($child->isUnwritten()) {
+            if ($dictionary->shorthand($canonical) !== null) {
+                if (!$child->isUnwritten()) {
+                    $shorthandNodes[$canonical] = [$written, $child];
+                }
                 return;
             }
 
-            if ($dictionary->shorthand($canonical) !== null) {
-                $shorthandNodes[$canonical] = [$written, $child];
-            } else {
-                $entries = self::with($entries, $canonical, $this->read($schema->fields[$canonical], $child, $at->child($written, $canonical, $child)));
+            $field = $schema->fields[$canonical];
+            $position = $at->child($written, $canonical, $child);
+            $value = $child->isUnwritten() ? null : $this->read($field, $child, $position);
+            if ($field->unwrittenRefusal !== null && $value === null) {
+                throw $position->refusal(ucfirst($position->where()) . ': ' . $field->unwrittenRefusal);
             }
+            $entries = self::with($entries, $canonical, $value);
         };
 
         IndependentRefusals::each([
