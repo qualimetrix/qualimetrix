@@ -30,6 +30,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\Assign
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse\DirectionPopulation;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse\DirectionWalk;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse\DirectionWitness;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk;
@@ -145,6 +146,30 @@ final class DirectionWalkTest extends TestCase
         self::assertTrue($answer->used);
         self::assertFalse($answer->partialRanking);
         self::assertSame(1, $answer->site()['line'] ?? null);
+    }
+
+    #[Test]
+    public function itIndexesSingleClassFilesWithinThePlacementAllowanceAndChecksSharedFilesExactly(): void
+    {
+        $bodies = [];
+        $verified = [];
+        for ($i = 0; $i < 2048; ++$i) {
+            $file = "src/C$i.php";
+            $verified[$file] = true;
+            $bodies[] = self::body("Client\\C$i", $file);
+        }
+        $bodies[] = self::body('Other\\C0', 'src/C0.php');
+        $graph = AdjacencyGraphBuilder::builder()->build([], $bodies)->graph;
+        $evidence = new RequiredRootEvidence(['src' => true], [], [], directionScope: new DirectionScopeEvidence(null, $verified, []));
+        $scope = new ProjectScopeJudgement(removedCode: RemovedCodeNamespaces::none(), projectSources: ['changed' => false, 'covered' => true]);
+        $work = new AssignmentWork(100_000, 10_000_000);
+        $before = memory_get_usage();
+        $population = new DirectionPopulation($graph, $evidence, $scope, $work, true);
+        self::assertLessThan(2_097_152, memory_get_usage() - $before);
+        $name = SymbolPath::fromClassFqn('Other\\C0');
+        self::assertSame('declaration:class:Other\\C0@src/C0.php', $population->declaration('src/C0.php', $name, 0));
+        self::assertNull($population->declaration('src/C0.php', $name, 1));
+        self::assertNull($population->declaration('src/C1.php', $name, 0));
     }
 
     #[Test]

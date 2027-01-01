@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse;
 
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
@@ -23,8 +24,10 @@ final class DirectionPopulation
 {
     /** @var array<string, SymbolPath> Smallest verified physical spelling by folded identity. */
     public private(set) array $declared = [];
-    /** @var array<string,array<string,array<string,array<int,string>>>> Exact declaration by file, namespace, class and ordinal. */
+    /** @var array<string,list<ClassLikeDeclaration>> Reuse the graph's declarations without rebuilding their keys. */
     private array $sources = [];
+    /** @var array<int,string> Only materialize report keys for verified sites, keyed by the retained declaration. */
+    private array $keys = [];
     /** @var array<string,array<string,array{string,?string}>> */
     private array $identities = [];
     public private(set) ?UncontestedFacts $facts = null;
@@ -54,16 +57,7 @@ final class DirectionPopulation
                 $conflicts[$name] = true;
                 continue;
             }
-            $work->growing(\count($this->declared));
-            $namespace = (string) $path->logical->namespace;
-            $type = (string) $path->logical->type;
-            $work->bytes(\strlen($file), 6);
-            $this->reserveSource($file, $namespace, $type);
-            $this->sources[$file][$namespace][$type][$path->ordinal->value] = $path->toCanonical();
-            $previous = $this->declared[$name] ?? null;
-            if ($previous === null || strcmp($path->logical->toString(), $previous->toString()) < 0) {
-                $this->declared[$name] = $path->logical;
-            }
+            $this->index($body, $file, $name);
         }
         $this->complete = $this->selected() && $scope->judgesProjectMeasurement();
         if ($this->complete) {
@@ -71,12 +65,17 @@ final class DirectionPopulation
         }
     }
 
-    private function reserveSource(string $file, string $namespace, string $type): void
+    private function index(ClassLikeDeclaration $body, string $file, string $name): void
     {
-        $this->work->reserve(4, upcoming: 2048 + AssignmentWork::growth(\count($this->sources))
-            + AssignmentWork::growth(\count($this->sources[$file] ?? []))
-            + AssignmentWork::growth(\count($this->sources[$file][$namespace] ?? []))
-            + AssignmentWork::growth(\count($this->sources[$file][$namespace][$type] ?? [])));
+        $this->work->growing(\count($this->sources));
+        $this->work->appending(\count($this->sources[$file] ?? []));
+        $this->sources[$file][] = $body;
+        $this->work->growing(\count($this->declared));
+        $logical = $body->declaration->logical;
+        $previous = $this->declared[$name] ?? null;
+        if ($previous === null || strcmp($logical->toString(), $previous->toString()) < 0) {
+            $this->declared[$name] = $logical;
+        }
     }
 
     public function selected(): bool
@@ -97,8 +96,27 @@ final class DirectionPopulation
 
     public function declaration(string $file, SymbolPath $path, int $ordinal): ?string
     {
-        $this->work->reserve(4);
-        return $this->sources[$file][(string) $path->namespace][(string) $path->type][$ordinal] ?? null;
+        foreach ($this->sources[$file] ?? [] as $body) {
+            $this->work->reserve(1);
+            $source = $body->declaration;
+            if ($source->ordinal->value === $ordinal && $source->logical->namespace === $path->namespace && $source->logical->type === $path->type) {
+                return $this->key($body);
+            }
+        }
+        return null;
+    }
+
+    private function key(ClassLikeDeclaration $body): string
+    {
+        $id = spl_object_id($body);
+        if (!isset($this->keys[$id])) {
+            $source = $body->declaration;
+            $this->work->path($source->logical);
+            $this->work->bytes(\strlen($source->file->value()), 6);
+            $this->work->growing(\count($this->keys));
+            $this->keys[$id] = $source->toCanonical();
+        }
+        return $this->keys[$id];
     }
 
     /** @return array{string,?string} Canonical rank key and display spelling for a verified internal target. */
