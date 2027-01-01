@@ -39,6 +39,105 @@ use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGrap
 final class UncontestedFactsTest extends TestCase
 {
     #[Test]
+    #[TestWith([ClassType::Trait_])]
+    #[TestWith([ClassType::Interface_])]
+    public function itOnlyDischargesTheOldDoubtAfterACompleteNegativeWalk(ClassType $type): void
+    {
+        foreach (['Marked', 'mArked'] as $name) {
+            foreach (['none', 'method', 'alias', 'other alias', 'missing'] as $case) {
+                $invoice = self::body('Invoice');
+                $marked = self::body('Marked', $case === 'method', $type);
+                $stringable = self::body('Stringable', type: ClassType::Interface_);
+                $bodies = [
+                    $invoice, ClassLikeDeclaration::of($marked->declaration, $type, $case === 'method', $case === 'alias'),
+                    $stringable, self::body('Flag', type: ClassType::Interface_),
+                ];
+                $graph = AdjacencyGraphBuilder::builder()->build([
+                    self::edge($invoice, 'Bridge'),
+                    self::edge($stringable, 'Flag'),
+                ], $bodies)->graph;
+                $interfaces = ['Countable'];
+                $traits = [];
+                if ($type === ClassType::Interface_) {
+                    $interfaces[] = $name;
+                } else {
+                    $traits[] = $name;
+                }
+                if ($case === 'missing') {
+                    $traits[] = 'Unreadable';
+                }
+                $bridge = new ExternalSupertypes(true, 'Bridge', ClassType::Class_, null, $interfaces, $traits, false, $case === 'other alias', null);
+                $calls = [];
+                $source = self::createStub(ExternalSupertypeSourceInterface::class);
+                $source->method('isConfigured')->willReturn(true);
+                $source->method('supertypesOf')->willReturnCallback(static function (string $query) use ($bridge, &$calls): ExternalSupertypes {
+                    $calls[] = $query;
+                    return $query === 'Bridge' ? $bridge : ExternalSupertypes::notPlaced();
+                });
+                $accepted = new ClassContextFactory();
+                $accepted->bindExternalSupertypeSource($source);
+                $accepted->bindGraph($graph, self::paths($bodies));
+                $path = $invoice->logical->symbolPath;
+                $original = $accepted->build($path);
+                $before = [$calls, $accepted->observations()];
+                $safe = (new UncontestedFacts($graph, [], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+                $answer = $safe->build($path);
+                $expected = match ($case) {
+                    'none' => CriterionOutcome::DoesNotMatch,
+                    'method' => CriterionOutcome::Matches,
+                    default => CriterionOutcome::Undecidable,
+                };
+                foreach (['Stringable', 'Flag'] as $criterion) {
+                    $spec = new MembershipSpec(implements: [$criterion]);
+                    self::assertSame($expected, LayerCriteriaMatcher::reachMembership($answer, $spec), "$name $case $criterion");
+                }
+                self::assertTrue($answer->interfacesKnown());
+                if ($name === 'mArked' && $case === 'none') {
+                    self::assertFalse($original->implicitStringableKnown);
+                    self::assertTrue($answer->implicitStringableKnown);
+                }
+                self::assertSame($before, [$calls, $accepted->observations()]);
+            }
+        }
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itPreservesAnObservedAliasBeyondTheBuiltinMethodLookup(bool $parentFirst): void
+    {
+        $invoice = self::body('Invoice');
+        $node = self::body('DOMNode', true);
+        $bodies = [$invoice, $node];
+        $graph = AdjacencyGraphBuilder::builder()->build([
+            self::edge($invoice, 'DOMElement'),
+            self::edge($node, 'Lib\P'),
+        ], $bodies)->graph;
+        $source = $this->createMock(ExternalSupertypeSourceInterface::class);
+        $source->method('isConfigured')->willReturn(true);
+        $source->expects(self::once())->method('supertypesOf')->with('Lib\P')
+            ->willReturn(new ExternalSupertypes(true, 'Lib\P', ClassType::Class_, null, [], [], false, true, null));
+        $accepted = new ClassContextFactory();
+        $accepted->bindExternalSupertypeSource($source);
+        $accepted->bindGraph($graph, self::paths($bodies));
+        $parent = SymbolPath::fromClassFqn('Lib\P');
+        if ($parentFirst) {
+            $accepted->build($parent);
+        }
+        $path = $invoice->logical->symbolPath;
+        $ordinary = $accepted->build($path);
+        $accepted->build($parent);
+        self::assertSame(!$parentFirst, $ordinary->implicitStringableKnown);
+        $safe = (new UncontestedFacts($graph, [], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+        $answer = $safe->build($path);
+        self::assertSame(['DOMElement', 'DOMNode', 'Lib\P'], $answer->parentClasses);
+        self::assertContains('Stringable', $answer->interfaces);
+        self::assertSame(!$parentFirst, $answer->implicitStringableKnown);
+        $spec = new MembershipSpec(extends: ['Stringable']);
+        self::assertSame($parentFirst ? CriterionOutcome::Undecidable : CriterionOutcome::DoesNotMatch, LayerCriteriaMatcher::reachMembership($answer, $spec));
+    }
+
+    #[Test]
     #[TestWith([false])]
     #[TestWith([true])]
     public function itBoundsOnlyTheKindThatCanReceiveTheImplicitEdge(bool $interface): void

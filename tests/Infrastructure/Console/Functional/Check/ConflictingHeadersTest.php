@@ -40,6 +40,29 @@ final class ConflictingHeadersTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['trait', 'Stringable'])]
+    #[TestWith(['trait', 'Flag'])]
+    #[TestWith(['interface', 'Stringable'])]
+    #[TestWith(['interface', 'Flag'])]
+    public function itProvesAbsenceAfterNormalizingAnInstalledMethodSource(string $kind, string $criterion): void
+    {
+        unlink("$this->root/lib/O.php");
+        file_put_contents("$this->root/plain/P.php", '<?php class Invoice extends \Vend\Orm\Bridge {}');
+        $interfaces = $criterion === 'Flag' ? 'interface Stringable extends Flag {} interface Flag {}' : '';
+        file_put_contents("$this->root/lib/Facts.php", "<?php $kind Marked {} $interfaces class Other {} interface Trusted {} class Always implements Stringable {public function __toString():string{return '';}}");
+        foreach (['Marked', 'mArked'] as $name) {
+            $body = $kind === 'trait' ? "{use \\$name;}" : "implements \\$name {}";
+            file_put_contents("$this->root/vendor/vend/orm/src/Bridge.php", "<?php namespace Vend\\Orm; class Bridge $body");
+            $this->check('plain, lib, src', 0, 'other', 0, criterion: $criterion);
+            $this->check('plain, lib, src', 0, 'trusted', 2, 1, criterion: $criterion);
+            file_put_contents("$this->root/lib/O.php", '<?php namespace Orders; class O implements \Trusted {}');
+            $this->check('lib, src, plain', 1, 'other', 0, criterion: $criterion);
+            $this->check('lib, src, plain', 2, 'trusted', 2, 1, criterion: $criterion);
+            unlink("$this->root/lib/O.php");
+        }
+    }
+
+    #[Test]
     #[TestWith(["match: all, implements: ['\\Marked']"])]
     #[TestWith(["exclude: {implements: ['\\Marked']}"])]
     public function itUsesTheSameConditionalNamesForTemplateMembershipAndExclusion(string $condition): void

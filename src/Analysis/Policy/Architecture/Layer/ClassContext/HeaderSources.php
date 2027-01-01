@@ -98,8 +98,18 @@ final class HeaderSources
         return $declared !== [] ? $declared : $this->builtinInterfaces($name) ?? [];
     }
 
+    public function builtinStringability(string $name): ?bool
+    {
+        if ($name === 'Stringable') {
+            return $this->disputed($name) ? null : true;
+        }
+        $interfaces = $this->builtinInterfaces($name);
+
+        return $interfaces === null ? null : \in_array('Stringable', $interfaces, true);
+    }
+
     /** @return list<string>|null */
-    public function builtinInterfaces(string $name): ?array
+    private function builtinInterfaces(string $name): ?array
     {
         return isset($this->projection['builtins'][$name]) ? null : PhpBuiltinClassHierarchy::interfacesOf($name);
     }

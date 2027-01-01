@@ -60,8 +60,9 @@ final class ImplicitStringability
      */
     public function knownFor(array $visited, string $cacheKey, array &$cuts): bool
     {
-        if ($this->relations->headers->stringabilityKnown($cacheKey)
-            && !array_any($visited, fn(string $name): bool => isset($this->doubts[$name]))) {
+        $known = $this->relations->headers->stringabilityKnown($cacheKey)
+            || ($cuts === ['parentChain' => [], 'interfaces' => []] && $this->completeNegative($visited));
+        if ($known && !array_any($visited, fn(string $name): bool => isset($this->doubts[$name]))) {
             return true;
         }
         if (!$this->relations->headers->project('Stringable')) {
@@ -79,6 +80,29 @@ final class ImplicitStringability
         ];
 
         return false;
+    }
+
+    /**
+     * A negative method walk exhausts explicit sources, including traits. PHP defaults
+     * can add ancestors that the walk never visited. Check those endpoints too before
+     * discarding an earlier doubt; a positive result may have skipped an alias.
+     *
+     * @param non-empty-list<string> $visited
+     */
+    private function completeNegative(array $visited): bool
+    {
+        $this->work?->reserve(\count($visited));
+        foreach ($visited as $name) {
+            if (($this->statuses[$name] ?? null) === false) {
+                continue;
+            }
+            $this->work?->bytes(\strlen($name));
+            if ($this->relations->headers->builtinStringability($name) !== false) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @return array<string, true>|null */
@@ -138,17 +162,12 @@ final class ImplicitStringability
      */
     private function initialStatus(string $fqn, array $visiting): array
     {
-        if ($fqn === 'Stringable' && !$this->relations->headers->disputed($fqn)) {
-            return ['resolved' => true, 'status' => true, 'facts' => null];
+        if ($fqn !== 'Stringable') {
+            $this->work?->bytes(\strlen($fqn));
         }
-        $this->work?->bytes(\strlen($fqn));
-        $builtinInterfaces = $this->relations->headers->builtinInterfaces($fqn);
-        if ($builtinInterfaces !== null) {
-            return [
-                'resolved' => true,
-                'status' => \in_array('Stringable', $builtinInterfaces, true),
-                'facts' => null,
-            ];
+        $builtin = $this->relations->headers->builtinStringability($fqn);
+        if ($builtin !== null) {
+            return ['resolved' => true, 'status' => $builtin, 'facts' => null];
         }
         if (\array_key_exists($fqn, $this->statuses)) {
             return ['resolved' => true, 'status' => $this->statuses[$fqn], 'facts' => null];
