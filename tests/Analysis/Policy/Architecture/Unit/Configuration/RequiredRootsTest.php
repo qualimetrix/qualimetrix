@@ -62,6 +62,50 @@ final class RequiredRootsTest extends TestCase
     }
 
     #[Test]
+    public function itFindsTheDeepestDirectoryAmongByteSortedNeighbours(): void
+    {
+        $roots = ['src/β', 'src/B', 'src/B-old', 'src/B/sub', 'src/B.sub', 'src/B/sub/child', 'src/B2', 'src', 'src-other', 'src/α'];
+        $policy = new RequiredRoots(array_fill_keys($roots, ['app']));
+        foreach ([
+            'src' => null,
+            'src/B' => 'src',
+            'src/B/sub' => 'src/B',
+            'src/B/sub/child/F.php' => 'src/B/sub/child',
+            'src/B/sub/children/F.php' => 'src/B/sub',
+            'src/B/substitute/F.php' => 'src/B',
+            'src/B-old/F.php' => 'src/B-old',
+            'src/B.sub/F.php' => 'src/B.sub',
+            'src/B2/F.php' => 'src/B2',
+            'src/B20/F.php' => 'src',
+            'src/β/F.php' => 'src/β',
+            'src/γ/F.php' => 'src',
+            'src-other/F.php' => 'src-other',
+            'src2/F.php' => null,
+            'Src/F.php' => null,
+        ] as $file => $expected) {
+            self::assertSame($expected, $policy->deepestRoot($file), $file);
+        }
+    }
+
+    #[Test]
+    public function itResolvesDeepExceptionsWithoutRequiringAnExplicitRootPerSegment(): void
+    {
+        $prefix = str_repeat('a/', 32_000);
+        $file = $prefix . 'file.php';
+        $document = ArchitectureDocument::file([
+            'layers' => self::LAYERS,
+            'required_roots' => ['.' => ['app']],
+            'required_root_exceptions' => [$file => 'generated'],
+        ]);
+        $policy = RequiredRootsDecoder::fromSection($document->get('architecture'))['default'];
+        self::assertSame('.', $policy->deepestRoot($file));
+        self::assertSame([$file => 'generated'], $policy->exceptions);
+        $nested = new RequiredRoots(['a' => ['app'], $prefix . 'x' => ['app'], $prefix . 'y' => ['app']]);
+        self::assertSame('a', $nested->deepestRoot($file));
+        self::assertSame($prefix . 'y', $nested->deepestRoot($prefix . 'y/file.php'));
+    }
+
+    #[Test]
     public function itResolvesEachNamedViewIndependentlyAfterComposition(): void
     {
         $document = ArchitectureDocument::stacked(['views' => [
