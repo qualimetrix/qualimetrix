@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard;
 use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
@@ -18,9 +17,7 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
-use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
-use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
  * One budget across all views in this execution of the declaration rule.
@@ -115,16 +112,6 @@ final class StaleRootException
     private static function warning(OccurrenceKey $key, array $site, string $status): Finding
     {
         $message = \sprintf('View "%s": "%s" under required root "%s" is %s. Exception at %s: %s', $key->view, $site['file'], $site['root'], $status, $site['source'], $site['reason']);
-        return new Finding(
-            location: Location::none(),
-            subject: MetricSubject::aggregate(SymbolPath::forProject()),
-            symbolPath: SymbolPath::forProject(),
-            ruleName: self::CODE,
-            code: self::CODE,
-            message: preg_replace_callback('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u', static fn(array $match): string => rawurlencode($match[0]), $message) ?? rawurlencode($message),
-            severity: Severity::Warning,
-            recommendation: 'Remove the unused required root exception.',
-            occurrenceKey: $key,
-        );
+        return RootAnswer::finding(self::CODE, Severity::Warning, $message, $key, 'Remove the unused required root exception.');
     }
 }

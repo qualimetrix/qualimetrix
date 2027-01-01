@@ -88,6 +88,16 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsInvalidBytesForPublicationWhileEscapingControlsInGapsAndOmissions(): void
+    {
+        $file = "src/\xFF\u{202E}\n.php";
+        $evidence = new RequiredRootEvidence(['src' => true], [$file => 'omitted'], ["src/other\xFF\u{202E}\n" => 'listing failed']);
+        $answer = $this->judge(self::POLICY, $evidence)->answers[0];
+        self::assertStringContainsString("src/other\xFF%E2%80%AE%0A: listing failed", $answer['reasons'][0]);
+        self::assertStringContainsString("src/\xFF%E2%80%AE%0A.php", $answer['breaches'][0]['message']);
+    }
+
+    #[Test]
     public function itRetainsKnownBreachesAlongsideGapsAndNarrowedEvidence(): void
     {
         $evidence = new RequiredRootEvidence(['src' => true], [

@@ -59,12 +59,7 @@ final class RootAnswer
     public function unknown(string $reason): void
     {
         $this->work->report($reason);
-        $this->reasons[] = self::printable($reason);
-    }
-
-    private static function printable(string $value): string
-    {
-        return preg_replace_callback('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u', static fn(array $match): string => rawurlencode($match[0]), $value) ?? rawurlencode($value);
+        $this->reasons[] = RequiredRootSource::printable($reason);
     }
 
     /** @param list<string|null> $owners */
@@ -85,18 +80,29 @@ final class RootAnswer
     public function breach(string $kind, string $file, string $reason, string $declaration = ''): void
     {
         $this->work->report($this->label, $file, $reason, $declaration);
+        $this->breaches[] = self::finding(
+            ArchitectureChannels::REQUIRED_ROOT,
+            Severity::Error,
+            $this->label . ': ' . ($declaration === '' ? $file : $declaration) . " — $reason.",
+            OccurrenceKey::semantic(ArchitectureChannels::REQUIRED_ROOT, [
+                'view' => $this->view, 'root' => $this->root, 'kind' => $kind, 'file' => $file, 'declaration' => $declaration,
+            ]),
+        );
+    }
+
+    public static function finding(string $channel, Severity $severity, string $message, OccurrenceKey $key, ?string $recommendation = null): Finding
+    {
         $subject = SymbolPath::forProject();
-        $this->breaches[] = new Finding(
+        return new Finding(
             location: Location::none(),
             subject: MetricSubject::aggregate($subject),
             symbolPath: $subject,
-            ruleName: ArchitectureChannels::REQUIRED_ROOT,
-            code: ArchitectureChannels::REQUIRED_ROOT,
-            message: self::printable($this->label . ': ' . ($declaration === '' ? $file : $declaration) . " — $reason."),
-            severity: Severity::Error,
-            occurrenceKey: OccurrenceKey::semantic(ArchitectureChannels::REQUIRED_ROOT, [
-                'view' => $this->view, 'root' => $this->root, 'kind' => $kind, 'file' => $file, 'declaration' => $declaration,
-            ]),
+            ruleName: $channel,
+            code: $channel,
+            message: RequiredRootSource::printable($message),
+            severity: $severity,
+            recommendation: $recommendation,
+            occurrenceKey: $key,
         );
     }
 }
