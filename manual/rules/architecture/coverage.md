@@ -329,7 +329,9 @@ and long names can exhaust the byte allowance before the work-unit limit.
 Even a reference outside a required root can trigger a project-wide search
 for affected classes. A template can also require rebuilding all witnesses.
 If the shared allowance runs out, unfinished placements remain unjudged,
-including those in other views. Use `--strict-policy` in CI to fail when
+including those in other views. File order within a view matters too:
+a class that needs the rebuilt graph can exhaust the allowance before a
+later class can reuse an existing answer. Use `--strict-policy` in CI to fail when
 proof is incomplete. An ordinary run can exit successfully if no breach
 was established before the limit.
 
@@ -338,6 +340,11 @@ For example, finding `__toString()` in one trait can stop an earlier search
 before it reaches a second installed trait. If the first trait is disputed,
 the second trait's method cannot serve as proof until it has been observed.
 Strict mode rejects an unresolved assignment in this case.
+
+Placement also respects the order in which ordinary analysis observed
+external types. For example, an unresolved trait alias on a parent already
+examined when a child was classified can leave the child's assignment open.
+An alias first observed later does not retroactively change that answer.
 
 The report reserves up to 4 MiB for mandatory answers and exceptions and
 8 MiB for additional reasons and breaches. These estimates include escaping
