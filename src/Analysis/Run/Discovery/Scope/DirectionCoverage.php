@@ -21,7 +21,8 @@ final class DirectionCoverage
     /** @var array<string, string> Physical file targets awaiting a winning candidate. */
     private array $pending = [];
     private ?ClassmapOmissions $classmap = null;
-    private bool $hasNamespaceMap = false;
+    private bool $targetsComplete = false;
+    private bool $mayHaveNamespaceMap = false;
     private bool $includeDevelopment = false;
 
     /** @param Closure(string, string): bool $admit */
@@ -56,6 +57,7 @@ final class DirectionCoverage
                 $this->target($facts->root, $section, $kind, $target, $visited);
             }
         }
+        $this->targetsComplete = true;
     }
 
     /** @return iterable<array{string,string}> */
@@ -75,15 +77,19 @@ final class DirectionCoverage
     {
         $label = $section . ' ' . $kind;
         $physical = ComposerTarget::physical($root, $target);
+        if ($physical === false) {
+            return;
+        }
+        // An unresolved mapping cannot establish that the project lacks PSR-4.
+        if ($this->usesNamespaceMap($section, $kind)) {
+            $this->mayHaveNamespaceMap = true;
+        }
         if ($physical === null) {
             $this->gap($label . ' target could not be resolved.');
             return;
         }
-        if ($physical === false) {
-            return;
-        }
         if (is_dir($physical) && $kind !== 'files') {
-            $this->directory($physical, $kind, $section, $visited);
+            $this->directory($physical, $label, $visited);
             return;
         }
         if (!ComposerTarget::supportedFile($kind, $target, $physical)) {
@@ -95,13 +101,14 @@ final class DirectionCoverage
         }
     }
 
-    /** @param array<string, true> $visited */
-    private function directory(string $physical, string $kind, string $section, array $visited): void
+    private function usesNamespaceMap(string $section, string $kind): bool
     {
-        if ($kind === 'psr-4' && ($section === 'autoload' || $this->includeDevelopment)) {
-            $this->hasNamespaceMap = true;
-        }
-        $label = $section . ' ' . $kind;
+        return $kind === 'psr-4' && ($section === 'autoload' || $this->includeDevelopment);
+    }
+
+    /** @param array<string, true> $visited */
+    private function directory(string $physical, string $label, array $visited): void
+    {
         $problem = $this->classmap?->problem($physical);
         if ($problem !== null) {
             $this->gap($label . ' ' . $problem);
@@ -135,7 +142,7 @@ final class DirectionCoverage
         }
         $this->pending = [];
         $this->classmap = null;
-        if (!$this->hasNamespaceMap) {
+        if ($this->targetsComplete && !$this->mayHaveNamespaceMap) {
             $this->gap('Proving absence requires an applicable PSR-4 directory in the project autoload policy.');
         }
         if ($skipped > 0) {

@@ -104,6 +104,21 @@ final class DirectionClassmapTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['vendor'])]
+    #[TestWith(['.git'])]
+    #[TestWith(['node_modules'])]
+    public function itCannotProveAbsenceAtTheProjectRootEvenWhenThePrunedDirectoryIsEmpty(string $directory): void
+    {
+        file_put_contents("$this->root/composer.json", '{"autoload":{"psr-4":{"Corpus\\\\":""}}}');
+        $policy = "paths: [.]\n" . self::POLICY;
+        $this->check('', 2, 'unused', policy: $policy);
+        mkdir("$this->root/$directory");
+        $this->check('', 4, 'unknown', 'directory excluded from discovery', $policy);
+        $this->check(self::RESERVE, 4, 'unknown', 'directory excluded from discovery', "exclude: [{exact: $directory}]\n" . $policy);
+        $this->check('', 4, 'unknown', 'directory was not scanned', "paths: [src]\n" . self::POLICY);
+    }
+
+    #[Test]
     public function itRequiresTheProofMappingToBeInTheSelectedPolicy(): void
     {
         file_put_contents("$this->root/composer.json", '{"autoload":{"classmap":["src"]},"autoload-dev":{"psr-4":{"Corpus\\\\":"src/"}}}');

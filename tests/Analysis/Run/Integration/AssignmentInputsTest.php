@@ -193,6 +193,40 @@ final class AssignmentInputsTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([null, 10, 'unavailable or incomplete'])]
+    #[TestWith(['{', 10, 'unavailable or incomplete'])]
+    #[TestWith(['{"autoload":{"psr-4":{"X":1}}}', 10, 'unavailable or incomplete'])]
+    #[TestWith(['{"autoload":{"psr-4":{"X":["missing","required"]}}}', 1, 'target limit reached'])]
+    #[TestWith(['{"autoload":{"psr-4":{"X":"unresolved*"}}}', 10, 'could not be resolved'])]
+    public function itDoesNotDiagnoseAnAbsentNamespaceMapFromIncompleteEvidence(?string $manifest, int $entries, string $reason): void
+    {
+        if ($manifest !== null) {
+            file_put_contents($this->root->value() . '/composer.json', $manifest);
+        }
+        $facts = (new ComposerManifestReader())->read($this->root);
+        $universe = new ProjectScopeUniverse($this->root, true, [], [], [], $facts->psr4Roots() !== [], [], $facts);
+        $budget = new InventoryBudget(entries: $entries);
+        $coverage = new DirectionCoverage($budget->admit(...));
+        $coverage->begin(AutoloadDevPolicy::Exclude);
+        $coverage->observe($universe, []);
+        $coverage->complete(0, 0);
+
+        self::assertStringContainsString($reason, $coverage->problem ?? '');
+        self::assertSame([$coverage->problem], $coverage->omissions);
+    }
+
+    #[Test]
+    public function itReportsTheMissingProofMapAlongsideAnIndependentDirectoryGap(): void
+    {
+        file_put_contents($this->root->value() . '/composer.json', '{"autoload":{"classmap":["other"],"psr-4":{"X":"absent"}}}');
+        $this->start(GeneratedFilePolicy::Include, paths: ['required'], direction: true);
+        $scope = $this->finish($this->collect())->directionScope;
+        self::assertNotNull($scope);
+        self::assertStringContainsString('classmap directory was not scanned', $scope->problem ?? '');
+        self::assertStringContainsString('applicable PSR-4', implode(' ', $scope->omissions));
+    }
+
+    #[Test]
     #[TestWith([null])]
     #[TestWith(['other'])]
     public function itCannotCloseAClassmapContainingAnUnparsedSource(?string $exclude): void

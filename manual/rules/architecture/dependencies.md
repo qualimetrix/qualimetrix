@@ -413,10 +413,23 @@ visible reference. In that case a reserve cannot be declared stale.
 
 Proving absence requires an applicable PSR-4 directory in the project's
 autoload policy. With only PSR-0, `classmap` or `files`, QMX can still show
-a verified use, but absence stays `unknown`. Composer can build optimized
-classmaps from PSR directories too. A skipped directory such as a nested
-`vendor/`, or an uninspected `.inc`, `.hh` or `.PHP` source under a PSR
-or classmap root, can therefore prevent an absence verdict.
+a verified use, but absence stays `unknown`. If QMX cannot read all mappings
+or finish checking their targets, `omissions` reports that limitation.
+
+**PSR-4 at the project root.** With `"psr-4": {"App\\": ""}` and
+`paths: [.]`, even an empty `vendor/`, `.git/` or `node_modules/` directory
+prevents QMX from proving absence. QMX skips these directories without
+listing them. Without a verified use, the answer stays `unknown` even with a reserve.
+Adding `exclude` leaves that gap in place. Setting `paths: [src]` leaves
+the declared root unscanned. If the project code lives under `src/`, map
+the prefix to `src/` in Composer and include that directory in the analysis.
+
+The same limit applies to skipped directories inside a PSR or `classmap`
+root. Composer can build optimized classmaps from PSR directories, including
+sources QMX skips such as `.inc`, `.hh` and `.PHP`. Even when optimization
+omits the configured `vendor/` directory, ordinary PSR lookup can still
+reach it. Explicit classmaps and package mappings can also expose files
+independently. QMX does not infer a directory's contents from the loader mode.
 
 On a completed run, a known error gives exit 2 even with `--fail-on=none`.
 If a proven site cannot fit in the report, the answer is `unknown` and
