@@ -732,6 +732,30 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itStopsInventoryAndPendingPlacementAfterTheSharedBudgetRefusesAView(): void
+    {
+        $long = str_repeat('deep/', 80) . 'end';
+        $large = self::POLICY;
+        $large['required_roots'] = [$long => ['orders']];
+        $section = ['views' => ['first' => self::POLICY, 'large' => $large, 'repeat' => $large, 'last' => self::POLICY]];
+        $file = 'src/A.php';
+        $evidence = new RequiredRootEvidence(['src' => true, $long => true], [$file => 'analyzed', 'src/M.php' => 'omitted'], []);
+        $bodies = [self::body('Billing\\A', $file)];
+        $refused = $this->judge($section, $evidence, $bodies, budget: new RootWork(bytes: 350));
+        self::assertSame(4, $refused->unjudged);
+        foreach ($refused->answers as $answer) {
+            self::assertSame(['Assignment byte budget exhausted.'], $answer['reasons']);
+        }
+        self::assertCount(1, $refused->answers[0]['breaches']);
+        self::assertStringContainsString('src/M.php', $refused->answers[0]['breaches'][0]['message']);
+        self::assertSame([], $refused->answers[3]['breaches']);
+        $complete = $this->judge($section, $evidence, $bodies);
+        self::assertTrue($complete->complete);
+        self::assertCount(2, $complete->answers[0]['breaches']);
+        self::assertCount(2, $complete->answers[3]['breaches']);
+    }
+
+    #[Test]
     public function itPreservesEarlierErrorsOnExhaustionAndSkipsDisabledCoordinates(): void
     {
         $evidence = new RequiredRootEvidence(['src' => true], ['src/A.php' => 'omitted', 'src/B.php' => 'generated'], []);

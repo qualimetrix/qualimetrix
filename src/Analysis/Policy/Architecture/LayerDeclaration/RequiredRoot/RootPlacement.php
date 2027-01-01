@@ -22,7 +22,6 @@ final class RootPlacement
     private ?Closure $refinement = null;
     private int $replayed = 0;
     private ?PhysicalDeclarations $index = null;
-    private ?string $problem = null;
     private ?string $witnessFailure = null;
 
     /** @param array<string, ViewDefinition> $views */
@@ -31,6 +30,7 @@ final class RootPlacement
         private readonly AnalysisContext $context,
         private readonly ?RequiredRootEvidence $evidence,
         private readonly RootGaps $gaps,
+        private ?string $problem = null,
     ) {}
 
     /** @param non-empty-array<string, RootAnswer> $pending */

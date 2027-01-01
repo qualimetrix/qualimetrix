@@ -21,6 +21,7 @@ final class RootExceptionStatus
     /** @var WeakMap<RequiredRoots, Statuses|false> */
     private readonly WeakMap $views;
     private readonly RootGaps $gaps;
+    private bool $stopped = false;
 
     private function __construct(RequiredRootEvidence $evidence, private readonly RootWork $budget)
     {
@@ -40,7 +41,16 @@ final class RootExceptionStatus
         static $surveys = new WeakMap();
         $survey = $surveys[$evidence] ??= new self($evidence, $budget ?? new RootWork());
 
-        return $survey->views[$policy] ??= $survey->evaluate($evidence, $policy);
+        return $survey->statuses($evidence, $policy);
+    }
+
+    /** @return Statuses|false */
+    private function statuses(RequiredRootEvidence $evidence, RequiredRoots $policy): array|false
+    {
+        if ($this->stopped) {
+            return $this->views[$policy] ?? false;
+        }
+        return $this->views[$policy] ??= $this->evaluate($evidence, $policy);
     }
 
     /** @param array<string, RootAnswer> $answers */
@@ -76,6 +86,7 @@ final class RootExceptionStatus
             }
             return $statuses;
         } catch (AssignmentLimit) {
+            $this->stopped = true;
             return false;
         }
     }

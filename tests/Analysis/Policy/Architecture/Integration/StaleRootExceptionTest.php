@@ -239,6 +239,19 @@ final class StaleRootExceptionTest extends TestCase
     }
 
     #[Test]
+    public function itDoesNotRetryAnExhaustedSurveyWithAShorterRoot(): void
+    {
+        $context = new AnalysisContext(new InMemoryMetricRepository());
+        $survey = new RequiredRootEvidence(self::DIRECTORIES, [], []);
+        $large = new RequiredRoots(['an-overlong-directory' => ['app']], ['an-overlong-directory/A.php' => 'legacy']);
+        $small = new RequiredRoots(['src' => ['app']], ['src/A.php' => 'legacy']);
+        self::assertFalse(RootExceptionStatus::forView($context, $survey, $large, new RootWork(bytes: 16)));
+        self::assertFalse(RootExceptionStatus::forView($context, $survey, $small));
+        $fresh = new RequiredRootEvidence(self::DIRECTORIES, [], []);
+        self::assertSame(['src/A.php' => 'stale'], RootExceptionStatus::forView($context, $fresh, $small, new RootWork(bytes: 16)));
+    }
+
+    #[Test]
     public function itRoutesOncePerSurveyAndPolicyAndWithholdsTheChannelWhenTheNextViewCannotFit(): void
     {
         $session = new PopulationSession(static fn(): bool => true);

@@ -45,6 +45,7 @@ final class RootAudit
     {
         $findings = [];
         $audits = [];
+        $refusal = null;
         $gaps = new RootGaps($evidence->gaps ?? [], $maxGapEntries);
         foreach ($views as $name => $view) {
             $policy = $view->declarations->requiredRoots;
@@ -54,11 +55,12 @@ final class RootAudit
             }
             $budget ??= new RootWork();
             $audit = $audits[$name] = new self($policy, $context, $budget, $gaps, $name, $pending);
-            $audit->inventory($evidence);
+            $refusal ??= $audit->inventory($evidence);
+            $audit->problem = $refusal;
         }
 
         // A large graph cannot revoke independent directory and omission evidence in a later view.
-        $placement = new RootPlacement($views, $context, $evidence, $gaps);
+        $placement = new RootPlacement($views, $context, $evidence, $gaps, $refusal);
         foreach ($audits as $name => $audit) {
             if ($audit->placements !== [] && $audit->problem === null) {
                 $placement->judge($name, $audit->placements, $audit->work);
@@ -68,18 +70,18 @@ final class RootAudit
         return $findings;
     }
 
-    private function inventory(?RequiredRootEvidence $evidence): void
+    private function inventory(?RequiredRootEvidence $evidence): ?string
     {
         if ($evidence === null) {
-            $this->problem = 'No final evidence for this graph.';
-            return;
+            return 'No final evidence for this graph.';
         }
         try {
             $this->directories($evidence);
             $this->selection($evidence);
         } catch (AssignmentLimit $failure) {
-            $this->problem = $failure->getMessage() === '' ? 'Required root inventory could not be verified.' : $failure->getMessage();
+            return $failure->getMessage() === '' ? 'Required root inventory could not be verified.' : $failure->getMessage();
         }
+        return null;
     }
 
     /** @return array<string, string> Pending root => ledger key. */
