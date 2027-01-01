@@ -22,7 +22,7 @@ use Qualimetrix\Analysis\Run\FileSetInspection\FileSetSourceRecheck;
 use Qualimetrix\Analysis\Run\FileSetInspection\RuleSelectorProducerGate;
 use Qualimetrix\Analysis\Run\Movement\MovementComparison;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
-use Qualimetrix\Analysis\Run\Preparation\RootCheck;
+use Qualimetrix\Analysis\Run\Observation\RootCheck;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;

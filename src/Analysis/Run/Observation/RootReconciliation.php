@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Run\Preparation;
+namespace Qualimetrix\Analysis\Run\Observation;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
-use Qualimetrix\Analysis\Run\Contract\Collection\SourceBinding;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
@@ -60,11 +59,26 @@ final class RootReconciliation
         }
         $generated = $analyzed = [];
         foreach ($coverage->generatedExcludedFiles as $path) {
-            $generated[$path->value()] = true;
+            if (isset($this->initial->files[$path->value()])) {
+                $generated[$path->value()] = true;
+            }
         }
         foreach ($coverage->analyzedFiles as $path) {
-            $analyzed[$path->value()] = true;
+            if (isset($this->initial->files[$path->value()])) {
+                $analyzed[$path->value()] = true;
+            }
         }
+        $this->verifyFiles($inputs, $observations, $policy, $headers, $generated, $analyzed);
+    }
+
+    /**
+     * @param array<string, string> $inputs
+     * @param array<string, SourceOutcome> $observations
+     * @param array<string, true> $generated
+     * @param array<string, true> $analyzed
+     */
+    private function verifyFiles(array $inputs, array $observations, GeneratedFilePolicy $policy, ?RequiredHeaders $headers, array $generated, array $analyzed): void
+    {
         foreach ($this->initial->files as $name => $sample) {
             if (!$this->budget->hasHeadroom()) {
                 $this->gaps['.'] = 'Insufficient memory to verify the remaining required sources.';
@@ -79,10 +93,10 @@ final class RootReconciliation
             }
             if (isset($generated[$name])) {
                 $this->generated($name, $headers);
-            } elseif (isset($inputs[$name], $analyzed[$name])) {
-                $this->analyzed($name, $observations[$inputs[$name]] ?? null, $policy, $headers);
-            } elseif (isset($inputs[$name]) || isset($analyzed[$name])) {
+            } elseif (isset($inputs[$name]) !== isset($analyzed[$name])) {
                 $this->gaps[$name] = 'No matching collection result for the selected PHP source.';
+            } elseif (isset($inputs[$name])) {
+                $this->analyzed($name, $observations[$inputs[$name]] ?? null, $policy, $headers);
             } else {
                 $this->files[$name] = 'omitted';
             }
@@ -118,7 +132,7 @@ final class RootReconciliation
             return false;
         }
         $sample = $this->initial->files[$name];
-        if (!$proof->binding->sameAs(new SourceBinding(...$sample))) {
+        if ((array) $proof->binding !== $sample) {
             return false;
         }
         $current = SourceStream::digest($sample['canonicalPath'], $answer->slot->lexicalPath, $proof->length, $stable);

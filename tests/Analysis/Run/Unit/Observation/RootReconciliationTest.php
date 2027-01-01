@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Run\Unit\Preparation;
+namespace Qualimetrix\Tests\Analysis\Run\Unit\Observation;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -16,7 +16,7 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
 use Qualimetrix\Analysis\Run\Discovery\Observation\InventoryBudget;
 use Qualimetrix\Analysis\Run\Discovery\Observation\RootSurvey;
-use Qualimetrix\Analysis\Run\Preparation\RootReconciliation;
+use Qualimetrix\Analysis\Run\Observation\RootReconciliation;
 use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;

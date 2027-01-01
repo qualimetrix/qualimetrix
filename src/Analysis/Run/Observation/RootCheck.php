@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Run\Preparation;
+namespace Qualimetrix\Analysis\Run\Observation;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
-use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
@@ -16,6 +15,8 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\RootSurvey;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Core\Path\RelativePath;
+use SplFileInfo;
 
 /** One invocation's independent source demand. Only the last accepted graph can consume it. */
 final class RootCheck
@@ -52,10 +53,14 @@ final class RootCheck
         return $ordinary->withGeneratedFilter($this->headers);
     }
 
-    public function selected(DiscoveryResult $discovery): void
+    /**
+     * @param list<SplFileInfo> $files
+     * @param list<RelativePath> $paths
+     */
+    public function selected(array $files, array $paths): void
     {
-        foreach ($discovery->discoveredFiles->eligibleFiles as $index => $file) {
-            $relative = $discovery->eligiblePaths[$index]->value();
+        foreach ($files as $index => $file) {
+            $relative = $paths[$index]->value();
             if (isset($this->initial->files[$relative])) {
                 $this->inputs[$relative] = $file->getPathname();
             }
@@ -68,10 +73,11 @@ final class RootCheck
         return array_fill_keys($this->inputs, true);
     }
 
-    public function accept(object $binding, CollectionPhaseOutput $collection): void
+    /** @param array<string, SourceOutcome> $observations */
+    public function accept(?object $binding, array $observations): void
     {
         $this->binding = $binding;
-        $this->observations = $collection->requestedObservations;
+        $this->observations = $observations;
     }
 
     public function finish(AnalysisCoverage $coverage): void
