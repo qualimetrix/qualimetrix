@@ -46,7 +46,7 @@ final class HtmlFormatter implements FormatterInterface, FormatOptionKeysInterfa
         $repairs = 0;
         $projectScope = $report->projectScope?->describe();
         if ($projectScope !== null) {
-            $projectScope = PublishedUtf8::repair($projectScope, $repairs);
+            $projectScope = PublishedUtf8::repairProse($projectScope, $repairs);
         }
         $populationBanner = $this->populationBanner($report, $repairs);
         $inheritanceDepth = PublishedUtf8::repair(implode("; ", $report->inheritanceDepth->lines()), $repairs);

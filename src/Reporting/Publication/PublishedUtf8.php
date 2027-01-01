@@ -99,6 +99,16 @@ final class PublishedUtf8
         );
     }
 
+    /** A prose banner already contains visible escapes for control characters. */
+    public static function repairProse(string $value, int &$repairs): string
+    {
+        if (SourceBytes::isUtf8($value)) {
+            return $value;
+        }
+        ++$repairs;
+        return SourceBytes::escapeInvalidBytes($value);
+    }
+
     /**
      * The string with invalid bytes percent-escaped; `$repairs` is
      * incremented when anything was replaced.
