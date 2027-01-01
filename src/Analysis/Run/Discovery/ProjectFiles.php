@@ -87,7 +87,7 @@ final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProj
         $root = $run->projectScope->universe->projectRoot;
         [$files, $candidates] = CandidateSelection::capture($walked->candidates, $root, $walked->selectionRoots, $capture, $passes);
         $this->winners?->candidates($files);
-        [$eligible, $generated, $skipped] = GeneratedSelection::apply($this->generatedFilter, $files, $walked->skipped, $run->generatedFilePolicy, $removedNamespaces, $capture);
+        [$eligible, $generated, $skipped] = GeneratedSelection::apply($this->generatedFilter, $files, $walked->skipped, $run->generatedFilePolicy, $removedNamespaces, $capture, $passes);
 
         $facts = new ScopeFacts(
             $walked->facts->missingByPaths,

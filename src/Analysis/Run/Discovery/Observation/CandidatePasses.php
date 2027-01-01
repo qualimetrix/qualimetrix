@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Discovery\Observation;
 
 use Qualimetrix\Analysis\Run\Source\SourceStat;
-use Qualimetrix\Core\Path\AbsolutePath;
 use SplFileInfo;
 
 /**
@@ -30,13 +29,15 @@ final class CandidatePasses
     public private(set) ?string $problem = null;
     private bool $sealed = false;
 
-    public function __construct(private readonly AbsolutePath $root, private readonly InventoryBudget $budget) {}
+    private ?SelectedCandidate $unreadable = null;
+
+    public function __construct(private readonly AssignmentBudget $work) {}
 
     /** @param iterable<string> $names */
     public function walked(iterable $names): void
     {
         foreach ($names as $name) {
-            if (!$this->reserve('', $name)) {
+            if (!$this->reserve($this->work->walk, '', $name)) {
                 return;
             }
             $this->walked[] = $name;
@@ -47,12 +48,12 @@ final class CandidatePasses
     public function candidate(array $choice): void
     {
         [$input, $link, $target] = $choice;
-        if (!$this->reserve($input, (string) $target)) {
+        if (!$this->reserve($this->work->choice, $input, (string) $target)) {
             return;
         }
-        $sample = SourceStat::duringSelection($input, (string) $target);
-        if ($sample === null || (!$link && $target === false) || SourceStat::observedLink($input) !== $link) {
-            $this->problem = 'Unstable regular target during candidate selection.';
+        $sample = SelectedCandidate::firstSample($choice);
+        if ($sample === null) {
+            $this->fail('Unstable regular target during candidate selection.');
             return;
         }
         $this->first[] = [$input, $link, $sample];
@@ -62,39 +63,28 @@ final class CandidatePasses
     public function published(int $index, string $input, array $choice): void
     {
         [$name, $link, $target] = $choice;
-        if (!$this->reserve($name, (string) $target)) {
+        if (!$this->reserve($this->work->publication, $name, (string) $target)) {
             return;
         }
         $row = $this->first[$index] ?? null;
-        if ($row === null || $row[0] !== $input || $row[1] !== $link) {
-            $this->problem = 'Candidate route changed between selection passes.';
+        if (!SelectedCandidate::sameRoute($row, $input, $choice)) {
+            $this->fail('Candidate route changed between selection passes.');
             return;
         }
         if ($link) {
             $this->first[$index][2]['canonicalPath'] = (string) $target;
         }
         $expected = $this->first[$index][2];
-        if (!self::matchesChoice($input, $expected, $choice)) {
-            $this->problem = 'Candidate identity changed between selection passes.';
+        if (!SelectedCandidate::matchesChoice($input, $expected, $choice)) {
+            $this->fail('Candidate identity changed between selection passes.');
             return;
         }
         $this->names[$index] = $name;
     }
 
-    /**
-     * @param Sample $expected
-     * @param array{string, bool, string|false} $choice
-     */
-    private static function matchesChoice(string $input, array $expected, array $choice): bool
-    {
-        return $expected['canonicalPath'] !== ''
-            && SourceStat::duringSelection($input, $expected['canonicalPath']) === $expected
-            && SourceStat::observedLink($input) === $choice[1];
-    }
-
     public function discard(int $index, string $reason): void
     {
-        if ($this->problem === null) {
+        if (isset($this->names[$index])) {
             $this->discarded[$index] = $reason;
         }
     }
@@ -103,16 +93,16 @@ final class CandidatePasses
     public function seal(array $files): void
     {
         try {
-            if (\count($this->first) !== \count($this->walked)) {
-                $this->problem ??= 'A candidate was lost before selection.';
+            if ($this->sealed || \count($this->first) !== \count($this->walked)) {
+                $this->fail('A candidate was lost before selection.');
                 return;
             }
             $this->confirmWinners($files);
+            if (!$this->sealed) {
+                $this->fail('The selected candidate list is incomplete.');
+            }
         } finally {
             $this->walked = $this->first = $this->names = $this->discarded = [];
-            if (!$this->sealed) {
-                $this->winners = $this->routes = [];
-            }
         }
     }
 
@@ -122,18 +112,18 @@ final class CandidatePasses
         foreach ($this->first as $index => $first) {
             $input = $first[0];
             $name = $this->names[$index] ?? '';
-            if (!$this->reserve($input, $name)) {
+            if (!$this->reserve($this->work->retention, $input, $name)) {
                 return;
             }
             $decision = $this->discarded[$index] ?? 'winner';
-            $row = SelectedCandidate::confirmed($this->root, $this->walked[$index], $name, $first, $decision);
+            $row = SelectedCandidate::confirmed($this->work->project, $this->walked[$index], $name, $first, $decision);
             if ($row === null) {
-                $this->problem = 'Candidate selection could not be confirmed.';
+                $this->fail('Candidate selection could not be confirmed.');
                 return;
             }
             if ($decision === 'winner') {
                 if (!isset($files[$name]) || $files[$name]->getPathname() !== $input) {
-                    $this->problem = 'Candidate winner differs from the selected input.';
+                    $this->fail('Candidate winner differs from the selected input.');
                     return;
                 }
                 $this->winners[$name] = $row;
@@ -143,14 +133,39 @@ final class CandidatePasses
         $this->sealed = \count($files) === \count($this->winners);
     }
 
+    public function unreadable(string $name, string $input): void
+    {
+        $row = $this->winners[$name] ?? null;
+        if ($row?->input === $input) {
+            $this->unreadable ??= $row;
+        }
+    }
+
+    public function missing(SelectedCandidate $row): string
+    {
+        return $this->unreadable === $row
+            ? 'The generated header could not be read or classified for a selected input.'
+            : 'The delivered inputs differ from the selected candidates.';
+    }
+
     public function confirmed(): bool
     {
-        if (!$this->sealed || $this->problem !== null) {
+        return $this->checkRoutes($this->work->delivery);
+    }
+
+    public function finalConfirmation(): bool
+    {
+        return $this->checkRoutes($this->work->final);
+    }
+
+    private function checkRoutes(InventoryBudget $pass): bool
+    {
+        if (!$this->sealed) {
             return false;
         }
         foreach ($this->routes as $row) {
-            if (!$this->reserve($row->input, $row->published) || !$row->stillMatches() || !$row->publishedAsExpected($this->root)) {
-                $this->problem ??= 'A candidate route changed after selection.';
+            if (!$pass->confirm($row->input, $row->published) || !$row->stillMatches() || !$row->publishedAsExpected($this->work->project)) {
+                $this->fail($pass->explain($pass->stage, 'A candidate route changed after selection.'));
 
                 return false;
             }
@@ -159,13 +174,26 @@ final class CandidatePasses
         return true;
     }
 
-    private function reserve(string $path, string $name): bool
+    private function reserve(InventoryBudget $pass, string $path, string $name): bool
     {
-        if ($this->problem === null && $this->budget->admit($path, $name)) {
-            return true;
+        if ($this->problem !== null) {
+            return false;
         }
-        $this->problem ??= 'Assignment candidate selection: ' . $this->budget->refusal;
+        if (!$pass->admit($path, $name)) {
+            $this->fail($pass->stage . ': ' . $pass->refusal);
 
-        return false;
+            return false;
+        }
+
+        return true;
+    }
+
+    public function fail(string $reason): void
+    {
+        $this->problem ??= $reason;
+        $this->walked = $this->first = $this->names = $this->discarded = [];
+        $this->winners = $this->routes = [];
+        $this->unreadable = null;
+        $this->sealed = false;
     }
 }

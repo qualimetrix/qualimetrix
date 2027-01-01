@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Run\Discovery;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
+use Qualimetrix\Analysis\Run\Discovery\Observation\CandidatePasses;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
 use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -22,7 +23,7 @@ final class GeneratedSelection
      *
      * @return array{list<SplFileInfo>, list<RelativePath>, list<SkippedEntry>}
      */
-    public static function apply(GeneratedFileFilterInterface $filter, array $files, array $skipped, GeneratedFilePolicy $policy, RemovedNamespaceSurvey $removedNamespaces, ?SelectionCapture $capture): array
+    public static function apply(GeneratedFileFilterInterface $filter, array $files, array $skipped, GeneratedFilePolicy $policy, RemovedNamespaceSurvey $removedNamespaces, ?SelectionCapture $capture, ?CandidatePasses $passes = null): array
     {
         $eligible = [];
         $generated = [];
@@ -32,7 +33,7 @@ final class GeneratedSelection
                 $eligible[] = $file;
                 continue;
             }
-            $classification = self::classify($filter, $file, $relative);
+            $classification = self::classify($filter, $file, $relative, $passes);
             if ($classification === null) {
                 $capture?->classified($relative, 'unreadable');
                 $skipped[] = SkippedEntry::unreadableFile(AbsolutePath::fromString($file->getPathname()), 'File header cannot be read');
@@ -50,8 +51,13 @@ final class GeneratedSelection
         return [$eligible, $generated, $skipped];
     }
 
-    private static function classify(GeneratedFileFilterInterface $filter, SplFileInfo $file, string $relative): ?bool
+    private static function classify(GeneratedFileFilterInterface $filter, SplFileInfo $file, string $relative, ?CandidatePasses $passes): ?bool
     {
-        return $filter instanceof RequiredHeaders ? $filter->isGenerated($file, $relative) : $filter->isGenerated($file);
+        $classification = $filter instanceof RequiredHeaders ? $filter->isGenerated($file, $relative) : $filter->isGenerated($file);
+        if ($classification === null) {
+            $passes?->unreadable($relative, $file->getPathname());
+        }
+
+        return $classification;
     }
 }

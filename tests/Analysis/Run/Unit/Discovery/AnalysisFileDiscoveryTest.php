@@ -23,6 +23,7 @@ use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
+use Qualimetrix\Analysis\Run\Discovery\Observation\InventoryBudget;
 use Qualimetrix\Analysis\Run\Discovery\Observation\RootSurvey;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
@@ -31,6 +32,7 @@ use Qualimetrix\Analysis\Run\Preparation\RootReconciliation;
 use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
+use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Pattern\PathPattern;
 use Qualimetrix\Core\Pattern\SelectorDefinition;
 use Qualimetrix\Core\Pattern\SelectorKind;
@@ -79,6 +81,47 @@ final class AnalysisFileDiscoveryTest extends TestCase
             self::assertCount($answer === true ? 1 : 0, $result->generatedExcludedFiles);
             self::assertCount($answer === null ? 1 : 0, $result->skippedEntries);
             self::assertNull($roots->classification('src/A.php'));
+        }
+    }
+
+    #[Test]
+    public function itUsesTheActualFirstMissingHeaderResultWithoutRereading(): void
+    {
+        $root = AbsolutePath::fromString($this->root)->canonicalize();
+        $src = $root->value() . '/src';
+        foreach (['A.php', 'B.php'] as $name) {
+            file_put_contents("$src/$name", '<?php');
+        }
+        foreach (['early', 'other', 'false', 'changed', 'include', 'prior'] as $case) {
+            $policy = $case === 'include' ? GeneratedFilePolicy::Include : GeneratedFilePolicy::Exclude;
+            $filter = $this->createMock(GeneratedFileFilterInterface::class);
+            $filter->expects(self::exactly($policy === GeneratedFilePolicy::Include ? 0 : 2))->method('isGenerated')
+                ->willReturnCallback(static fn(SplFileInfo $file): ?bool => match ($case) {
+                    'early', 'prior' => $file->getFilename() === 'A.php' ? null : false,
+                    'other' => $file->getFilename() === 'B.php' ? null : false,
+                    default => false,
+                });
+            $roots = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), ['missing'], $policy, $root);
+            $roots->observeAssignments(new InventoryBudget(entries: $case === 'prior' ? 1 : 2));
+            $provider = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter));
+            $files = $provider->discover($this->configuration([$src], $policy))->eligibleFiles;
+            $paths = array_map(static fn(SplFileInfo $file): RelativePath => RelativePath::fromString('src/' . $file->getFilename()), $files);
+            if ($case === 'changed') {
+                $files[0] = new SplFileInfo($src . '/renamed.php');
+            } elseif (!\in_array($case, ['early', 'prior'], true)) {
+                array_shift($files);
+                array_shift($paths);
+            }
+            $inputs = $roots->support;
+            self::assertNotNull($inputs);
+            $inputs->selected($files, $paths, []);
+            self::assertStringContainsString(match ($case) {
+                'early' => 'header',
+                'prior' => 'Assignment candidate walk: entry limit',
+                default => 'delivered inputs differ',
+            }, $inputs->finalProblem() ?? '', $case);
+            self::assertSame([], $inputs->files);
+            self::assertSame([], $inputs->passes->winners);
         }
     }
 

@@ -264,12 +264,20 @@ remain visible. Snapshot limits are independent. File checks sample the
 working tree at several points; they cannot guarantee an atomic snapshot.
 
 Each directory survey, required candidate list, required header list, final
-reconciliation and supporting input check has its own allowance of 100,000
-entries and 16 MiB of paths. These are counts of operations: a survey includes
-non-PHP names, and supporting evidence can visit the same candidate several
-times. A large project can hit a limit with fewer than 100,000 PHP files.
+reconciliation and each pass over supporting inputs has its own allowance
+of 100,000 entries and 16 MiB of paths. Surveys include non-PHP names.
 Keep unrelated trees outside required directories; analysis exclusions do
-not shorten the survey. Final rereads allow 256 MiB each for required and
+not shorten the survey.
+
+Supporting checks count the walk, target selection, publication, retained
+routes, delivery and final confirmation separately. Additional file samples,
+headers, the list of eligible inputs and parser requests also have separate
+allowances. Retries share the request allowance. Only supporting checks omit
+the verified project directory prefix when counting path bytes. Long relative
+names, outside paths, retries or shared memory limits can still stop a check
+below 100,000 files. Memory estimates include full paths.
+
+Final rereads allow 256 MiB each for required and
 supporting files, including one end-of-file probe per read. The inventory
 reserves 16 MiB of process memory for subsequent work.
 

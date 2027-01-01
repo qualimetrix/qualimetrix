@@ -39,6 +39,39 @@ final readonly class SelectedCandidate
         $this->sampledLink = SourceStat::observedLink($input);
     }
 
+    /**
+     * @param array{string, bool, string|false} $choice
+     *
+     * @return Sample|null
+     */
+    public static function firstSample(array $choice): ?array
+    {
+        [$input, $link, $target] = $choice;
+        $sample = SourceStat::duringSelection($input, (string) $target);
+
+        return (!$link && $target === false) || SourceStat::observedLink($input) !== $link ? null : $sample;
+    }
+
+    /**
+     * @param array{string, bool, Sample}|null $first
+     * @param array{string, bool, string|false} $choice
+     */
+    public static function sameRoute(?array $first, string $input, array $choice): bool
+    {
+        return $first !== null && $first[0] === $input && $first[1] === $choice[1];
+    }
+
+    /**
+     * @param Sample $expected
+     * @param array{string, bool, string|false} $choice
+     */
+    public static function matchesChoice(string $input, array $expected, array $choice): bool
+    {
+        return $expected['canonicalPath'] !== ''
+            && SourceStat::duringSelection($input, $expected['canonicalPath']) === $expected
+            && SourceStat::observedLink($input) === $choice[1];
+    }
+
     /** @param array{string, bool, Sample} $first Both passes already agreed on the leaf type and identity. */
     public static function confirmed(AbsolutePath $root, string $walkName, string $published, array $first, string $decision): ?self
     {

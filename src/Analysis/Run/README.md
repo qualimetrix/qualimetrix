@@ -474,11 +474,23 @@ inputs. A failed supporting observation sets `supportProblem`; it cannot
 create a directory obligation or erase a verified required file. The
 stale-only path skips this additional demand.
 
-Supporting work has a separate 100,000-entry, 16 MiB path allowance.
-This counts walk names, both selection passes, confirmation, delivery
-and final route checks even for required files, plus extra samples,
-header observations and per-attempt requests. It can run out before the
-required indexes do. `supportProblem` reports that refusal separately.
+`AssignmentBudget` gives each supporting pass 100,000 entries and
+16,777,216 path bytes: walk names, regular targets, publication, retained
+routes, delivery confirmation and final confirmation (including required
+files), then additional samples, headers, eligible input index and parser
+requests. Repeated calls spend the same pass allowance. All attempts scan
+only the extra eligible index and share one request allowance, including
+paths rejected before a slot is issued.
+
+Count both strings plus one separator. For supporting work only, omit the
+literal canonical project directory prefix through its trailing slash on
+absolute paths. Keep full strings for identity and the shared `InventoryMemory`
+reservation. Confirmations check headroom without reserving more storage.
+The first failure releases supporting rows and header evidence, withholds
+any partial request set and remains visible in `supportProblem`. A missing
+winner is attributed to header classification only when the filter actually
+returned null for that input under Exclude.
+
 Final required and supporting content reads each have a separate
 268,435,456-byte (256 MiB) cumulative budget.
 Charge the accepted header or parser length plus one EOF probe before

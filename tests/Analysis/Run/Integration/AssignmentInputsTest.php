@@ -30,6 +30,7 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
+use Qualimetrix\Analysis\Run\Discovery\Observation\AssignmentBudget;
 use Qualimetrix\Analysis\Run\Discovery\Observation\AssignmentInputs;
 use Qualimetrix\Analysis\Run\Discovery\Observation\CandidatePasses;
 use Qualimetrix\Analysis\Run\Discovery\Observation\InventoryBudget;
@@ -39,14 +40,19 @@ use Qualimetrix\Analysis\Run\Observation\RootCheck;
 use Qualimetrix\Analysis\Run\Preparation\AssignmentVerification;
 use Qualimetrix\Analysis\Run\Preparation\CollectionRequests;
 use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
+use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
+use ReflectionProperty;
+use SplFileInfo;
 use stdClass;
 use Symfony\Component\Filesystem\Filesystem;
+use WeakReference;
 
 #[CoversClass(AssignmentInputs::class)]
+#[CoversClass(AssignmentBudget::class)]
 #[CoversClass(CandidatePasses::class)]
 #[CoversClass(AssignmentVerification::class)]
 final class AssignmentInputsTest extends TestCase
@@ -54,6 +60,7 @@ final class AssignmentInputsTest extends TestCase
     private AbsolutePath $root;
     private string $base;
     private string $invoice;
+    private RootCheck $roots;
     private CollectionRequests $requests;
     private DiscoveryResult $discovery;
     private RequiredRootEvidence $evidence;
@@ -79,7 +86,7 @@ final class AssignmentInputsTest extends TestCase
     }
 
     /** @param list<string> $paths */
-    private function start(GeneratedFilePolicy $policy, ?InventoryBudget $budget = null, array $paths = ['other', 'required']): void
+    private function start(GeneratedFilePolicy $policy, ?InventoryBudget $budget = null, array $paths = ['other', 'required'], ?int $headerEntries = null, ?int $requestEntries = null): void
     {
         $architecture = $this->createMock(LayerPolicyPreparationInterface::class);
         $architecture->expects(self::once())->method('finishRequiredRoots')->willReturnCallback(function (object $binding, RequiredRootEvidence $evidence): void {
@@ -87,7 +94,8 @@ final class AssignmentInputsTest extends TestCase
             $this->evidence = $evidence;
         });
         $roots = new RootCheck($architecture, ['required'], $policy, $this->root);
-        $roots->observeAssignments($budget ?? new InventoryBudget());
+        $this->roots = $roots;
+        $roots->observeAssignments($budget ?? new InventoryBudget(), $headerEntries, $requestEntries);
         $this->requests = new CollectionRequests($roots);
         $provider = $this->requests->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()));
         $inputs = array_map(fn(string $path): AbsolutePath => AbsolutePath::fromString($this->root->value() . '/' . $path), $paths);
@@ -220,8 +228,7 @@ final class AssignmentInputsTest extends TestCase
                 self::assertSame($available < $needed, $this->finish($this->collect())->supportProblem !== null);
             }
         }
-        // Walk name, two passes, sealing and delivery recheck per file, one extra sample and one request.
-        $this->start(GeneratedFilePolicy::Include, new InventoryBudget(entries: 12));
+        $this->start(GeneratedFilePolicy::Include, requestEntries: 1);
         $first = $this->collect();
         self::assertArrayHasKey($this->base, $first);
         $this->requests->accept(new stdClass(), $first);
@@ -229,6 +236,170 @@ final class AssignmentInputsTest extends TestCase
         $retry = $this->collect();
         self::assertArrayNotHasKey($this->base, $retry);
         self::assertStringContainsString('Assignment input requests: entry limit', $this->finish($retry)->supportProblem ?? '');
+    }
+
+    #[Test]
+    public function itChargesEachPassIndependentlyAndKeepsFullStorageCosts(): void
+    {
+        $work = new AssignmentBudget($this->root, new InventoryBudget(entries: 2));
+        foreach ([$work->walk, $work->choice, $work->publication, $work->retention, $work->samples, $work->headers, $work->index, $work->requests] as $pass) {
+            self::assertTrue($pass->admit($this->base, 'other/Base.php'));
+            self::assertTrue($pass->admit($this->base, 'other/Base.php'));
+            self::assertFalse($pass->admit($this->base, 'other/Base.php'));
+            self::assertStringContainsString('entry limit', $pass->refusal ?? '');
+        }
+        $cost = 2048 + 4 * (\strlen($this->base) + 1);
+        $work = new AssignmentBudget($this->root, new InventoryBudget(entries: 1, storageBytes: $cost));
+        self::assertTrue($work->walk->admit('', $this->base));
+        foreach ([$work->delivery, $work->final] as $pass) {
+            self::assertTrue($pass->confirm($this->base, 'other/Base.php'));
+            self::assertFalse($pass->confirm($this->base, 'other/Base.php'));
+            self::assertStringContainsString('entry limit', $pass->refusal ?? '');
+        }
+        self::assertFalse($work->choice->admit('', $this->base));
+        self::assertStringContainsString('memory reservation', $work->choice->refusal ?? '');
+    }
+
+    #[Test]
+    public function itDiscountsOnlyTheLiteralVerifiedProjectDirectoryForWork(): void
+    {
+        $long = $this->root->value() . '/' . str_repeat('x', 180);
+        mkdir($long);
+        foreach ([$this->root->value(), $long] as $root) {
+            $project = AbsolutePath::fromString($root);
+            foreach (["$root/a" => 1, "$root-sibling/a" => 0, "$root/../a" => 0, '/outside/a' => 0, 'src/a' => 0] as $path => $relative) {
+                $length = ($relative === 0 ? \strlen($path) : $relative) + 1 + \strlen('src/a');
+                foreach ([$length, $length - 1] as $bytes) {
+                    $work = new AssignmentBudget($project, new InventoryBudget(bytes: $bytes));
+                    self::assertSame($bytes === $length, $work->index->admit($path, 'src/a'));
+                    self::assertSame($bytes === $length, $work->delivery->confirm($path, 'src/a'));
+                }
+            }
+            $work = new AssignmentBudget($project, new InventoryBudget(bytes: 3));
+            self::assertTrue($work->choice->admit("$root/a", "$root/a"));
+            self::assertFalse($work->choice->admit("$root/a", "$root/a"));
+            self::assertFalse((new InventoryBudget(bytes: 3))->admit("$root/a", "$root/a"));
+        }
+    }
+
+    #[Test]
+    public function itNeverRenewsConfirmationAllowancesAndDropsLateEvidence(): void
+    {
+        foreach (['delivery', 'final'] as $stage) {
+            $this->start(GeneratedFilePolicy::Exclude, new InventoryBudget(entries: 2));
+            $inputs = $this->roots->support;
+            self::assertNotNull($inputs);
+            $this->roots->observeAssignments();
+            self::assertSame($inputs, $this->roots->support);
+            $row = WeakReference::create($inputs->passes->winners['other/Base.php']);
+            $answers = $this->collect();
+            if ($stage === 'delivery') {
+                $this->requests->selected($this->discovery);
+            } else {
+                self::assertNull($inputs->finalProblem());
+            }
+            self::assertStringContainsString("Assignment $stage confirmation: entry limit", $this->finish($answers)->supportProblem ?? '');
+            self::assertNull($row->get());
+            self::assertNull($this->roots->classification('other/Base.php'));
+            self::assertSame([], $inputs->delivered);
+        }
+    }
+
+    #[Test]
+    public function itIndexesOnlyAdditionalEligibleFilesForRetries(): void
+    {
+        $this->start(GeneratedFilePolicy::Include, paths: ['required'], requestEntries: 0);
+        self::assertSame([], $this->roots->support?->delivered);
+        for ($i = 0; $i < 5; ++$i) {
+            self::assertSame([$this->invoice => true], $this->requests->requestedSources());
+        }
+        self::assertNull($this->finish($this->collect())->supportProblem);
+
+        $this->start(GeneratedFilePolicy::Exclude, headerEntries: 1, requestEntries: 1);
+        self::assertSame(['other/Base.php' => $this->base], $this->roots->support?->delivered);
+        self::assertNull($this->finish($this->collect())->supportProblem);
+    }
+
+    #[Test]
+    public function itChargesARejectedInputEvenWhenNoSlotRemains(): void
+    {
+        $this->start(GeneratedFilePolicy::Include, requestEntries: 2);
+        $this->requests->accept(new stdClass(), $this->collect());
+        $this->requests->reject('other/Base.php');
+        $retry = $this->requests->requestedSources();
+        self::assertArrayHasKey($this->base, $retry);
+        $attempt = new CollectionObservation(false, $retry);
+        $remaining = array_values(array_filter(
+            $this->discovery->discoveredFiles->eligibleFiles,
+            fn(SplFileInfo $file): bool => $file->getPathname() !== $this->base,
+        ));
+        $slots = $attempt->begin($remaining, $this->root);
+        self::assertNotNull($slots);
+        self::assertSame([$this->invoice], array_keys($slots));
+        self::assertSame([$this->invoice => true], $this->requests->requestedSources());
+        self::assertStringContainsString('Assignment input requests: entry limit', $this->finish($this->collect())->supportProblem ?? '');
+    }
+
+    #[Test]
+    public function itChargesRepeatedSupportingHeadersWithoutChangingOrdinaryClassification(): void
+    {
+        $this->start(GeneratedFilePolicy::Exclude, headerEntries: 1);
+        $headers = (new ReflectionProperty(RootCheck::class, 'headers'))->getValue($this->roots);
+        self::assertInstanceOf(RequiredHeaders::class, $headers);
+        self::assertFalse($headers->isGenerated(new SplFileInfo($this->base), 'other/Base.php'));
+        self::assertNull($this->roots->classification('other/Base.php'));
+        self::assertStringContainsString('Assignment header observations: entry limit', $this->finish($this->collect())->supportProblem ?? '');
+    }
+
+    #[Test]
+    public function itDropsAllExtraRequestsAndTheirRecorderOnAMidRetryRefusal(): void
+    {
+        file_put_contents($this->root->value() . '/other/Second.php', '<?php');
+        $this->start(GeneratedFilePolicy::Exclude, requestEntries: 3);
+        $inputs = $this->roots->support;
+        self::assertNotNull($inputs);
+        self::assertCount(2, $inputs->delivered);
+        $row = WeakReference::create($inputs->passes->winners['other/Base.php']);
+        $headers = (new ReflectionProperty(RootCheck::class, 'headers'))->getValue($this->roots);
+        self::assertInstanceOf(RequiredHeaders::class, $headers);
+        $child = (new ReflectionProperty(RequiredHeaders::class, 'support'))->getValue($headers);
+        self::assertInstanceOf(RequiredHeaders::class, $child);
+        $recorder = WeakReference::create($child);
+        unset($child);
+        $first = $this->collect();
+        self::assertCount(3, $first);
+        $proof = WeakReference::create($first[$this->base]);
+        $this->requests->accept(new stdClass(), $first);
+        $this->previousBase = null;
+        unset($first);
+        $this->requests->reject('other/Second.php');
+        self::assertNull($proof->get());
+        self::assertNotNull($row->get());
+        $retry = $this->collect();
+        self::assertSame([$this->invoice], array_keys($retry));
+        self::assertNull($row->get());
+        self::assertNull($recorder->get());
+        self::assertSame([], $inputs->passes->winners);
+        self::assertSame([], $inputs->files);
+        self::assertSame([], $inputs->delivered);
+        self::assertSame([$this->invoice => true], $this->requests->requestedSources());
+        self::assertStringContainsString('Assignment input requests: entry limit', $this->finish($retry)->supportProblem ?? '');
+    }
+
+    #[Test]
+    public function itDropsTheHeaderPrefixAndKeepsTheFirstRefusal(): void
+    {
+        file_put_contents($this->root->value() . '/other/Second.php', '<?php');
+        file_put_contents($this->root->value() . '/other/Third.php', '<?php');
+        $this->start(GeneratedFilePolicy::Exclude, headerEntries: 1, requestEntries: 0);
+        $inputs = $this->roots->support;
+        self::assertNotNull($inputs);
+        self::assertSame([], $inputs->files);
+        self::assertSame([], $inputs->passes->winners);
+        self::assertNull($this->roots->classification('other/Base.php'));
+        self::assertNull($this->roots->classification('other/Third.php'));
+        self::assertCount(4, $this->discovery->eligiblePaths);
+        self::assertStringContainsString('Assignment header observations: entry limit', $this->finish($this->collect())->supportProblem ?? '');
     }
 
     #[Test]
@@ -250,7 +421,7 @@ final class AssignmentInputsTest extends TestCase
     #[Test]
     public function itRefusesARegularTargetReplacedBetweenTheTwoSelectionPasses(): void
     {
-        $passes = new CandidatePasses($this->root, new InventoryBudget());
+        $passes = new CandidatePasses(new AssignmentBudget($this->root, new InventoryBudget()));
         $passes->candidate([$this->base, false, $this->base]);
         rename($this->base, $this->base . '.saved');
         copy($this->base . '.saved', $this->base);
@@ -315,8 +486,7 @@ final class AssignmentInputsTest extends TestCase
     #[Test]
     public function itNamesTheAssignmentHeaderBudgetWithoutChargingTheRequiredHeader(): void
     {
-        // Two walk names, two selection passes, two sealed rows and one outside sample.
-        $this->start(GeneratedFilePolicy::Exclude, new InventoryBudget(entries: 9));
+        $this->start(GeneratedFilePolicy::Exclude, headerEntries: 0);
         $evidence = $this->finish($this->collect());
         self::assertStringContainsString('Assignment header observations: entry limit', $evidence->supportProblem ?? '');
     }

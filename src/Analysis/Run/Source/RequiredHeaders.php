@@ -32,6 +32,7 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
         private readonly GeneratedFileFilterInterface $ordinary,
         private readonly ?Closure $admit = null,
         private readonly array $links = [],
+        private readonly bool $supporting = false,
     ) {}
 
     /**
@@ -41,7 +42,12 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
      */
     public function support(array $files, array $links, Closure $admit): void
     {
-        $this->support = new self($files, $this->root, $this->ordinary, $admit, $links);
+        $this->support = new self($files, $this->root, $this->ordinary, $admit, $links, supporting: true);
+    }
+
+    public function discardSupport(): void
+    {
+        $this->support = null;
     }
 
     public function isGenerated(SplFileInfo $file, ?string $published = null): ?bool
@@ -74,7 +80,7 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
     private function claim(string $input, string $relative): bool
     {
         $repeated = isset($this->observations[$relative]);
-        if (!$repeated && $this->admit !== null && !($this->admit)($input, $relative)) {
+        if ((!$repeated || $this->supporting) && $this->admit !== null && !($this->admit)($input, $relative)) {
             return false;
         }
         $this->observations[$relative] = false;

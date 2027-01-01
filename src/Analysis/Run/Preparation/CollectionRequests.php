@@ -66,6 +66,7 @@ final class CollectionRequests
             $evidence->reconcile($coverage, $this->observations);
             $routes = $evidence->routes;
             $problem = AssignmentVerification::problem($this->roots, $evidence, $coverage, $this->observations);
+            $this->observations = [];
             $this->roots->finish($this->binding, $routes->directories, $evidence->files, $routes->gaps, $routes->incomplete, $problem);
         }
     }

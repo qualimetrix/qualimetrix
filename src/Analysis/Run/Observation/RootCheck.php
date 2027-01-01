@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInte
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
+use Qualimetrix\Analysis\Run\Discovery\Observation\AssignmentBudget;
 use Qualimetrix\Analysis\Run\Discovery\Observation\AssignmentInputs;
 use Qualimetrix\Analysis\Run\Discovery\Observation\CandidateObserverInterface;
 use Qualimetrix\Analysis\Run\Discovery\Observation\CandidatePasses;
@@ -51,9 +52,9 @@ final class RootCheck implements CandidateObserverInterface
         $this->headerBudget = $headerBudget ?? clone $this->budget;
     }
 
-    public function observeAssignments(InventoryBudget $budget = new InventoryBudget()): void
+    public function observeAssignments(InventoryBudget $budget = new InventoryBudget(), ?int $headerEntries = null, ?int $requestEntries = null): void
     {
-        $this->support = new AssignmentInputs($this->project, $budget);
+        $this->support ??= new AssignmentInputs(new AssignmentBudget($this->project, $budget, $headerEntries, $requestEntries));
     }
 
     public function passes(): ?CandidatePasses
@@ -76,10 +77,7 @@ final class RootCheck implements CandidateObserverInterface
     /** @param array<string, SplFileInfo> $files */
     public function candidates(array $files): void
     {
-        if ($this->support !== null) {
-            $this->support->capture($files, $this->initial);
-            $this->headers?->support($this->support->files, $this->support->links, $this->support->budget->admit(...));
-        }
+        $this->support?->capture($files, $this->initial, $this->headers);
         $complete = true;
         foreach ($files as $name => $file) {
             if (!$this->relevant($name)) {
