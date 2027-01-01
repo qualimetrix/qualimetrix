@@ -40,6 +40,43 @@ final class ConflictingHeadersTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['parent'])]
+    #[TestWith(['trait'])]
+    public function itSettlesAnEarlierBridgeThroughObservedInstalledChains(string $shape): void
+    {
+        unlink("$this->root/lib/O.php");
+        file_put_contents("$this->root/plain/A.php", '<?php namespace App; class A extends \Vend\Orm\Bridge {public function __toString():string{return "";}}');
+        file_put_contents("$this->root/lib/B.php", '<?php namespace App; class B {public \Vend\Orm\Bridge $p; public function __toString():string{return "";}}');
+        file_put_contents("$this->root/lib/Facts.php", '<?php namespace App; trait Marked {public function __toString():string{return "";}}');
+        $package = "$this->root/vendor/vend/orm/src";
+        $type = $shape === 'parent' ? 'class' : 'trait';
+        foreach (['Bridge' => 'OuterLink', 'OuterLink' => 'InnerLink', 'InnerLink' => 'Base'] as $name => $target) {
+            $kind = $name === 'Bridge' ? 'class' : $type;
+            $body = $shape === 'parent' ? "extends $target {}" : "{use $target;}";
+            file_put_contents("$package/$name.php", "<?php namespace Vend\\Orm; $kind $name $body");
+        }
+        foreach (['Marked', 'mArked'] as $spelling) {
+            file_put_contents("$package/Base.php", "<?php namespace Vend\\Orm; $type Base {use \\App\\$spelling;}");
+            foreach (['lib, plain', 'plain, lib'] as $paths) {
+                foreach (['first', 'other'] as $allowed) {
+                    $template = $allowed === 'other' ? "    - {name: 'region-{m}', patterns: ['Missing\\{m}\\**']}" : '';
+                    file_put_contents("$this->root/qmx.yaml", <<<YAML
+                        paths: [$paths]
+                        architecture:
+                          layers:
+                            - {name: first, extends: ['\\Stringable'], pending: true}
+                        $template
+                            - {name: other, patterns: ['**']}
+                          required_roots: {plain: [$allowed]}
+                        YAML);
+                    $answer = $this->runCheck($allowed === 'first' ? 2 : 0);
+                    self::assertCount($allowed === 'first' ? 1 : 0, $answer['breaches']);
+                }
+            }
+        }
+    }
+
+    #[Test]
     #[TestWith(['class', 'extends'])]
     #[TestWith(['trait', 'implements'])]
     public function itSettlesOnlyTheRelationSupportedByANormalizedMethod(string $type, string $kind): void

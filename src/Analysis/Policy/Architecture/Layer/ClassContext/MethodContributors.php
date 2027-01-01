@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 /**
- * Prior method uncertainty that can still affect a live placement answer.
+ * Keep placement consistent with the ordinary answer at its observation time.
+ * An independent alias already seen then must still count, even if a method now
+ * stops inference earlier. A later alias cannot change that answer retroactively.
  *
  * @phpstan-import-type Projection from DeclarationRelations
  */
@@ -13,12 +15,12 @@ final class MethodContributors
 {
     /** @var array<string, int> Exact context key to its position in the accepted cache. */
     private array $positions = [];
-    /** @var array<string, bool> Whether a skipped endpoint has enough evidence, not its method status. */
-    private array $proofs = [];
+    private readonly InstalledMethodProofs $proofs;
 
     /** @param Projection $projection */
-    public function __construct(private readonly DeclarationRelations $relations, private readonly array $projection)
+    public function __construct(private readonly DeclarationRelations $relations, private readonly array $projection, int $depth)
     {
+        $this->proofs = new InstalledMethodProofs($relations, $depth);
         $work = $relations->work;
         $contexts = $projection['observed'][0];
         $work?->reserve(\count($contexts));
@@ -53,7 +55,7 @@ final class MethodContributors
             $current[$name] = true;
         }
         foreach ($this->contributors($key) as $name) {
-            if (isset($current[$name]) && !$this->settled($name, $statuses)) {
+            if (isset($current[$name]) && $this->proofs->status($name, $statuses) === null) {
                 return false;
             }
         }
@@ -61,7 +63,7 @@ final class MethodContributors
         return true;
     }
 
-    /** @return iterable<string> Apply the cutoff to the original spelling, then normalize for the intersection. */
+    /** @return iterable<string> Doubt keys already use the declaration spelling chosen before apply(). */
     private function contributors(string $key): iterable
     {
         $previous = $this->projection['observed'][0][$key];
@@ -72,68 +74,9 @@ final class MethodContributors
             foreach ($names as $old) {
                 $work?->bytes(\strlen($old));
                 if (isset($first[$old]) && $first[$old] <= $this->positions[$key]) {
-                    yield $this->relations->headers->installedTarget($old);
+                    yield $old;
                 }
             }
         }
-    }
-
-    /** @param array<string, bool|null> $statuses */
-    private function settled(string $name, array $statuses): bool
-    {
-        if (\array_key_exists($name, $statuses)) {
-            return $statuses[$name] !== null;
-        }
-        if (!isset($this->proofs[$name])) {
-            $this->relations->work?->growing(\count($this->proofs));
-            $this->proofs[$name] = $this->materialized($name, $statuses);
-        }
-
-        return $this->proofs[$name];
-    }
-
-    /**
-     * The subject's method can stop inference before ancestry loads this endpoint.
-     * Only inspect the resulting direct facts; never apply it or load a source.
-     *
-     * @param array<string, bool|null> $statuses
-     */
-    private function materialized(string $name, array $statuses): bool
-    {
-        if ($this->relations->headers->builtinStringability($name) !== null) {
-            return true;
-        }
-        $installed = $this->relations->installed;
-        if (!$installed->known($name)) {
-            return false;
-        }
-        $answer = $installed->answers[$name];
-        if ($answer->declaresToString) {
-            return true;
-        }
-        $unknown = $answer->aliasesTraitMethodAsToString;
-        foreach (InstalledFacts::targets($answer) as $source) {
-            $status = $this->sourceStatus($source, $statuses);
-            if ($status === true) {
-                return true;
-            }
-            $unknown = $unknown || $status === null;
-        }
-
-        return !$unknown;
-    }
-
-    /** @param array<string, bool|null> $statuses */
-    private function sourceStatus(string $name, array $statuses): ?bool
-    {
-        $this->relations->work?->reserve(1);
-        $this->relations->work?->bytes(\strlen($name));
-
-        $status = $statuses[$name] ?? $this->relations->headers->builtinStringability($name);
-        if ($status !== null) {
-            return $status;
-        }
-
-        return $this->relations->installed->terminalMethod($name);
     }
 }

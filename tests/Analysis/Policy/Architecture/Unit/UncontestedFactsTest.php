@@ -39,6 +39,108 @@ use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGrap
 final class UncontestedFactsTest extends TestCase
 {
     #[Test]
+    #[TestWith([false, false])]
+    #[TestWith([true, false])]
+    #[TestWith([false, true])]
+    #[TestWith([true, true])]
+    public function itUsesTheRequiredDepthOfEachProofInEitherQueryOrder(bool $method, bool $shorter): void
+    {
+        $links = ['Deep' => ['T1'], 'Short' => ['Tail'], 'Tail' => ['mArked']];
+        for ($i = 1; $i <= 255; ++$i) {
+            $links["T$i"] = [$i === 255 ? 'Tail' : 'T' . ($i + 1)];
+        }
+        if ($shorter) {
+            $links['T1'][] = 'mArked';
+        }
+        $this->checkInstalledProofs($links, ['Deep' => $shorter && $method, 'Short' => true, 'T1' => true], $method);
+    }
+
+    #[Test]
+    public function itKeepsThePositiveExitFromACycleAndDoesNotTurnAClosedCycleIntoAbsence(): void
+    {
+        $links = [
+            'Left' => ['Right', 'mArked'], 'Right' => ['Left'],
+            'Closed' => ['Loop', 'emptyTrait'], 'Loop' => ['Closed'],
+            'Missing' => ['Absent', 'mArked'], 'Collision' => ['Conflicting', 'emptyTrait'],
+            'Alias' => ['Middle'], 'Middle' => ['FinalTrait'], 'FinalTrait' => ['emptyTrait'],
+            'Builtin' => ['emptyTrait'], 'Doubt' => ['emptyTrait', 'Adapted'],
+            'Dispute' => ['emptyTrait', 'Contested'], 'Unreadable' => ['emptyTrait', 'Broken'],
+        ];
+        $this->checkInstalledProofs($links, [
+            'Right' => true, 'Left' => true, 'Closed' => false, 'Missing' => true, 'Collision' => false,
+            'Alias' => false, 'Builtin' => true, 'Doubt' => false, 'Dispute' => false, 'Unreadable' => false,
+        ], true, ['Alias', 'Left']);
+    }
+
+    #[Test]
+    public function itBoundsASharedDiamondWithAnUnknownLeafAndPreservesAnIndependentPositiveBranch(): void
+    {
+        $links = ['Open' => ['L0', 'emptyTrait'], 'Proved' => ['L0', 'mArked']];
+        for ($i = 0; $i < 25; ++$i) {
+            $links["L$i"] = $links["R$i"] = ['L' . ($i + 1), 'R' . ($i + 1)];
+        }
+        $this->checkInstalledProofs($links, ['Open' => false, 'Proved' => true], true);
+    }
+
+    /**
+     * The accepted factory reads the traits when it first sees each parent.
+     * The children's own methods stop the isolated walk before those traits.
+     *
+     * @param array<string, list<string>> $links
+     * @param array<string, bool> $expected Parent to expected method completeness of its child.
+     * @param list<string> $aliases
+     */
+    private function checkInstalledProofs(array $links, array $expected, bool $method, array $aliases = []): void
+    {
+        $bodies = [self::body('Marked', $method, ClassType::Trait_), self::body('EmptyTrait', type: ClassType::Trait_)];
+        $adapted = self::body('Adapted', type: ClassType::Trait_);
+        $bodies[] = ClassLikeDeclaration::of($adapted->declaration, ClassType::Trait_, false, true);
+        $bodies[] = self::body('Contested', type: ClassType::Trait_);
+        $paths = $edges = [];
+        foreach ($expected as $name => $known) {
+            $bodies[] = $body = self::body('Child' . $name, true);
+            $paths[$name] = $body->logical->symbolPath;
+            $edges[] = self::edge($body, $name);
+        }
+        $graph = AdjacencyGraphBuilder::builder()->build($edges, $bodies)->graph;
+        $source = self::createStub(ExternalSupertypeSourceInterface::class);
+        $source->method('isConfigured')->willReturn(true);
+        $reads = [];
+        $source->method('supertypesOf')->willReturnCallback(static function (string $name) use ($links, $aliases, &$reads): ExternalSupertypes {
+            $reads[] = $name;
+            if ($name === 'Conflicting') {
+                return new ExternalSupertypes(true, 'Marked', ClassType::Trait_, null, [], [], false, false, null);
+            }
+            if ($name === 'Broken') {
+                return ExternalSupertypes::unreadable('unavailable');
+            }
+            return isset($links[$name])
+                ? new ExternalSupertypes(true, $name, ClassType::Class_, null, $name === 'Builtin' ? ['Countable'] : [], $links[$name], false, \in_array($name, $aliases, true), null)
+                : ExternalSupertypes::notPlaced();
+        });
+        $accepted = new ClassContextFactory();
+        $accepted->bindExternalSupertypeSource($source);
+        $accepted->bindGraph($graph, self::paths($bodies));
+        foreach ($paths as $name => $path) {
+            $accepted->build(SymbolPath::fromClassFqn($name));
+            $accepted->build($path);
+        }
+        $before = [$reads, $accepted->observations()];
+        foreach ([$paths, array_reverse($paths)] as $order) {
+            $facts = new UncontestedFacts($graph, ['contested' => true], AssignmentWork::forPlacement(entries: 100_000));
+            $safe = $facts->bindWitnesses($accepted);
+            foreach ($order as $name => $path) {
+                $answer = $safe->build($path);
+                self::assertSame($expected[$name], $answer->implicitStringableKnown, $name);
+                self::assertSame([$name], $answer->parentClasses);
+                self::assertSame($name === 'Builtin' ? ['Stringable', 'Countable'] : ['Stringable'], $answer->interfaces);
+            }
+            self::assertEqualsCanonicalizing(array_keys($paths), array_keys($safe->observations()[1]));
+            self::assertSame($before, [$reads, $accepted->observations()]);
+        }
+    }
+
+    #[Test]
     #[TestWith([ClassType::Trait_])]
     #[TestWith([ClassType::Interface_])]
     public function itDischargesTheOldDoubtForEitherDefiniteMethodStatus(ClassType $type): void
@@ -231,7 +333,9 @@ final class UncontestedFactsTest extends TestCase
         self::assertTrue($safe->build($path)->implicitStringableKnown);
         self::assertSame([], $safe->build($path)->interfaces);
         $copy = new ClassContextFactory();
+        $copy->bindGraph($graph, self::paths($bodies));
         $copy->reuseObserved($accepted, $path);
+        self::assertNull($copy->methodDoubts());
         $incomplete = (new UncontestedFacts($graph, [], AssignmentWork::forPlacement()))->bindWitnesses($copy);
         self::assertFalse($incomplete->build($path)->implicitStringableKnown);
     }

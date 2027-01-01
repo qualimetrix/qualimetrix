@@ -33,7 +33,7 @@ final class ImplicitStringability
         private readonly ?AssignmentWork $work = null,
         ?array $projection = null,
     ) {
-        $this->contributors = $projection === null ? null : new MethodContributors($relations, $projection);
+        $this->contributors = $projection === null ? null : new MethodContributors($relations, $projection, Ancestry::MAX_DEPTH);
     }
 
     public function applyToDeclarations(): void
