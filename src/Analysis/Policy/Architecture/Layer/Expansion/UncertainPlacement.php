@@ -27,20 +27,20 @@ final readonly class UncertainPlacement
     /**
      * @param list<LayerDefinition|TemplateLayerDefinition> $entries Unexpanded, in authored order.
      *
-     * @return array{Closure(SymbolPath):list<string|null>, int}
+     * @return array{Closure(SymbolPath):(list<string|null>|string), int}
      */
     public static function forEntries(array $entries, int $limit = 4096, ?ClassSet $witnesses = null): array
     {
         return [(new self($entries, $limit, $witnesses))->owners(...), \count($entries)];
     }
 
-    /** @return list<string|null> Empty when this declaration alone exhausted its allowance. */
-    private function owners(SymbolPath $declared): array
+    /** @return list<string|null>|string Possible owners or a local refusal. */
+    private function owners(SymbolPath $declared): array|string
     {
         // Failure of the shared context budget must escape the local scan.
         $context = $this->witnesses?->contextFor($declared);
         if ($context !== null && !$context->graphBacked) {
-            return [];
+            return 'No verified class context for placement.';
         }
         try {
             $length = \strlen((string) $declared->namespace) + \strlen((string) $declared->type) + 1;
@@ -56,8 +56,10 @@ final readonly class UncertainPlacement
             }
 
             return array_values($owners);
-        } catch (AssignmentLimit|PatternEvaluationFailed) {
-            return [];
+        } catch (AssignmentLimit $limit) {
+            return "Local placement scan (up to {$this->limit} units): " . $limit->getMessage();
+        } catch (PatternEvaluationFailed) {
+            return 'Local placement pattern evaluation failed.';
         }
     }
 

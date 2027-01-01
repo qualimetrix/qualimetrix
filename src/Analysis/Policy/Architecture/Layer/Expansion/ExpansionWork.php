@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
 use Closure;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
@@ -16,7 +17,12 @@ final readonly class ExpansionWork
     public function __construct(public AssignmentWork $work) {}
 
     /** A single allowance across the views replayed from cached live witnesses. */
-    public static function placementBudget(): AssignmentWork
+    public static function witnessBudget(): AssignmentWork
+    {
+        return AssignmentWork::forPlacement(failureCode: AssignmentLimit::WITNESS);
+    }
+
+    public static function refinementBudget(): AssignmentWork
     {
         return AssignmentWork::forPlacement();
     }

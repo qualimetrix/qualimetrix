@@ -13,8 +13,10 @@ use RuntimeException;
  */
 final class AssignmentLimit extends RuntimeException
 {
-    public function __construct(string $message = '', public readonly bool $expansionOnly = false)
+    public const int WITNESS = 1;
+
+    public function __construct(string $message = '', public readonly bool $expansionOnly = false, int $code = 0)
     {
-        parent::__construct($message);
+        parent::__construct($message, $code);
     }
 }

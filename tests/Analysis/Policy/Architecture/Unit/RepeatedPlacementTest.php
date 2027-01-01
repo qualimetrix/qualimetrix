@@ -240,6 +240,7 @@ final class RepeatedPlacementTest extends TestCase
         $ordinary = $view->registry()->possibleOwners($path);
         [$owners] = ViewBinding::placement($view, $facts, $supported && $answers === null ? ($refine ?? ViewBinding::refinement()) : null);
         $result = $owners($path);
+        self::assertIsArray($result);
         self::assertSame($ordinary, $view->registry()->possibleOwners($path));
         return $result;
     }

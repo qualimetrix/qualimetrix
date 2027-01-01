@@ -96,9 +96,10 @@ final readonly class PhysicalDeclarations
         return isset($this->byFile[$file]);
     }
 
-    /** @param Closure(SymbolPath):list<string|null> $owners */
+    /** @param Closure(SymbolPath):(list<string|null>|string) $owners */
     public function judge(Closure $owners, int $layers, string $file, RootAnswer $answer, ?string $replayProblem = null): void
     {
+        $problem = $replayProblem ?? $this->evidence->supportProblem;
         foreach ($this->byFile[$file] ?? [] as $id => $logical) {
             $this->budget->assignment->reserve(1 + $layers);
             $this->budget->assignment->path($logical);
@@ -108,11 +109,11 @@ final readonly class PhysicalDeclarations
             }
             $candidate = $this->bounds === [] ? $logical : $this->bounds[strtolower($logical->toString())] ?? $logical;
             $possible = $owners($candidate);
-            if ($possible === []) {
-                $answer->unknown($id . ': ' . ($replayProblem ?? 'cannot bound possible ownership without verified supporting inputs.'));
+            if (\is_string($possible)) {
+                $answer->unknown($id . ': cannot bound possible ownership. ' . trim($problem . ' ' . $possible));
                 continue;
             }
-            $answer->placement($file, $id, $possible, $replayProblem ?? $this->evidence->supportProblem);
+            $answer->placement($file, $id, $possible, $problem);
         }
     }
 }

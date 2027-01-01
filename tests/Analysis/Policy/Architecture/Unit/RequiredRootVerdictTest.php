@@ -24,10 +24,17 @@ use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootAnswer;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootAudit;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootGaps;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootPlacement;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootWork;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 use Qualimetrix\Core\Path\RelativePath;
@@ -182,6 +189,95 @@ final class RequiredRootVerdictTest extends TestCase
         }
         $policy['required_roots']['src'] = ['trusted'];
         self::assertSame(1, $this->judge($policy, $evidence, [$invoice, $a, self::body('Other', 'lib/B.php'), self::body('Other', 'lib/C.php')], $edges)->evaluated);
+    }
+
+    #[Test]
+    public function itRefusesOnlyUnfinishedWitnessConsumersAndNeverRetriesThePrivateFactory(): void
+    {
+        $template = [
+            'layers' => [['name' => 'region-{m}', 'patterns' => ['App\\{m}\\**']], ['name' => 'other', 'patterns' => ['Billing']]],
+            'required_roots' => ['src' => ['other'], 'func' => ['other']],
+        ];
+        $static = $template;
+        array_shift($static['layers']);
+        $bodies = [self::body('A', 'src/A.php'), self::body('B', 'src/B.php')];
+        $graph = AdjacencyGraphBuilder::builder()->build([], $bodies)->graph;
+        $context = new AnalysisContext(new InMemoryMetricRepository(), $graph);
+        $section = ['views' => ['first' => $template, 'static' => $static, 'direct' => $template, 'last' => $template]];
+        $policy = new ArchitecturePolicy();
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section)));
+        $policy->prepare($graph, array_map(static fn(ClassLikeDeclaration $body) => $body->logical->symbolPath, $bodies));
+        $prepared = $policy->getPreparedConfiguration();
+        self::assertNotNull($prepared);
+        $files = ['func/F.php' => 'analyzed', 'src/A.php' => 'analyzed', 'src/B.php' => 'analyzed'];
+        foreach (['factory', 'expansion', 'shared'] as $stage) {
+            $calls = 0;
+            $factory = static function () use (&$calls, $stage): ClassSet {
+                ++$calls;
+                if ($stage === 'factory') {
+                    $checkpoint = ExpansionWork::witnessBudget()->checkpoint;
+                    self::assertNotNull($checkpoint);
+                    $checkpoint(268_435_456);
+                }
+                $work = AssignmentWork::forPlacement(1, failureCode: $stage === 'shared' ? 0 : AssignmentLimit::WITNESS);
+                return new ClassSet([], new ClassContextFactory($work));
+            };
+            $views = [];
+            foreach ($prepared->all() as $view) {
+                $views[$view->name()] = match ($view->name()) {
+                    'first', 'last' => $view->withExpansion($view->registry(), $view->templates->forPlacement($factory)),
+                    default => $view,
+                };
+            }
+            $files = array_reverse($files, true);
+            $evidence = new RequiredRootEvidence(['src' => true, 'func' => true], $files, []);
+            $placement = new RootPlacement($views, $context, $evidence, new RootGaps([]));
+            $budget = new RootWork();
+            foreach ($views as $name => $view) {
+                $roots = $view->declarations->requiredRoots;
+                $src = new RootAnswer('src', $name, 'src', $roots, $budget);
+                $func = new RootAnswer('func', $name, 'func', $roots, $budget);
+                $placement->judge($name, ['src' => $src, 'func' => $func], $budget);
+                $blocked = $stage === 'shared' || $name === 'first' || $name === 'last';
+                self::assertCount($blocked ? 1 : 0, $src->reasons, "$stage $name");
+                self::assertCount($blocked ? 0 : 2, $src->breaches);
+                self::assertCount($stage === 'shared' ? 1 : 0, $func->reasons);
+            }
+            self::assertSame(1, $calls);
+        }
+    }
+
+    #[Test]
+    public function itKeepsTheCompletedRootWhenASeparateWitnessBudgetFailsDuringTheNextLookup(): void
+    {
+        $section = [
+            'layers' => [
+                ['name' => 'region-{m}', 'patterns' => ['App\\{m}\\**']],
+                ['name' => 'other', 'patterns' => ['Billing']],
+            ],
+            'required_roots' => ['first' => ['other'], 'last' => ['other']],
+        ];
+        $bodies = [self::body('A', 'first/A.php'), self::body(str_repeat('Long', 5000), 'last/B.php')];
+        $graph = AdjacencyGraphBuilder::builder()->build([], $bodies)->graph;
+        $policy = new ArchitecturePolicy();
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section)));
+        $policy->prepare($graph, array_map(static fn(ClassLikeDeclaration $body) => $body->logical->symbolPath, $bodies));
+        $view = $policy->getPreparedConfiguration()?->get('default');
+        self::assertNotNull($view);
+        $work = AssignmentWork::forPlacement(bytes: 10_000, failureCode: AssignmentLimit::WITNESS);
+        $templates = $view->templates->forPlacement(static fn(): ClassSet => new ClassSet([], new ClassContextFactory($work)));
+        $views = ['default' => $view->withExpansion($view->registry(), $templates)];
+        $evidence = new RequiredRootEvidence(['first' => true, 'last' => true], ['first/A.php' => 'analyzed', 'last/B.php' => 'analyzed'], []);
+        $placement = new RootPlacement($views, new AnalysisContext(new InMemoryMetricRepository(), $graph), $evidence, new RootGaps([]));
+        $budget = new RootWork();
+        $roots = $view->declarations->requiredRoots;
+        $first = new RootAnswer('first', 'default', 'first', $roots, $budget);
+        $last = new RootAnswer('last', 'default', 'last', $roots, $budget);
+        $placement->judge('default', ['first' => $first, 'last' => $last], $budget);
+        self::assertCount(1, $first->breaches);
+        self::assertSame([], $first->reasons);
+        self::assertSame(['Assignment byte budget exhausted.'], $last->reasons);
+        self::assertSame([], $last->breaches);
     }
 
     #[Test]

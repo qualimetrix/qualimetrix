@@ -77,7 +77,11 @@ final class LayerExpansionStageTest extends TestCase
         } catch (AssignmentLimit $error) {
             self::assertSame('', $error->getMessage());
             self::assertNull($error->getPrevious());
+            self::assertTrue($error->expansionOnly);
         }
+        $total = 0;
+        $reason = LayerExpansionStage::replay('default', ['entries' => $entries, 'path' => 'architecture.layers'], $classes, 2, $total);
+        self::assertSame($case === 'collision' ? 'Template expansion produced a duplicate layer name.' : 'Template instance could not be constructed.', $reason);
     }
 
     #[Test]

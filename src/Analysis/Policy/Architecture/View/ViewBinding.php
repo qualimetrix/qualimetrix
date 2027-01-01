@@ -31,7 +31,7 @@ final readonly class ViewBinding
     /** @return Refinement One allowance for the full execution, across all views. */
     public static function refinement(): Closure
     {
-        return (new PlacementAlternatives(new ExpansionWork(ExpansionWork::placementBudget())))->refine(...);
+        return (new PlacementAlternatives(new ExpansionWork(ExpansionWork::refinementBudget())))->refine(...);
     }
 
     /**
@@ -40,7 +40,7 @@ final readonly class ViewBinding
      *
      * @param Refinement|null $refinement Only for a live run with proven supporting inputs.
      *
-     * @return array{0: Closure(SymbolPath):list<string|null>, 1: int, 2?: string}
+     * @return array{0: Closure(SymbolPath):(list<string|null>|string), 1: int, 2?: string}
      */
     public static function placement(ViewDefinition $view, ?UncontestedFacts $facts, ?Closure $refinement = null, ?string $supportProblem = null, int &$replayed = 0): array
     {
@@ -78,6 +78,11 @@ final readonly class ViewBinding
         $acceptedOwners = self::resolver($accepted, $view, $refinement);
         $owners = static fn(SymbolPath $class): array => ($facts->affects($class) ? $isolatedOwners : $acceptedOwners)($class);
         return [$owners, \count($layers)];
+    }
+
+    public static function usesWitnessBudget(ViewDefinition $view, ?UncontestedFacts $facts): bool
+    {
+        return $facts === null && $view->templates->placementClasses !== null;
     }
 
     /**
@@ -238,7 +243,7 @@ final readonly class ViewBinding
         return static function () use ($classes): ClassSet {
             static $cached = null;
             if ($cached === null) {
-                $contexts = new ClassContextFactory(ExpansionWork::placementBudget());
+                $contexts = new ClassContextFactory(ExpansionWork::witnessBudget());
                 foreach ($classes as $class) {
                     $contexts->reuseObserved($classes->contextFactory, $class);
                 }

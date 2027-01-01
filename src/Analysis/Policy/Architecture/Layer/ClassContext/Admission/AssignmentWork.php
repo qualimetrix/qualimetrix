@@ -19,6 +19,7 @@ final class AssignmentWork
 {
     private int $ceiling = \PHP_INT_MAX;
     private int $allocationLimit = \PHP_INT_MAX;
+    private int $failureCode = 0;
 
     /** @param (Closure(int):void)|null $checkpoint */
     public function __construct(private int $entries, private int $bytes, public readonly ?Closure $checkpoint = null)
@@ -29,16 +30,18 @@ final class AssignmentWork
     }
 
     /** Live placement and template replay each guard their own retained state across views. */
-    public static function forPlacement(int $entries = 4_000_000, int $bytes = 134_217_728): self
+    public static function forPlacement(int $entries = 4_000_000, int $bytes = 134_217_728, int $failureCode = 0): self
     {
         $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
         $ceiling = min(memory_get_usage() + 134_217_728, $limit > 0 ? $limit - 16_777_216 : \PHP_INT_MAX);
 
-        return new self($entries, $bytes, static function (int $upcoming) use ($ceiling): void {
+        $work = new self($entries, $bytes, static function (int $upcoming) use ($ceiling, $failureCode): void {
             if (memory_get_usage() + $upcoming >= $ceiling) {
-                throw new AssignmentLimit('Placement memory limit reached.');
+                throw new AssignmentLimit('Placement memory limit reached.', code: $failureCode);
             }
         });
+        $work->failureCode = $failureCode;
+        return $work;
     }
 
     /**
@@ -105,18 +108,18 @@ final class AssignmentWork
     public function reserve(int $count, int $repeat = 1, int $upcoming = 0): void
     {
         $this->checkMemory($upcoming);
-        self::charge($this->entries, $count, $repeat, 1, 'Assignment work units exhausted.');
+        $this->charge($this->entries, $count, $repeat, 1, 'Assignment work units exhausted.');
     }
 
     public function bytes(int $length, int $repeat = 1, int $copies = 1): void
     {
-        self::charge($this->bytes, $length, $repeat, $copies, 'Assignment byte budget exhausted.');
+        $this->charge($this->bytes, $length, $repeat, $copies, 'Assignment byte budget exhausted.');
     }
 
-    private static function charge(int &$remaining, int $amount, int $repeat, int $copies, string $reason): void
+    private function charge(int &$remaining, int $amount, int $repeat, int $copies, string $reason): void
     {
         if (min($amount, $repeat) < 0 || $copies < 1 || ($repeat > 0 && $amount > intdiv(intdiv($remaining, $copies), $repeat))) {
-            throw new AssignmentLimit($reason);
+            throw new AssignmentLimit($reason, code: $this->failureCode);
         }
         $remaining -= $amount * $repeat * $copies;
     }

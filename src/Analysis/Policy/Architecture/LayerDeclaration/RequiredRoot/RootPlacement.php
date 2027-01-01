@@ -23,6 +23,7 @@ final class RootPlacement
     private int $replayed = 0;
     private ?PhysicalDeclarations $index = null;
     private ?string $problem = null;
+    private ?string $witnessFailure = null;
 
     /** @param array<string, ViewDefinition> $views */
     public function __construct(
@@ -55,26 +56,52 @@ final class RootPlacement
     /** @param non-empty-array<string, RootAnswer> $pending */
     private function files(string $name, array $pending, RootWork $work, PhysicalDeclarations $index): void
     {
-        $view = $this->views[$name];
         $binding = null;
+        foreach ($this->namedFiles($name, $work, $index) as $file => $root) {
+            if (!isset($pending[$root])) {
+                continue;
+            }
+            try {
+                $binding ??= $this->bind($name, $index);
+                if (\is_array($binding)) {
+                    $index->judge($binding[0], $binding[1], $file, $pending[$root], $binding[2] ?? null);
+                    continue;
+                }
+            } catch (AssignmentLimit $failure) {
+                if ($failure->getCode() !== AssignmentLimit::WITNESS) {
+                    throw $failure;
+                }
+                $binding = $this->witnessFailure = $failure->getMessage();
+            }
+            $pending[$root]->reasons[] = $binding;
+            unset($pending[$root]);
+        }
+    }
+
+    /** @return iterable<string,string> Verified declaration file => owning root. */
+    private function namedFiles(string $name, RootWork $work, PhysicalDeclarations $index): iterable
+    {
+        $view = $this->views[$name];
         foreach ($index->evidence->files as $file => $state) {
             $work->assignment->record([$file]);
             if ($state !== 'analyzed' || !$index->hasDeclarations($file)) {
                 continue;
             }
             $root = $view->declarations->requiredRoots->deepestRoot($file);
-            if ($root !== null && isset($pending[$root]) && $this->gaps->gap($file) === null) {
-                $binding ??= $this->bind($name, $index);
-                $index->judge($binding[0], $binding[1], $file, $pending[$root], $binding[2] ?? null);
+            if ($root !== null && $this->gaps->gap($file) === null) {
+                yield $file => $root;
             }
         }
     }
 
-    /** @return array{0: Closure(\Qualimetrix\Core\Symbol\SymbolPath):list<string|null>, 1: int, 2?: string} */
-    private function bind(string $name, PhysicalDeclarations $index): array
+    /** @return array{0: Closure(\Qualimetrix\Core\Symbol\SymbolPath):(list<string|null>|string), 1: int, 2?: string}|string */
+    private function bind(string $name, PhysicalDeclarations $index): array|string
     {
         $problem = $index->evidence->supportProblem;
         if ($problem === null) {
+            if ($this->witnessFailure !== null && ViewBinding::usesWitnessBudget($this->views[$name], $index->safe)) {
+                return $this->witnessFailure;
+            }
             $this->refinement ??= ViewBinding::refinement();
         }
         return ViewBinding::placement($this->views[$name], $index->safe, $this->refinement, $problem, $this->replayed);

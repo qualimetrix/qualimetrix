@@ -163,6 +163,7 @@ final class UncertainPlacementTest extends TestCase
             $answer = $this->judge($section, $pair, limit: 3);
             self::assertCount(1, $answer->reasons);
             self::assertStringContainsString('cannot bound', $answer->reasons[0]);
+            self::assertStringContainsString('Local placement scan (up to 3 units)', $answer->reasons[0]);
             self::assertCount(1, $answer->breaches);
             self::assertStringContainsString('BAD', $answer->breaches[0]->message);
         }
@@ -197,7 +198,9 @@ final class UncertainPlacementTest extends TestCase
         $view = self::view(['layers' => $layers]);
         [$owners] = UncertainPlacement::forEntries($view->entries());
 
-        return $owners(SymbolPath::fromClassFqn($name));
+        $result = $owners(SymbolPath::fromClassFqn($name));
+        self::assertIsArray($result);
+        return $result;
     }
 
     private static function body(string $name, string $file = self::FILE): ClassLikeDeclaration

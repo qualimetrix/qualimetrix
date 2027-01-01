@@ -294,6 +294,13 @@ template and raise that setting if the additional instances are intended.
 Replay has its own cumulative count across views. It starts only for roots
 with named declarations. If expansion fails, the check still evaluates
 static criteria against verified facts and retains independent breaches.
+The extra pass over template witnesses can examine classes outside the
+roots. Without conflicting declarations it has a separate allowance of
+4,000,000 work units and 128 MiB. Exhausting it leaves direct assignments
+available. With conflicting declarations, rebuilding the evidence consumes
+the shared placement budget. When several views share a limit, their order
+can affect which answers finish. A fallback scan of static criteria has
+4,096 units per declaration. An unfinished scan leaves that decision open.
 
 The report reserves up to 4 MiB for mandatory answers and exceptions and
 8 MiB for additional reasons and breaches. These estimates include escaping
