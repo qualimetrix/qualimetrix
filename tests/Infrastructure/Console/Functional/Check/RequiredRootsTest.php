@@ -84,6 +84,7 @@ final class RequiredRootsTest extends TestCase
         unlink($billing . '/Functions.php');
         $moved = $this->check(2, $strict, '--workers=2');
         self::assertSame(['architecture.required-root'], array_column($moved['violations'], 'channel'));
+        self::assertStringStartsWith('View "modules": ', $moved['violations'][0]['message']);
         self::assertStringContainsString('src/Orders/Invoice.php', $moved['violations'][0]['message']);
         self::assertStringContainsString('billing', $moved['violations'][0]['message']);
         rmdir($billing);

@@ -35,7 +35,7 @@ final class RootAnswer
         private readonly RootWork $work,
     ) {
         $source = self::source($policy->rootSources[$root] ?? null);
-        $this->label = \sprintf('View "%s", required root "%s" (%s), expected layers [%s]', $view, $root, $source, implode(', ', $policy->roots[$root]));
+        $this->label = \sprintf('View "%s": required root "%s" (%s), expected layers [%s]', $view, $root, $source, implode(', ', $policy->roots[$root]));
     }
 
     private static function source(?Provenance $writer): string
