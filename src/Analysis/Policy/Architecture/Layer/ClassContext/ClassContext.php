@@ -169,4 +169,11 @@ final readonly class ClassContext
     {
         return array_values(array_unique([...$this->ancestryCuts['parentChain'], ...$this->ancestryCuts['interfaces']]));
     }
+
+    public static function deriveShortName(string $fqn): string
+    {
+        $position = strrpos($fqn, '\\');
+
+        return $position === false ? $fqn : substr($fqn, $position + 1);
+    }
 }

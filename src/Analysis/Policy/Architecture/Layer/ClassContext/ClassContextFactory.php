@@ -165,12 +165,12 @@ final class ClassContextFactory
         if ($this->graph === null) {
             return new ClassContext(
                 $fqn,
-                self::deriveShortName($fqn),
+                ClassContext::deriveShortName($fqn),
                 graphBacked: false,
             );
         }
         if ($class->type === null || $class->type === '') {
-            return new ClassContext($fqn, self::deriveShortName($fqn));
+            return new ClassContext($fqn, ClassContext::deriveShortName($fqn));
         }
 
         $relations = $this->relations;
@@ -196,7 +196,7 @@ final class ClassContextFactory
 
         return new ClassContext(
             $fqn,
-            self::deriveShortName($fqn),
+            ClassContext::deriveShortName($fqn),
             $attributes,
             $interfaces,
             $parents,
@@ -274,12 +274,5 @@ final class ClassContextFactory
         $facts = $source->supertypesOf($fqn);
 
         return $facts->placed ? $facts->declaredSpelling : null;
-    }
-
-    private static function deriveShortName(string $fqn): string
-    {
-        $position = strrpos($fqn, '\\');
-
-        return $position === false ? $fqn : substr($fqn, $position + 1);
     }
 }

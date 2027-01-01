@@ -35,11 +35,9 @@ final class LayerCriteriaMatcher
     /** A declaration exists, but neither its header nor any ancestry is usable. */
     public static function nameOnlyContext(string $name): ClassContext
     {
-        $separator = strrpos($name, '\\');
-
         return new ClassContext(
             $name,
-            $separator === false ? $name : substr($name, $separator + 1),
+            ClassContext::deriveShortName($name),
             ancestryCuts: ['parentChain' => [$name], 'interfaces' => []],
             implicitStringableKnown: false,
             declarationAnalysed: false,
