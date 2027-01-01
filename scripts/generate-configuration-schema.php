@@ -20,9 +20,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\ConfigurationSchema;
 
+use Qualimetrix\Analysis\Configuration\ConfigKeySpelling;
 use Qualimetrix\Analysis\Configuration\Document\DocumentSchema;
 use Qualimetrix\Analysis\Configuration\EditorSchema\EditorSchemaJson;
 use Qualimetrix\Analysis\Configuration\EditorSchema\EditorSchemaProjection;
+use Qualimetrix\Analysis\Configuration\EditorSchema\PortableRegex;
 use Throwable;
 
 use function Qualimetrix\ConfigurationDeclarations\configurationSections;
@@ -36,6 +38,25 @@ function fail(string $message): never
     fwrite(\STDERR, 'generate-configuration-schema: ' . $message . "\n");
 
     exit(2);
+}
+
+/**
+ * Architecture checks these entries in each file before merging. Constrain
+ * the two uses without changing shared list definitions or the YAML merge key.
+ *
+ * @param array<string,mixed> $view
+ */
+function requireRootEntries(array &$view): void
+{
+    $entries = [
+        // The YAML loader also reads a map keyed 0..n as a list.
+        'required_roots' => ['type' => ['array', 'object'], 'minItems' => 1, 'uniqueItems' => true, 'minProperties' => 1],
+        'required_root_exceptions' => ['type' => 'string'],
+    ];
+    foreach ($entries as $key => $entry) {
+        $pattern = PortableRegex::exactly(ConfigKeySpelling::acceptedSpellings($key));
+        $view['patternProperties'][$pattern] = ['patternProperties' => ['^<<$' => true], 'additionalProperties' => $entry];
+    }
 }
 
 /** @param list<string> $arguments */
@@ -59,7 +80,10 @@ function main(array $arguments): int
     }
 
     try {
-        $fresh = EditorSchemaJson::encode(EditorSchemaProjection::project((new DocumentSchema(configurationSections()))->root()));
+        $schema = EditorSchemaProjection::project((new DocumentSchema(configurationSections()))->root());
+        requireRootEntries($schema['properties']['architecture']);
+        requireRootEntries($schema['properties']['architecture']['properties']['views']['additionalProperties']);
+        $fresh = EditorSchemaJson::encode($schema);
     } catch (Throwable $error) {
         fail($error->getMessage());
     }

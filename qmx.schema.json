@@ -127,7 +127,29 @@
                                 "description": "Use \"coverage\" instead of \"coverage-gap\". The channel remains architecture.coverage-gap.",
                                 "not": {}
                             },
-                            "^<<$": true
+                            "^<<$": true,
+                            "^(?:required_roots|required-roots|requiredRoots)$": {
+                                "patternProperties": {
+                                    "^<<$": true
+                                },
+                                "additionalProperties": {
+                                    "type": [
+                                        "array",
+                                        "object"
+                                    ],
+                                    "minItems": 1,
+                                    "uniqueItems": true,
+                                    "minProperties": 1
+                                }
+                            },
+                            "^(?:required_root_exceptions|required-root-exceptions|requiredRootExceptions)$": {
+                                "patternProperties": {
+                                    "^<<$": true
+                                },
+                                "additionalProperties": {
+                                    "type": "string"
+                                }
+                            }
                         },
                         "additionalProperties": false
                     }
@@ -189,7 +211,29 @@
                     "description": "Use \"coverage\" instead of \"coverage-gap\". The channel remains architecture.coverage-gap.",
                     "not": {}
                 },
-                "^<<$": true
+                "^<<$": true,
+                "^(?:required_roots|required-roots|requiredRoots)$": {
+                    "patternProperties": {
+                        "^<<$": true
+                    },
+                    "additionalProperties": {
+                        "type": [
+                            "array",
+                            "object"
+                        ],
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "minProperties": 1
+                    }
+                },
+                "^(?:required_root_exceptions|required-root-exceptions|requiredRootExceptions)$": {
+                    "patternProperties": {
+                        "^<<$": true
+                    },
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                }
             },
             "additionalProperties": false
         },
