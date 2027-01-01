@@ -15,6 +15,7 @@ final readonly class PhysicalDeclarations
     /**
      * @param array<string, array<string, SymbolPath>> $byFile
      * @param array<string, true> $ambiguous
+     * @param array<string, SymbolPath> $bounds Smallest proved declaration spelling per PHP identity.
      */
     private function __construct(
         private RootWork $budget,
@@ -22,6 +23,7 @@ final readonly class PhysicalDeclarations
         private array $byFile,
         private array $ambiguous,
         public ?UncontestedFacts $safe,
+        private array $bounds,
     ) {}
 
     public static function collect(AnalysisContext $context, ?RequiredRootEvidence $evidence, RootWork $budget, RootGaps $gaps): ?self
@@ -32,37 +34,80 @@ final readonly class PhysicalDeclarations
         }
         $byFile = $ambiguous = [];
         $work = $budget->assignment;
-        $seen = $conflicts = [];
+        $seen = $conflicts = $bounds = [];
+        $supported = $evidence->supportProblem === null;
         foreach ($graph->getClassLikeDeclarations() as $body) {
             $path = $body->declaration;
             $file = $path->file->value();
             $work->record([$file]);
             $work->path($path->logical);
-            $name = strtolower($path->logical->toString());
-            if (isset($seen[$name]) || $gaps->gap($file) !== null) {
-                $conflicts[$name] = true;
+            if ($supported) {
+                self::trackConflict($seen, $conflicts, strtolower($path->logical->toString()), $gaps, $file);
             }
-            $seen[$name] = true;
-            if (($evidence->files[$file] ?? null) === 'analyzed') {
-                $id = $path->toCanonical();
-                if (isset($byFile[$file][$id])) {
-                    $ambiguous[$id] = true;
-                }
+            if (($evidence->files[$file] ?? null) !== 'analyzed') {
+                continue;
+            }
+            $id = $path->toCanonical();
+            if (isset($byFile[$file][$id])) {
+                $ambiguous[$id] = true;
+            }
+            if ($supported) {
                 $byFile[$file][$id] = $body->logical->symbolPath;
+            } else {
+                $work->growing(\count($bounds));
+                $byFile[$file][$id] = $path->logical;
+                self::observe($bounds, $path->logical, $gaps->gap($file));
             }
         }
         unset($seen);
 
-        return new self($budget, $evidence, $byFile, $ambiguous, $conflicts === [] ? null : new UncontestedFacts($graph, $conflicts, $work));
+        $safe = $conflicts === [] ? null : new UncontestedFacts($graph, $conflicts, $work);
+
+        return new self($budget, $evidence, $byFile, $ambiguous, $safe, $bounds);
     }
 
-    /** @param Closure(SymbolPath):non-empty-list<string|null> $owners */
+    /**
+     * @param array<string, true> $seen
+     * @param array<string, true> $conflicts
+     */
+    private static function trackConflict(array &$seen, array &$conflicts, string $name, RootGaps $gaps, string $file): void
+    {
+        if (isset($seen[$name]) || $gaps->gap($file) !== null) {
+            $conflicts[$name] = true;
+        }
+        $seen[$name] = true;
+    }
+
+    /** @param array<string, SymbolPath> $bounds */
+    private static function observe(array &$bounds, SymbolPath $declared, ?string $gap): void
+    {
+        if ($gap !== null) {
+            return;
+        }
+        $name = $declared->toString();
+        $key = strtolower($name);
+        if (!isset($bounds[$key]) || strcmp($name, $bounds[$key]->toString()) < 0) {
+            $bounds[$key] = $declared;
+        }
+    }
+
+    /** @param Closure(SymbolPath):list<string|null> $owners */
     public function judge(Closure $owners, int $layers, string $file, RootAnswer $answer): void
     {
         foreach ($this->byFile[$file] ?? [] as $id => $logical) {
             $this->budget->assignment->reserve(1 + $layers);
             $this->budget->assignment->path($logical);
-            $answer->placement($file, $id, isset($this->ambiguous[$id]) ? [] : $owners($logical));
+            if (isset($this->ambiguous[$id])) {
+                $answer->placement($file, $id, []);
+                continue;
+            }
+            $candidate = $this->bounds === [] ? $logical : $this->bounds[strtolower($logical->toString())] ?? $logical;
+            $possible = $owners($candidate);
+            if ($possible === []) {
+                $answer->unknown($id . ': cannot bound possible ownership without verified supporting inputs.');
+                continue;
+            }
+            $answer->placement($file, $id, $possible);
         }
     }
 }

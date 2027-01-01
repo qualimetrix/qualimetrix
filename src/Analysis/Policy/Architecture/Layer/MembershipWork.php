@@ -12,6 +12,22 @@ final readonly class MembershipWork
 {
     public function __construct(private AssignmentWork $work) {}
 
+    /** Local allowance: one pathological spelling must not consume the next declaration's work. */
+    public static function forDeclaration(int $entries, int $length): self
+    {
+        $work = AssignmentWork::forPlacement($entries, 1_048_576);
+        $work->bytes($length, 16);
+        $work->checkMemory(16 * $length + 8192);
+
+        return new self($work);
+    }
+
+    public function placementStep(int $length, int $owners): void
+    {
+        $this->work->reserve(1, upcoming: 8192 + AssignmentWork::growth($owners));
+        $this->work->bytes($length, 6);
+    }
+
     public function criteria(MembershipSpec $spec, int $repetitions): void
     {
         foreach ([$spec, $spec->exclude] as $side) {
