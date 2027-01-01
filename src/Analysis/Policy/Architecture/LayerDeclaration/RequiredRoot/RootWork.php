@@ -14,13 +14,7 @@ final class RootWork
 
     public function __construct(int $entries = 4_000_000, int $bytes = 134_217_728, private int $reportBytes = 8_388_608)
     {
-        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
-        $ceiling = min(memory_get_usage() + 134_217_728, $limit > 0 ? $limit - 16_777_216 : \PHP_INT_MAX);
-        $this->assignment = new AssignmentWork($entries, $bytes, static function (int $upcoming) use ($ceiling): void {
-            if (memory_get_usage() + $upcoming >= $ceiling) {
-                throw new AssignmentLimit();
-            }
-        });
+        $this->assignment = AssignmentWork::forPlacement($entries, $bytes);
     }
 
     public function report(string ...$parts): void

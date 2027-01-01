@@ -28,6 +28,19 @@ final class AssignmentWork
         }
     }
 
+    /** Live placement and template replay each guard their own retained state across views. */
+    public static function forPlacement(int $entries = 4_000_000, int $bytes = 134_217_728): self
+    {
+        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
+        $ceiling = min(memory_get_usage() + 134_217_728, $limit > 0 ? $limit - 16_777_216 : \PHP_INT_MAX);
+
+        return new self($entries, $bytes, static function (int $upcoming) use ($ceiling): void {
+            if (memory_get_usage() + $upcoming >= $ceiling) {
+                throw new AssignmentLimit();
+            }
+        });
+    }
+
     /**
      * Standalone verification falls back to a local guard when no session checkpoint is supplied.
      *

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
 use Closure;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
@@ -19,13 +18,7 @@ final readonly class ExpansionWork
     /** A single allowance across the views replayed from cached live witnesses. */
     public static function placementBudget(): AssignmentWork
     {
-        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
-        $ceiling = min(memory_get_usage() + 134_217_728, $limit > 0 ? $limit - 16_777_216 : \PHP_INT_MAX);
-        return new AssignmentWork(4_000_000, 134_217_728, static function (int $upcoming) use ($ceiling): void {
-            if (memory_get_usage() + $upcoming >= $ceiling) {
-                throw new AssignmentLimit();
-            }
-        });
+        return AssignmentWork::forPlacement();
     }
 
     /** @return (Closure(int):void)|null */
