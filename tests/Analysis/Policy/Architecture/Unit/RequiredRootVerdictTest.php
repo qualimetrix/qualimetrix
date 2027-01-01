@@ -155,7 +155,7 @@ final class RequiredRootVerdictTest extends TestCase
             self::assertSame(1, $result->unjudged);
             $evidence = $result->answers[0]['evidence'] ?? [];
             self::assertSame(['unknown', 'unknown', 'unknown'], array_column($evidence, 'status'));
-            self::assertSame($reason, $evidence[1]['reason']);
+            self::assertSame($reason, $evidence[1]['reason'] ?? null);
         }
         $stable = new RequiredRootEvidence($survey->directories, $survey->files, []);
         $limited = $this->judge($policy, $stable, budget: new RootWork(entries: 1));
@@ -605,7 +605,7 @@ final class RequiredRootVerdictTest extends TestCase
         self::assertNotNull($view);
         $class = $target->logical->symbolPath;
         self::assertSame(['region-Sales'], $view->registry()->possibleOwners($class));
-        [$owners] = \Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding::placement($view, null);
+        [$owners] = \Qualimetrix\Analysis\Policy\Architecture\View\ViewPlacement::placement($view, null);
         self::assertSame(['region-Sales', 'orders'], $owners($class));
         self::assertSame(['region-Sales'], $view->registry()->possibleOwners($class));
         $witnesses = $view->templates->placementClasses;

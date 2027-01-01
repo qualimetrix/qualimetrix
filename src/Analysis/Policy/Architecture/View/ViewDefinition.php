@@ -14,6 +14,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 /**
  * One ordered partition with its own assignment registry and permissions.
  * The original entries retain template and writer evidence after expansion.
+ *
+ * @qmx-threshold coupling.cbo 22 -- Placement and ordinary observation must consult the same ordered entries, prepared registry and template evidence.
  */
 final readonly class ViewDefinition
 {

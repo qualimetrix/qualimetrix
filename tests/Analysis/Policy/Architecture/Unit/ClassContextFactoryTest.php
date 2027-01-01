@@ -232,6 +232,22 @@ final class ClassContextFactoryTest extends TestCase
     }
 
     #[Test]
+    public function itIndexesOrdinaryEndpointsWithoutRescanningDependencyOccurrences(): void
+    {
+        $source = SymbolPath::fromClassFqn('App\Alpha');
+        $doc = SymbolPath::fromClassFqn('Docs\Only');
+        $builtin = SymbolPath::fromClassFqn('countable');
+        $header = self::graphWith([[$source, $builtin, DependencyType::Implements]])->getAllDependencies();
+        $graph = $this->createMock(DependencyGraphInterface::class);
+        $graph->expects(self::never())->method('getAllDependencies');
+        $graph->expects(self::once())->method('getOrdinaryClasses')->willReturn([$source, $doc]);
+        $graph->expects(self::once())->method('getDeclarationDependencies')->willReturn(array_values($header));
+        $graph->expects(self::once())->method('getClassLikeDeclarations')->willReturn([]);
+        $index = new NameSpellingIndex($graph, [$source]);
+        self::assertSame(['App\Alpha', 'Docs\Only', 'countable'], $index->observedNames());
+    }
+
+    #[Test]
     public function itCompletesAllObservedNamesAfterExpansionWithoutWarmingTheAcceptedBinding(): void
     {
         $a = SymbolPath::fromClassFqn('App\Alpha');

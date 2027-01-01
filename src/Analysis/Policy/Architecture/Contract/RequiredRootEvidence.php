@@ -20,5 +20,6 @@ final readonly class RequiredRootEvidence
         public array $gaps,
         public ?string $incomplete = null,
         public ?string $supportProblem = null,
+        public ?DirectionScopeEvidence $directionScope = null,
     ) {}
 }

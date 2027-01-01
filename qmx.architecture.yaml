@@ -1258,6 +1258,8 @@ architecture:
           patterns: ['Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\**']
         - name: zone-layerdeclaration
           patterns: ['Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\**']
+        - name: zone-directionuse
+          patterns: ['Qualimetrix\Analysis\Policy\Architecture\DirectionUse\**']
         - name: zone-layer-expansion
           patterns: ['Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\**']
         - name: zone-layerassignment
@@ -1338,6 +1340,7 @@ architecture:
         zone-internalaccess: [zone-contract, zone-layeredge, outside]
         zone-contractleak: [zone-contract, zone-layeredge, outside]
         zone-layerdeclaration: [zone-contract, zone-view, zone-layer, zone-observation, outside]
+        zone-directionuse: [zone-contract, zone-configuration, zone-view, zone-observation, outside]
         zone-unassignedclass: [zone-contract, zone-configuration, zone-observation, outside]
 
     # Keep both Health return directions. The internal zones are independent of public visibility.

@@ -20,6 +20,8 @@ interface LayerPolicyPreparationInterface
 
     public function hasEncapsulation(): bool;
 
+    public function hasDirectionUses(): bool;
+
     /** @return list<string> Union of canonical required directories across installed views. */
     public function requiredRootPaths(): array;
 

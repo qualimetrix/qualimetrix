@@ -42,14 +42,14 @@ final readonly class NameSpellingIndex
         foreach ($graph->getClassLikeDeclarations() as $declaration) {
             $this->add($byIdentity, AnalysedDeclarations::fqnFor($declaration->logical->symbolPath));
         }
+        // The ordinary inventory includes both ends of every ordinary occurrence,
+        // including PHPDoc. Only declaration-only edges can add further spellings.
         foreach ($graph->getOrdinaryClasses() as $class) {
             $this->add($byIdentity, AnalysedDeclarations::fqnFor($class));
         }
-        foreach ([$graph->getAllDependencies(), $graph->getDeclarationDependencies()] as $dependencies) {
-            foreach ($dependencies as $dependency) {
-                $this->add($byIdentity, AnalysedDeclarations::fqnFor($dependency->sourceLogical()));
-                $this->add($byIdentity, AnalysedDeclarations::fqnFor($dependency->targetLogical()));
-            }
+        foreach ($graph->getDeclarationDependencies() as $dependency) {
+            $this->add($byIdentity, AnalysedDeclarations::fqnFor($dependency->sourceLogical()));
+            $this->add($byIdentity, AnalysedDeclarations::fqnFor($dependency->targetLogical()));
         }
 
         return $byIdentity;

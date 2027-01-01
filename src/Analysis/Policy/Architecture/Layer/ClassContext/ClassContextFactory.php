@@ -21,6 +21,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * Each ancestry branch includes at most 256 links; a relation beyond that limit
  * is carried as an unresolved cut rather than a complete negative answer.
  *
+ * @qmx-threshold coupling.cbo 21 -- Initial binding and isolated placement both need context creation and observed-only reuse without another installation reader.
+ *
  * @phpstan-import-type Observations from DeclarationRelations
  * @phpstan-import-type Projection from DeclarationRelations
  */

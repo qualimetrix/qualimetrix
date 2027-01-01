@@ -7,6 +7,7 @@ architecture.circular-dependency#architecture.circular-dependency	project
 architecture.contract-leak#architecture.contract-leak	class
 architecture.cycle-edge#architecture.cycle-edge	class
 architecture.coverage-gap#architecture.coverage-gap	project
+architecture.direction-use#architecture.direction-use	project
 architecture.doubted-assignment#architecture.doubted-assignment	project
 architecture.empty-template#architecture.empty-template	project
 architecture.forbidden-reach#architecture.forbidden-reach	class

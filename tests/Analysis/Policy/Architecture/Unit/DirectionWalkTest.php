@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
+use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces;
+use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\DirectionScopeEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionObligations;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse\DirectionWalk;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse\DirectionWitness;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk;
+use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Core\Symbol\ClassType;
+use Qualimetrix\Core\Symbol\DeclarationOrdinal;
+use Qualimetrix\Core\Symbol\DeclarationPath;
+use Qualimetrix\Core\Symbol\LogicalClassPath;
+use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
+use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
+
+#[CoversClass(DirectionWalk::class)]
+final class DirectionWalkTest extends TestCase
+{
+    private const array POLICY = [
+        'layers' => [['name' => 'client', 'patterns' => ['Client']], ['name' => 'api', 'patterns' => ['Api']]],
+        'allow' => ['client' => ['api']],
+        'required_roots' => ['src' => ['client']],
+        'require_use' => [
+            'directions' => [['from' => 'client', 'to' => 'api', 'roots' => ['src']]],
+            'reserves' => [['category' => 'directions', 'from' => 'client', 'to' => 'api', 'reason' => 'Release']],
+        ],
+    ];
+
+    #[Test]
+    public function itCannotDischargeADisplacedProjectReserveWithAnInvocationLocalAnswer(): void
+    {
+        $section = self::POLICY;
+        $project = ArchitectureDocument::file($section)->get('architecture');
+        $unchanged = DirectionObligations::resolve($project, ArchitectureDocument::file($section)->get('architecture'), null);
+        self::assertCount(1, $unchanged);
+        self::assertFalse($unchanged[0]->local);
+        self::assertNull($unchanged[0]->overrideReason);
+        unset($section['require_use']['reserves']);
+        $local = ArchitectureDocument::file($section)->get('architecture');
+        $items = DirectionObligations::resolve($project, $local, null);
+        self::assertSame([false, true], array_column($items, 'local'));
+        self::assertSame($unchanged[0]->key, $items[0]->key);
+        self::assertSame('local:' . $items[0]->key, $items[1]->key);
+        self::assertNotNull($items[0]->overrideReason);
+        self::assertNull($items[1]->overrideReason);
+        self::assertSame([false], array_column(DirectionObligations::resolve($project, null, null), 'local'));
+        self::assertSame([true], array_column(DirectionObligations::resolve(null, $local, null), 'local'));
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itRetainsTheSmallestFittingVerifiedSiteInEitherOrder(bool $reverse): void
+    {
+        $long = 'A' . str_repeat('x', 500);
+        $names = [...array_fill(0, 40, 'Missing'), $long, 'Z', 'B'];
+        $order = $reverse ? array_reverse($names) : $names;
+        $full = $this->walk($order);
+        self::assertSame("src/$long.php", $full->site()['file'] ?? null);
+        self::assertFalse($full->partialRanking);
+        $bounded = $this->walk($order, siteBytes: 1200);
+        self::assertSame('src/B.php', $bounded->site()['file'] ?? null);
+        self::assertTrue($bounded->partialRanking);
+        $none = $this->walk($order, siteBytes: 1);
+        self::assertTrue($none->used);
+        self::assertNull($none->site());
+        self::assertTrue($none->partialRanking);
+    }
+
+    #[Test]
+    #[TestWith(['entries'])]
+    #[TestWith(['bytes'])]
+    public function itKeepsTheWitnessButWithholdsAbsenceAtOneUnitBelowTheLimit(string $dimension): void
+    {
+        $low = 1;
+        $high = 1_000_000;
+        while ($low < $high) {
+            $mid = intdiv($low + $high, 2);
+            $result = $this->walk(['B', 'Z'], ...[$dimension => $mid]);
+            if ($result->used && !$result->partialRanking) {
+                $high = $mid;
+            } else {
+                $low = $mid + 1;
+            }
+        }
+        $exact = $this->walk(['B', 'Z'], ...[$dimension => $low]);
+        self::assertTrue($exact->used);
+        self::assertFalse($exact->partialRanking);
+        $partial = $this->walk(['B', 'Z'], ...[$dimension => $low - 1]);
+        self::assertTrue($partial->partialRanking);
+        self::assertSame($exact->site(), $partial->site());
+        self::assertNotNull($this->walk(['Missing'], ...[$dimension => 1])->uncertainty);
+    }
+
+    /** @param list<string> $names */
+    private function walk(array $names, int $entries = 1_000_000, int $bytes = 1_000_000, int $siteBytes = 8_388_608): DirectionWitness
+    {
+        $target = self::body('Api\\Service', 'lib/Service.php');
+        $bodies = ['Service' => $target];
+        $verified = ['lib/Service.php' => true];
+        $edges = [];
+        foreach ($names as $line => $name) {
+            $file = "src/$name.php";
+            $body = $bodies[$name] ??= self::body("Client\\$name", $file);
+            if ($name !== 'Missing') {
+                $verified[$file] = true;
+            }
+            $edges[] = Dependency::ofKind($body->declaration, new LogicalClassPath($target->declaration->logical), DependencyType::New_, new Location($body->declaration->file, $line + 1));
+        }
+        $graph = AdjacencyGraphBuilder::builder()->build($edges, array_values($bodies))->graph;
+        $policy = new ArchitecturePolicy();
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(self::POLICY)));
+        $policy->prepare($graph, array_values(array_map(static fn($body) => $body->logical->symbolPath, $bodies)));
+        $views = $policy->getPreparedConfiguration();
+        self::assertNotNull($views);
+        $scope = new ProjectScopeJudgement(removedCode: RemovedCodeNamespaces::none(), projectSources: ['changed' => false, 'covered' => true]);
+        $context = new AnalysisContext(new InMemoryMetricRepository(), $graph, projectScope: $scope);
+        $evidence = new RequiredRootEvidence(['src' => true], [], [], directionScope: new DirectionScopeEvidence(null, $verified, []));
+        $walk = new DirectionWalk($views);
+        (new EdgeEvidenceWalk($views, $context, []))->collect($walk);
+        $walk->collect($context, $evidence, new AssignmentWork($entries, $bytes), $siteBytes);
+        return array_values($walk->questions)[0][0];
+    }
+
+    private static function body(string $name, string $file): ClassLikeDeclaration
+    {
+        $path = DeclarationPath::of(SymbolPath::fromClassFqn($name), RelativePath::fromString($file), DeclarationOrdinal::fromRank(0));
+        return ClassLikeDeclaration::of($path, ClassType::Class_, false, false);
+    }
+}

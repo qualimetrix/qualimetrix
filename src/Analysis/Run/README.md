@@ -411,7 +411,7 @@ snapshot is written by collection.
 
 **Live required roots.**
 
-Only published root checks with configured paths request `RootCheck`.
+Published root checks and selected direction checks share `RootCheck`.
 `RootSurvey` lists the union and its ancestors before discovery and again
 after inspection. `HeaderObservationInterface` lets discovery install
 `RequiredHeaders` on the existing classification read. The built-in
@@ -461,7 +461,7 @@ withholds the whole directory. A failed comparison reservation sets
 remain available. Missing rows cannot prove absence. A gap at `.` still
 withholds all paths when the project directory itself is uncertain.
 
-**Assignment inputs.** Only a published placement check with roots calls
+**Assignment inputs.** A published placement or direction check calls
 `RootCheck::observeAssignments()`. A duplicate spelling, ancestor or template
 witness can live in another selected project file. `CandidatePasses` captures
 walk names and both selection decisions, including discarded routes. It
@@ -469,6 +469,13 @@ samples metadata without flushing the realpath cache during arbitration.
 After selection it confirms regular identities and published names, then
 rechecks them at delivery and finalization. A discarded route needs no
 content read. This pass adds no discovery targets or directory walks.
+
+For direction checks, `DirectionCoverage` matches both captured Composer
+sections against actual visits before discovery folds outside probes into
+the selection. `DirectionSources` retains individually verified winners
+when another file fails verification. Pass this evidence with `RootCheck`
+to the accepted graph only. An unvisited development directory prevents
+proving absence; discovery never widens the requested scope to inspect it.
 
 `AssignmentInputs` admits the extra winners, generated header observations
 and requests for each attempt. `AssignmentVerification` consumes only the

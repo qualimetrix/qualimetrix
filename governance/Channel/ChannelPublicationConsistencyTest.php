@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels;
 use Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakRule;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionUseValidator;
 use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
 use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
@@ -77,7 +78,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         [
             'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/\| (?<count>\S+) configuration-error channels\s+\|/su',
-            'set' => 'layer-policy-config-error',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/rules/architecture/coverage.md',
@@ -87,7 +88,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         [
             'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/\| (?<count>\S+) ошибок конфигурации\s+\|/su',
-            'set' => 'layer-policy-config-error',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/rules/architecture/coverage.ru.md',
@@ -97,7 +98,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         [
             'path' => 'manual/getting-started/configuration.md',
             'pattern' => '/has only `enabled`\. Its (?<count>\S+) configuration-error channels remain live under an/su',
-            'set' => 'layer-policy-config-error',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/getting-started/configuration.md',
@@ -107,7 +108,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         [
             'path' => 'manual/getting-started/configuration.ru.md',
             'pattern' => '/имеет только `enabled`\. (?<count>\S+) каналов ошибок конфигурации остаются активны при/su',
-            'set' => 'layer-policy-config-error',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/getting-started/configuration.ru.md',
@@ -136,8 +137,8 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'manual/getting-started/configuration.md',
-            'pattern' => '/The (?<count>\S+) layer-policy diagnostics —(?<list>.*?)— report against the project as a whole/su',
-            'set' => 'layer-policy-config-error',
+            'pattern' => '/The (?<count>\S+) configuration diagnostics of `architecture\.layer-declaration` —(?<list>.*?)— report against the project as a whole/su',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/getting-started/configuration.md',
@@ -151,8 +152,8 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'manual/getting-started/configuration.ru.md',
-            'pattern' => '/(?<count>\S+) диагностик политики слоёв —(?<list>.*?)— сообщают о проекте целиком/su',
-            'set' => 'layer-policy-config-error',
+            'pattern' => '/(?<count>\S+) диагностик конфигурации от `architecture\.layer-declaration` —(?<list>.*?)— сообщают о проекте целиком/su',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/getting-started/configuration.ru.md',
@@ -176,7 +177,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'manual/usage/baseline.ru.md',
-            'pattern' => '/(?<count>\S+) диагностик\S* layer-policy \((?<list>[^)]*)\)/su',
+            'pattern' => '/(?<count>\S+) диагностик\S* политики слоёв \((?<list>[^)]*)\)/su',
             'set' => 'layer-policy-config-error',
         ],
         [
@@ -216,13 +217,13 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'manual/rules/architecture/coverage.md',
-            'pattern' => '/all (?<count>\S+) validator channels/su',
-            'set' => 'layer-policy-config-error',
+            'pattern' => '/all (?<count>\S+) declaration validator channels/su',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/rules/architecture/dependencies.md',
-            'pattern' => '/The (?<count>\S+) architecture configuration diagnostics —(?<list>.*?)— have no severity options/su',
-            'set' => 'layer-policy-config-error',
+            'pattern' => '/The (?<count>\S+) configuration diagnostics of `architecture\.layer-declaration` —(?<list>.*?)— have no severity options/su',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/rules/architecture/coverage.md',
@@ -242,7 +243,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         [
             'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/It owns (?<count>\S+) configuration-error channels \((?<list>[^)]*)\) and/su',
-            'set' => 'layer-policy-config-error',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/rules/architecture/dependencies.md',
@@ -253,13 +254,13 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'manual/rules/architecture/coverage.ru.md',
-            'pattern' => '/все (?<count>\S+) каналов валидатора/su',
-            'set' => 'layer-policy-config-error',
+            'pattern' => '/все (?<count>\S+) каналов валидатора объявлений/su',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/rules/architecture/dependencies.ru.md',
-            'pattern' => '/(?<count>\S+) архитектурных диагностик конфигурации —(?<list>.*?)— не имеют собственных опций severity/su',
-            'set' => 'layer-policy-config-error',
+            'pattern' => '/(?<count>\S+) диагностик конфигурации от `architecture\.layer-declaration` —(?<list>.*?)— не имеют собственных опций severity/su',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/rules/architecture/coverage.ru.md',
@@ -279,7 +280,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         [
             'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/владеет (?<count>\S+) каналами ошибок конфигурации \((?<list>[^)]*)\) и/su',
-            'set' => 'layer-policy-config-error',
+            'set' => 'layer-declaration-config-error',
         ],
         [
             'path' => 'manual/rules/architecture/dependencies.ru.md',
@@ -387,11 +388,12 @@ final class ChannelPublicationConsistencyTest extends TestCase
     #[Test]
     public function itRejectsDeclarationOnlyChannelDrift(): void
     {
-        $sets = $this->channelSets();
-        $sets['layer-policy-config-error'][] = 'architecture.newly-declared';
-        $sets['layer-policy-channels'][] = 'architecture.newly-declared';
-
-        self::assertNotSame([], $this->publicationErrors($sets, $this->readSweptDocumentation()));
+        $documentation = $this->readSweptDocumentation();
+        foreach (['layer-declaration-config-error', 'layer-policy-config-error', 'layer-policy-channels'] as $group) {
+            $sets = $this->channelSets();
+            $sets[$group][] = 'architecture.newly-declared';
+            self::assertNotSame([], $this->publicationErrors($sets, $documentation), $group);
+        }
     }
 
     /**
@@ -405,9 +407,9 @@ final class ChannelPublicationConsistencyTest extends TestCase
         $path = 'manual/usage/baseline.md';
 
         foreach ([
-            'count' => ['the seven layer-policy diagnostics', 'the six layer-policy diagnostics'],
+            'count' => ['the eight layer-policy diagnostics', 'the seven layer-policy diagnostics'],
             'enumeration' => ['`architecture.pending-layer-matched`, ', ''],
-            'numeral' => ['the seven layer-policy diagnostics', 'the several layer-policy diagnostics'],
+            'numeral' => ['the eight layer-policy diagnostics', 'the several layer-policy diagnostics'],
         ] as $case => [$search, $replacement]) {
             $mutated = $documentation;
             self::assertStringContainsString($search, $mutated[$path], "The {$case} fixture must apply.");
@@ -430,7 +432,8 @@ final class ChannelPublicationConsistencyTest extends TestCase
     {
         $documentation = $this->readSweptDocumentation();
         $path = 'manual/rules/annotation.md';
-        $statement = 'the seven architecture configuration diagnostics do';
+        $statement = 'the eight architecture configuration diagnostics do';
+        self::assertSame(1, substr_count($documentation[$path], $statement));
 
         foreach ([
             'missing' => str_replace($statement, 'they do', $documentation[$path]),
@@ -497,6 +500,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
             ...array_keys(UnassignedClassRule::channelDeclarations()),
             ...array_keys(LayerDeclarationRule::channelDeclarations()),
             ...array_keys(LayerDeclarationValidator::channelDeclarations()),
+            ...array_keys(DirectionUseValidator::channelDeclarations()),
         ];
 
         foreach ($layerPolicyKeys as $channelName) {
@@ -529,6 +533,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
                 ...array_keys(NewDeclarationRule::channelDeclarations()),
             ],
             'layer-declaration-ordinary' => array_keys(LayerDeclarationRule::channelDeclarations()),
+            'layer-declaration-config-error' => array_keys(LayerDeclarationValidator::channelDeclarations()),
             'annotation-channels' => $annotationChannels,
             'project-scope-namespace-claims' => ProjectScopeChannels::NAMESPACE_CLAIM_CHANNELS,
         ];

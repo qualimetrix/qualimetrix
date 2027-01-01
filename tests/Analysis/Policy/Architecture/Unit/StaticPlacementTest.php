@@ -22,6 +22,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\PlacementAlternatives;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewPlacement;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -32,7 +33,7 @@ use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGrap
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
 #[CoversClass(UncontestedFacts::class)]
-#[CoversClass(ViewBinding::class)]
+#[CoversClass(ViewPlacement::class)]
 #[CoversClass(PlacementAlternatives::class)]
 final class StaticPlacementTest extends TestCase
 {
@@ -76,7 +77,7 @@ final class StaticPlacementTest extends TestCase
         $forced = (new UncontestedFacts($graph, [], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
         $reference = new LayerRegistry($view->layers(), $forced);
         $facts = new UncontestedFacts($graph, [], AssignmentWork::forPlacement());
-        [$owners] = ViewBinding::placement($view, $facts, ViewBinding::refinement());
+        [$owners] = ViewPlacement::placement($view, $facts, ViewPlacement::refinement());
         $reusable = $facts->prepareReuse($accepted);
         self::assertTrue($reusable('Invoice'));
         self::assertFalse($reusable('iNVOICE'));
@@ -94,7 +95,7 @@ final class StaticPlacementTest extends TestCase
         // A spelling correction alone activates isolation. The byte allowance
         // covers propagation and both independent hits, but not a graph bind.
         $hits = new UncontestedFacts($graph, [], AssignmentWork::forPlacement(bytes: 2000));
-        [$cached] = ViewBinding::placement($view, $hits);
+        [$cached] = ViewPlacement::placement($view, $hits);
         try {
             for ($i = 0; $i < 20; ++$i) {
                 $cached($paths[0]);
@@ -104,7 +105,7 @@ final class StaticPlacementTest extends TestCase
             self::assertSame('Assignment byte budget exhausted.', $failure->getMessage());
         }
         $limited = new UncontestedFacts($graph, [], AssignmentWork::forPlacement(bytes: 2000));
-        [$cheap] = ViewBinding::placement($view, $limited);
+        [$cheap] = ViewPlacement::placement($view, $limited);
         self::assertSame(['other'], $cheap(SymbolPath::fromClassFqn('Invoice')));
         self::assertSame(['other'], $cheap($paths[3]));
         self::assertSame($before, $accepted->observations());
@@ -135,11 +136,11 @@ final class StaticPlacementTest extends TestCase
         foreach ([1300, 1800] as $entries) {
             $facts = new UncontestedFacts($graph, ['t' => true], AssignmentWork::forPlacement(1600));
             $refine = new PlacementAlternatives(new ExpansionWork(AssignmentWork::forPlacement($entries)));
-            [$owners] = ViewBinding::placement($view, $facts, $refine->refine(...));
+            [$owners] = ViewPlacement::placement($view, $facts, $refine->refine(...));
             self::assertSame($entries === 1300 ? ['yes', 'no', 'fallback'] : ['yes', 'no'], $owners($paths[0]));
         }
         $limited = new UncontestedFacts($graph, ['t' => true], AssignmentWork::forPlacement(900));
-        [$owners] = ViewBinding::placement($view, $limited);
+        [$owners] = ViewPlacement::placement($view, $limited);
         self::assertSame(['yes'], $owners($paths[1]));
         $this->expectException(AssignmentLimit::class);
         $owners($paths[0]);
@@ -165,7 +166,7 @@ final class StaticPlacementTest extends TestCase
         // each require another 1024 units for the two membership walks.
         foreach ([17_000, 16_100] as $entries) {
             $facts = new UncontestedFacts($graph, ['t' => true], AssignmentWork::forPlacement($entries));
-            [$owners, $layers] = ViewBinding::placement($view, $facts);
+            [$owners, $layers] = ViewPlacement::placement($view, $facts);
             self::assertSame(3, $layers);
             self::assertSame(['region-Other'], $owners($paths[1]));
             if ($entries === 16_100) {

@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Run\Discovery;
 use Closure;
 use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
 use Qualimetrix\Analysis\Run\Discovery\Scope\BeyondRoot;
+use Qualimetrix\Analysis\Run\Discovery\Scope\DirectionCoverage;
 use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
 use Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeSelectorLedger;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -41,7 +42,7 @@ final class WalkedEntryOutcome
     private ?AbsolutePath $unlistableOutsideRoot = null;
 
     /** @param (Closure(string, EntryKind, string): void)|null $onSkip */
-    public function __construct(private readonly ExcludeSelectorLedger $ledger, private readonly ?Closure $onSkip = null) {}
+    public function __construct(private readonly ExcludeSelectorLedger $ledger, private readonly ?Closure $onSkip = null, private readonly ?DirectionCoverage $directions = null) {}
 
     /** @return iterable<string> Walk order without projecting a second unbounded list. */
     public function candidateNames(): iterable
@@ -100,6 +101,8 @@ final class WalkedEntryOutcome
         if ($kind === EntryKind::RegularFile) {
             if ($this->isPhp($path)) {
                 $this->candidates[$relative->value()] ??= new SplFileInfo($path->value());
+            } else {
+                $this->directions?->ignored($path);
             }
             return;
         }

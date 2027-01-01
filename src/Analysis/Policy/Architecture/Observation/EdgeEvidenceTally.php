@@ -121,6 +121,12 @@ final class EdgeEvidenceTally
         return $match;
     }
 
+    /** @return array<string, LayerMatch|null> First observations, including unresolved endpoints. */
+    public function assignments(): array
+    {
+        return $this->assignments;
+    }
+
     public function transitionDecided(Dependency $dependency, ?LayerMatch $from, ?LayerMatch $to): bool
     {
         if ($this->observed === null && $this->allowed === null) {

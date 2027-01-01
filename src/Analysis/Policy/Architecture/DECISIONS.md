@@ -1,7 +1,5 @@
 # Architecture decisions
 
-Update decisions in place; Git keeps history.
-
 ## Which layer owns a class
 
 **The first matching layer wins.** Specificity scoring overrides author intent.
@@ -28,10 +26,9 @@ the result would depend on the local PHP version and extensions.
 
 ## Templates
 
-**An instance exists only if it can own a class.** A binding whose classes all
-belong to earlier layers becomes no layer. Classes in doubt still create one.
-This check ignores the other instances of the same template, whose order is
-alphabetical, not the author's; an overlap still goes to the first of them.
+**An instance needs a possible owner.** Earlier layers can absorb every
+witness. Ignore sibling instances during creation: their order is alphabetical.
+The first still wins overlaps.
 
 **A partly absorbed template is silent.** A finding would fire on correct
 configurations, where the shared layer is intended. `snapshot:views:explain`
@@ -44,6 +41,10 @@ Silence, as for a pattern, would let a typo switch off a ban.
 criterion would be copied into every instance as one net over the whole project.
 
 ## Views and permissions
+
+**Only verified internal sites prove use.** Required roots cannot bound all
+consumers. Check both Composer sections before declaring absence; opaque
+container operations remain outside static evidence.
 
 **Views are independent partitions.** Each has its own assignments, permissions
 and findings; the graph and class facts are shared. `refines` checks containment
@@ -132,8 +133,7 @@ Relation kinds omit visibility.
 cannot repair a policy that no longer covers its intended scope. Idle excludes,
 stale exceptions, unmet types, overlap and doubt remain ordinary findings.
 
-**Each producer is switched on its own.** One evidence walk serves all, but the
-options of one never gate another.
+**Producers share evidence and switch independently.**
 
 **Keep pattern languages separate.** Architecture patterns match type names,
 `allow` selects layers and public selectors address open sets. Mixing them

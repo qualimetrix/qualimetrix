@@ -81,13 +81,14 @@ final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProj
 
     private function discoverFiles(RunConfiguration $run, ?RemovedNamespaceSurvey $removedNamespaces, ?SelectionCapture $capture): DiscoveredProjectFiles
     {
-        $removedNamespaces ??= $run->hasLiteralNamespaceSuppression ? new RemovedNamespaceSurvey() : RemovedNamespaceSurvey::unfunded();
         $passes = $this->winners?->passes();
+        $removedNamespaces ??= $run->hasLiteralNamespaceSuppression || $passes?->direction !== null ? new RemovedNamespaceSurvey() : RemovedNamespaceSurvey::unfunded();
         $walked = $this->walk->walk(new WalkRequest($run, $removedNamespaces, $capture, $passes));
         $root = $run->projectScope->universe->projectRoot;
         [$files, $candidates] = CandidateSelection::capture($walked->candidates, $root, $walked->selectionRoots, $capture, $passes);
         $this->winners?->candidates($files);
         [$eligible, $generated, $skipped] = GeneratedSelection::apply($this->generatedFilter, $files, $walked->skipped, $run->generatedFilePolicy, $removedNamespaces, $capture, $passes);
+        $passes?->direction?->coverage->complete(\count($generated), \count($skipped));
 
         $facts = new ScopeFacts(
             $walked->facts->missingByPaths,

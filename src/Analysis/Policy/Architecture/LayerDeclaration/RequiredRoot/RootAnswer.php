@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\View\PolicySource;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -43,7 +44,7 @@ final class RootAnswer
         if ($writer === null) {
             return 'architecture';
         }
-        $file = RequiredRootSource::label($writer);
+        $file = PolicySource::label($writer);
         return $file . ': ' . $writer->displayPath();
     }
 
@@ -59,7 +60,7 @@ final class RootAnswer
     public function unknown(string $reason): void
     {
         $this->work->report($reason);
-        $this->reasons[] = RequiredRootSource::printable($reason);
+        $this->reasons[] = PolicySource::printable($reason);
     }
 
     /** @param list<string|null> $owners */
@@ -99,7 +100,7 @@ final class RootAnswer
             symbolPath: $subject,
             ruleName: $channel,
             code: $channel,
-            message: RequiredRootSource::printable($message),
+            message: PolicySource::printable($message),
             severity: $severity,
             recommendation: $recommendation,
             occurrenceKey: $key,

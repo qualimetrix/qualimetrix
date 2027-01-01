@@ -58,18 +58,22 @@ final readonly class RuleProducerPreparation
         if ($paths === []) {
             return null;
         }
-        foreach ([ArchitectureChannels::REQUIRED_ROOT, ArchitectureChannels::STALE_ROOT_EXCEPTION] as $channel) {
-            if ($publication->publishes(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel($channel), SymbolLevel::Project)) {
-                $check = new RootCheck($this->layerPolicyPreparation, $paths, $configuration->generatedFilePolicy, $configuration->projectScope->universe->projectRoot);
-                if ($channel === ArchitectureChannels::REQUIRED_ROOT) {
-                    $check->observeAssignments();
-                }
-
-                return $check;
-            }
+        $direction = $this->layerPolicyPreparation->hasDirectionUses()
+            && $publication->publishes(ArchitectureChannels::DIRECTION_USE, new FindingChannel(ArchitectureChannels::DIRECTION_USE), SymbolLevel::Project);
+        $producer = ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME;
+        $required = $publication->publishes($producer, new FindingChannel(ArchitectureChannels::REQUIRED_ROOT), SymbolLevel::Project);
+        $stale = $publication->publishes($producer, new FindingChannel(ArchitectureChannels::STALE_ROOT_EXCEPTION), SymbolLevel::Project);
+        if (!$direction && !$required && !$stale) {
+            return null;
+        }
+        $check = new RootCheck($this->layerPolicyPreparation, $paths, $configuration->generatedFilePolicy, $configuration->projectScope->universe->projectRoot);
+        if ($direction) {
+            $check->observeAssignments()->observeDirections();
+        } elseif ($required) {
+            $check->observeAssignments();
         }
 
-        return null;
+        return $check;
     }
 
     public function prepareArchitecture(
@@ -87,7 +91,7 @@ final readonly class RuleProducerPreparation
         // two left `--only-rule=architecture.unassigned-class` reaching an
         // unprepared policy. The list is the capability's, not the run's.
         foreach (ArchitectureChannels::HEAD_PRODUCERS as $producerRuleName) {
-            if ($producerRuleName === ArchitectureChannels::CONTRACT_LEAK && !$this->layerPolicyPreparation->hasEncapsulation()) {
+            if (!$this->hasPolicy($producerRuleName)) {
                 continue;
             }
             if ($this->producerGate->isEnabled($producerRuleName)) {
@@ -110,6 +114,15 @@ final readonly class RuleProducerPreparation
         $observation?->acceptedPolicy($this->layerPolicyPreparation, $binding, $count);
         $profiler->stop('architecture-prepare');
         return $binding;
+    }
+
+    private function hasPolicy(string $producer): bool
+    {
+        return match ($producer) {
+            ArchitectureChannels::DIRECTION_USE => $this->layerPolicyPreparation->hasDirectionUses(),
+            ArchitectureChannels::CONTRACT_LEAK => $this->layerPolicyPreparation->hasEncapsulation(),
+            default => true,
+        };
     }
 
     public function discardArchitecture(?ObservedPreparation $observation): void

@@ -43,21 +43,41 @@ final readonly class AssignmentVerification
     /** @param array<string, SourceOutcome> $observations */
     private function verify(AnalysisCoverage $coverage, array $observations): ?string
     {
+        $passes = $this->inputs->passes;
+        $problem = $passes->direction->problem ?? $this->verifyGenerated($coverage);
+        foreach ($coverage->analyzedFiles as $path) {
+            if ($problem !== null && $passes->direction === null) {
+                return $problem;
+            }
+            if (!$this->stable($path->value()) || !$this->analyzed($path->value(), $observations)) {
+                $problem ??= $this->failure($path->value(), 'An analyzed source supporting assignment could not be verified.');
+                continue;
+            }
+            $passes->direction?->verified($path->value());
+        }
+
+        return $problem;
+    }
+
+    private function verifyGenerated(AnalysisCoverage $coverage): ?string
+    {
         if (\count($this->inputs->passes->winners) !== $coverage->analyzedFilesCount() + $coverage->generatedExcludedFilesCount()) {
             return 'Some selected inputs lack a successful terminal observation.';
         }
         foreach ($coverage->generatedExcludedFiles as $path) {
-            if (!isset($this->inputs->passes->winners[$path->value()]) || !$this->generated($path->value())) {
+            if (!$this->stable($path->value()) || !$this->generated($path->value())) {
                 return $this->failure($path->value(), 'A generated source supporting assignment could not be verified.');
-            }
-        }
-        foreach ($coverage->analyzedFiles as $path) {
-            if (!isset($this->inputs->passes->winners[$path->value()]) || !$this->analyzed($path->value(), $observations)) {
-                return $this->failure($path->value(), 'An analyzed source supporting assignment could not be verified.');
             }
         }
 
         return null;
+    }
+
+    private function stable(string $name): bool
+    {
+        $passes = $this->inputs->passes;
+
+        return isset($passes->winners[$name]) && !isset($passes->direction->changed[$name]);
     }
 
     private function failure(string $name, string $fallback): string

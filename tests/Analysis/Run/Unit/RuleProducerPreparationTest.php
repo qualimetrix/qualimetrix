@@ -46,6 +46,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions;
 use Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakRule;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionUseOptions;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionUseValidator;
 use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions;
@@ -101,6 +103,37 @@ use stdClass;
 #[CoversClass(InlineDirectiveRun::class)]
 final class RuleProducerPreparationTest extends TestCase
 {
+    #[Test]
+    #[TestWith([false, false])]
+    #[TestWith([true, false])]
+    #[TestWith([true, true])]
+    public function itUnionsDirectionAndRootDemandBeforeDiscovery(bool $configured, bool $stale): void
+    {
+        $root = AbsolutePath::fromString(__DIR__);
+        $universe = new ProjectScopeUniverse($root, true, [], [], [], true, [], (new ComposerManifestReader())->read($root));
+        $scope = new ProjectScopeMeasurement($universe, [$root], ProjectScopeState::Covered, []);
+        $run = new RunConfiguration([], $root, GeneratedFilePolicy::Include, $scope, [], AutoloadDevPolicy::Exclude);
+        $policy = self::createStub(LayerPolicyPreparationInterface::class);
+        $policy->method('requiredRootPaths')->willReturn(['missing']);
+        $policy->method('hasDirectionUses')->willReturn($configured);
+        $preparation = $this->preparation(architecture: $policy);
+        $decisions = [];
+        if ($stale) {
+            $decisions[] = new EnablementDecision(
+                new SelectionCellAddress(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel(ArchitectureChannels::STALE_ROOT_EXCEPTION), SymbolLevel::Project, ChannelSelectionRole::Selectable),
+                new AuthoredCellDecision(CellSwitch::On, CellAdmission::Direct),
+            );
+        }
+        $decisions[] = new EnablementDecision(
+            new SelectionCellAddress(ArchitectureChannels::DIRECTION_USE, new FindingChannel(ArchitectureChannels::DIRECTION_USE), SymbolLevel::Project, ChannelSelectionRole::Selectable),
+            new AuthoredCellDecision(CellSwitch::On, CellAdmission::Direct),
+        );
+        foreach ([$decisions, array_reverse($decisions)] as $ordered) {
+            $check = $preparation->requiredRoots(new ChannelPublication(new RuleEnablement($ordered, null)), $run);
+            self::assertSame($configured, $check?->passes()?->direction !== null);
+        }
+    }
+
     #[Test]
     public function itRequestsSupportingInputsOnlyForPublishedPlacementWithRoots(): void
     {
@@ -511,6 +544,7 @@ final class RuleProducerPreparationTest extends TestCase
         array $ruleOptions = [],
     ): RuleProducerPreparation {
         $metadata = [
+            new RuleMetadata(ArchitectureChannels::DIRECTION_USE, DirectionUseOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, LayerDeclarationOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::PRODUCER_RULE_NAME, LayerViolationOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::INTERNAL_ACCESS, InternalAccessOptions::class, '', [], false),
@@ -525,6 +559,7 @@ final class RuleProducerPreparationTest extends TestCase
             new RuleMetadata('duplication.clone', CodeDuplicationOptions::class, '', [], false),
         ];
         $channelsByProducer = [
+            ArchitectureChannels::DIRECTION_USE => DirectionUseValidator::channelDeclarations(),
             ArchitectureChannels::PRODUCER_RULE_NAME => LayerViolationRule::channelDeclarations(),
             ArchitectureChannels::INTERNAL_ACCESS => InternalAccessRule::channelDeclarations(),
             ArchitectureChannels::CONTRACT_LEAK => ContractLeakRule::channelDeclarations(),

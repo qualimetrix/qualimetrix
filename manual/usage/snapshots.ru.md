@@ -93,7 +93,7 @@ vendor/bin/qmx snapshot:validate "$id" --format=json --limit=10
 
 `snapshot-v6` сохраняет [обязательные каталоги](../rules/architecture/coverage.ru.md#required-roots),
 исключения для файлов и [политику направлений](../rules/architecture/dependencies.ru.md#direction-use).
-При чтении по ID `snapshot-v4` отклоняется до загрузки содержимого, даже
+При чтении по ID QMX отклоняет `snapshot-v5` и более ранние версии до загрузки содержимого, даже
 если в проекте нет представлений. Закреплённые снимки остаются в истории.
 Откройте старый ID в создавшей его сборке или запустите `snapshot:create`
 на исходных данных, чтобы получить новый ID.
@@ -527,7 +527,10 @@ vendor/bin/qmx snapshot:export --path=src --path=lib --format=dot
 экспорт JSON и DOT. JSON содержит `scope`, `complete`, `failures`, `coverage`,
 `views`, `viewDetails` и `assignments` без служебных данных проверки актуальности.
 В `viewDetails[].policy` входят непустые карты `requiredRoots` (каталог →
-список слоёв) и `requiredRootExceptions` (файл → причина). `snapshot:diff`
+список слоёв) и `requiredRootExceptions` (файл → причина). Для выбранных
+направлений `directionUses` содержит `from`, `to`, `roots` и причину резерва
+`reserve`, если она задана. Фильтры отношений остаются в `allow`. Текущее
+использование проверяет команда `check`. `snapshot:diff`
 показывает изменения в `policy`, даже если назначения не изменились.
 Например, индексы в `requiredRoots[0].layers[0]` и `requiredRootExceptions[0].reason`
 соответствуют записям после побайтовой сортировки путей. Сохранённая политика

@@ -29,6 +29,9 @@ final readonly class PolicyNotices
         if ($this->rules->resolvedOptions()->hasObligation(ArchitectureChannels::REQUIRED_ROOT)) {
             $notices[] = 'Hypothetical classes have no source files. Run check --strict-policy to verify required_roots and their exceptions.';
         }
+        if ($this->rules->resolvedOptions()->hasObligation(ArchitectureChannels::DIRECTION_USE)) {
+            $notices[] = 'Hypothetical dependencies cannot establish use of a permission. Run check --strict-policy to verify require_use.';
+        }
         if ($exclusions->suppressPaths !== []) {
             $notices[] = 'The root "suppress_paths" is not applied: hypothetical classes have no files.';
         }

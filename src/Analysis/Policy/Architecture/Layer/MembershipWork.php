@@ -10,16 +10,25 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\Assign
 /** Counts duplicate predicates and both sides even when evaluation short-circuits. */
 final readonly class MembershipWork
 {
+    private const int DECLARATION_BYTES = 1_048_576;
+
     public function __construct(private AssignmentWork $work) {}
 
     /** Local allowance: one pathological spelling must not consume the next declaration's work. */
     public static function forDeclaration(int $entries, int $length): self
     {
-        $work = AssignmentWork::forPlacement($entries, 1_048_576);
+        $work = AssignmentWork::forPlacement($entries, self::DECLARATION_BYTES);
         $work->bytes($length, 16);
         $work->checkMemory(16 * $length + 8192);
 
         return new self($work);
+    }
+
+    /** A local refusal still consumed work from the enclosing direction audit. */
+    public function includeDeclaration(?self $scan, int $entries): void
+    {
+        $this->work->reserve($entries - ($scan->work->entries ?? 0));
+        $this->work->bytes(self::DECLARATION_BYTES - ($scan->work->bytes ?? 0));
     }
 
     public function placementStep(int $length, int $owners): void

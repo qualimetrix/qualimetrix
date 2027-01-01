@@ -37,7 +37,7 @@ final class RootCheck implements CandidateObserverInterface
     /** @var array<string, true> */
     private array $requested = [];
 
-    /** @param non-empty-list<string> $roots */
+    /** @param list<string> $roots */
     public function __construct(
         private readonly LayerPolicyPreparationInterface $policy,
         private readonly array $roots,
@@ -52,9 +52,11 @@ final class RootCheck implements CandidateObserverInterface
         $this->headerBudget = $headerBudget ?? clone $this->budget;
     }
 
-    public function observeAssignments(InventoryBudget $budget = new InventoryBudget(), ?int $headerEntries = null, ?int $requestEntries = null): void
+    public function observeAssignments(InventoryBudget $budget = new InventoryBudget(), ?int $headerEntries = null, ?int $requestEntries = null): CandidatePasses
     {
         $this->support ??= new AssignmentInputs(new AssignmentBudget($this->project, $budget, $headerEntries, $requestEntries));
+
+        return $this->support->passes;
     }
 
     public function passes(): ?CandidatePasses
@@ -147,9 +149,7 @@ final class RootCheck implements CandidateObserverInterface
 
     public function input(string $name): ?string
     {
-        $input = $this->winners[$name] ?? null;
-
-        return $input !== null && isset($this->requested[$input]) ? $input : null;
+        return isset($this->winners[$name], $this->requested[$this->winners[$name]]) ? $this->winners[$name] : null;
     }
 
     public function classification(string $name, ?InventoryBudget $budget = null): ?bool
@@ -185,6 +185,7 @@ final class RootCheck implements CandidateObserverInterface
      */
     public function finish(object $binding, array $directories, array $files, array $gaps, ?string $incomplete, ?string $supportProblem): void
     {
-        $this->policy->finishRequiredRoots($binding, new RequiredRootEvidence($directories, $files, $gaps, $incomplete, $supportProblem));
+        $direction = $this->passes()?->direction?->evidence();
+        $this->policy->finishRequiredRoots($binding, new RequiredRootEvidence($directories, $files, $gaps, $incomplete, $supportProblem, $direction));
     }
 }

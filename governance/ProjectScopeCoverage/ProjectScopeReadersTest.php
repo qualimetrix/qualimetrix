@@ -40,6 +40,9 @@ final class ProjectScopeReadersTest extends TestCase
                 ArchitectureChannels::EMPTY_TEMPLATE_DIAGNOSTIC_NAME,
             ],
             'src/Analysis/Policy/Architecture/LayerDeclaration/UnmatchedExcludeDiagnostic.php' => [ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME],
+            // DirectionPopulation supplies whole-project evidence to the per-direction decision.
+            'src/Analysis/Policy/Architecture/Observation/DirectionUse/DirectionPopulation.php' => [],
+            'src/Analysis/Policy/Architecture/Observation/DirectionUse/ConsumerScope.php' => [ArchitectureChannels::DIRECTION_USE],
             'src/Analysis/Policy/Architecture/ArchitecturePolicy.php' => [],
             'src/Analysis/Policy/Architecture/Contract/LayerPolicyPreparationInterface.php' => [],
             'src/Analysis/Policy/Architecture/Contract/Observation/AssignmentCaptureInterface.php' => [],
@@ -100,7 +103,9 @@ final class ProjectScopeReadersTest extends TestCase
         $channels = array_merge(...array_values(self::readers()));
         sort($channels);
 
-        $declared = ProjectScopeChannels::PROJECT_SCOPED_CHANNELS;
+        // Direction gaps are published on policy obligations, outside the generic scope lists.
+        self::assertContains(ArchitectureChannels::DIRECTION_USE, ArchitectureChannels::PROJECT_SCOPED_CHANNELS);
+        $declared = [...ProjectScopeChannels::PROJECT_SCOPED_CHANNELS, ArchitectureChannels::DIRECTION_USE];
         sort($declared);
 
         self::assertSame($channels, $declared);

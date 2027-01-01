@@ -13,7 +13,7 @@
     `architecture.coverage-gap` всегда приводит к ненулевому коду выхода,
     даже при `fail_on: none`. Отключить проверку можно через `coverage: ignore`.
     Это не отключает [обязательные каталоги](#required-roots).
-    См. [диагностики объявления](#layer-declaration) и отдельную [проверку направлений](dependencies.ru.md#direction-use). Для `architecture.layer-violation`
+    См. [все семь каналов валидатора объявлений](#layer-declaration) и отдельную [проверку направлений](dependencies.ru.md#direction-use). Для `architecture.layer-violation`
     по-прежнему действуют подавления и baseline.
 
 | Режим              | Поведение                                                                                                                                                                           |
@@ -127,7 +127,7 @@ rules:
 | `warn`                  | Один сводный violation на представление с severity `Warning` и примерами неотнесённых объявлений. |
 | `error`                 | Та же диагностика с severity `Error`.                                                             |
 
-В отличие от архитектурных диагностик *конфигурации*, эта сообщает об
+В отличие от восьми архитектурных диагностик *конфигурации*, эта сообщает об
 обычном долге: она проходит через `fail_on` как обычно и **может быть принята в
 baseline**. При этом `@qmx-ignore` до неё всё равно не дотягивается — но по
 другой причине, чем до них: это один сводный результат на представление, отнесённый к
@@ -172,8 +172,8 @@ Unassigned-class принимает общий enabled наряду с mode. ena
 обычными (`architecture.unmatched-exclude`, `architecture.doubted-assignment`, `architecture.layer-overlap`,
 `architecture.unmatched-type`, `architecture.stale-root-exception`). Опубликованная ошибка
 конфигурации всегда валит прогон; baseline и inline-подавление её не принимают.
-Вместе с `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` и `architecture.unassigned-class`
-политика слоёв содержит 19 каналов, доступных вне Git.
+Вместе с `architecture.direction-use`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` и `architecture.unassigned-class`
+политика слоёв содержит 20 каналов, доступных вне Git.
 В Git-отчётах добавляются два независимых канала событий: `architecture.membership-change` и `architecture.new-declaration`.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` и

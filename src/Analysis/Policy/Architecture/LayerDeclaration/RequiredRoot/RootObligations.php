@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\View\PolicySource;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootsDecoder;
 use Qualimetrix\Core\Symbol\SymbolLevel;
@@ -69,7 +70,7 @@ final readonly class RootObligations
             $path += 2 + \strlen($segment);
         }
         // A stale warning can also appear in violations, grouped violations and top issues.
-        $fields = \strlen($view) + \strlen($policy->deepestRoot($file) ?? '') + \strlen($file) + \strlen($reason) + \strlen(RequiredRootSource::label($writer));
+        $fields = \strlen($view) + \strlen($policy->deepestRoot($file) ?? '') + \strlen($file) + \strlen($reason) + \strlen(PolicySource::label($writer));
         return 4096 + RootWork::ESCAPED * ($path + 4 * $fields + 3 * \strlen($view));
     }
 

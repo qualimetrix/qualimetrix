@@ -206,6 +206,7 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
                 'annotation.unresolved-directive',
                 'annotation.unsupported-threshold',
                 'architecture.coverage-gap',
+                'architecture.direction-use',
                 'architecture.empty-template',
                 'architecture.pending-layer-matched',
                 'architecture.potential-shadow',

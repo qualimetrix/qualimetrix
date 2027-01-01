@@ -54,7 +54,8 @@ final class AssignmentInputs
         }
         if ($recorder !== null && $this->files !== []) {
             $this->recorder = WeakReference::create($recorder);
-            $recorder->support($this->files, $this->links, $this->admitHeader(...), $this->fail(...));
+            $lost = $this->passes->direction ?? $this;
+            $recorder->support($this->files, $this->links, $this->admitHeader(...), $lost->fail(...));
         }
     }
 
@@ -62,7 +63,7 @@ final class AssignmentInputs
     {
         foreach ($this->passes->winners as $name => $row) {
             if (isset($initial->files[$name])) {
-                if ($initial->files[$name] !== $row->binding) {
+                if (!$row->matchesSurvey($initial->files[$name], $this->passes->direction)) {
                     $this->fail('A required source changed before classification.');
                     return false;
                 }

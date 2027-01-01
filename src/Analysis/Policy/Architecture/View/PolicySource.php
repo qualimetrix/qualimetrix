@@ -2,12 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot;
+namespace Qualimetrix\Analysis\Policy\Architecture\View;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
 
-final class RequiredRootSource
+final class PolicySource
 {
+    public static function position(Provenance $writer): string
+    {
+        return self::label($writer) . ($writer->line === null ? '' : ':' . $writer->line) . ' ' . $writer->displayPath();
+    }
+
     /** Keep malformed path bytes visible to the publication repair counter. */
     public static function printable(string $value): string
     {

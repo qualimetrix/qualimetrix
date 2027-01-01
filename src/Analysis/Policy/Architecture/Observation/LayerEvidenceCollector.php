@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse\DirectionWalk;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use WeakMap;
 
@@ -19,6 +20,8 @@ final class LayerEvidenceCollector
 {
     /** @var WeakMap<AnalysisContext, array<string, LayerEvidence>> */
     private WeakMap $memo;
+    /** @var WeakMap<AnalysisContext, DirectionWalk> */
+    private WeakMap $directions;
 
     /**
      * The collector outlives a command invocation. Resolve its inputs on each
@@ -41,6 +44,7 @@ final class LayerEvidenceCollector
         private readonly Closure $contractLeak,
     ) {
         $this->memo = new WeakMap();
+        $this->directions = new WeakMap();
     }
 
     /** @return array<string, LayerEvidence> */
@@ -55,6 +59,18 @@ final class LayerEvidenceCollector
     public function requiredRoots(AnalysisContext $context): ?RequiredRootEvidence
     {
         return $context->dependencyGraph === null ? null : $this->processor->requiredRootEvidence($context->dependencyGraph);
+    }
+
+    public function directions(AnalysisContext $context): ?DirectionWalk
+    {
+        if (!$this->processor->hasDirectionUses()) {
+            return null;
+        }
+        // Complete the ordinary observation schedule before proving any endpoint.
+        $views = $this->reachViews($context);
+        $walk = $this->directions[$context] ?? new DirectionWalk($views);
+        $walk->collect($context, $this->requiredRoots($context));
+        return $walk;
     }
 
     public function reachViews(AnalysisContext $context): ViewSet
@@ -82,7 +98,8 @@ final class LayerEvidenceCollector
         }
 
         $schedule = $architecture->beginEvidence($context->projectScope, $context->executionIdentity);
-        $edges = (new EdgeEvidenceWalk($architecture, $context, $producers))->collect();
+        $directions = $this->beginDirections($context, $architecture);
+        $edges = (new EdgeEvidenceWalk($architecture, $context, $producers))->collect($directions);
         $classes = (new ClassEvidenceWalk($architecture, $context, $unassigned))->collect($schedule);
         $results = [];
         foreach ($views as $view) {
@@ -93,6 +110,14 @@ final class LayerEvidenceCollector
         $schedule?->endEvidence();
 
         return $results;
+    }
+
+    private function beginDirections(AnalysisContext $context, ViewSet $architecture): ?DirectionWalk
+    {
+        if (!$this->processor->hasDirectionUses() || $this->requiredRoots($context)?->directionScope === null) {
+            return null;
+        }
+        return $this->directions[$context] = new DirectionWalk($architecture);
     }
 
     /** @return list<string> */

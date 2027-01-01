@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootsDecoder;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDeclarations;
 
+/** @qmx-threshold coupling.instability 0.833334 -- Both policy preflight and view preparation must validate grants, root references and provenance through the same decoder. */
 final class DirectionUsesDecoder
 {
     /** @return array<string, non-empty-list<DirectionUse>> Only views with selected directions. */

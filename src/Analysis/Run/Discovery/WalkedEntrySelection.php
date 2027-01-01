@@ -44,7 +44,7 @@ final class WalkedEntrySelection
             SelectionRoots::variantAdmission($universe->projectRoot, $ledger),
         );
         $this->survey = $request->removedNamespaces;
-        $this->evidence = new RemovedRunPhpEvidence($inspector, $this->survey);
+        $this->evidence = new RemovedRunPhpEvidence($inspector, $this->survey, $request->directions);
     }
 
     public function namedBase(AbsolutePath $path, EntryKind $kind): ?RelativePath
@@ -63,6 +63,7 @@ final class WalkedEntrySelection
     public function roots(array $roots): ?SelectionRoots
     {
         $universe = $this->request->run->projectScope->universe;
+        $this->request->directions?->observe($universe, $this->visited);
         foreach ($this->directoryCases->confirmed() as $target) {
             $this->visited['run:' . $target] = true;
         }

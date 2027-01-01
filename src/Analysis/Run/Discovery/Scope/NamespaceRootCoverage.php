@@ -7,9 +7,7 @@ namespace Qualimetrix\Analysis\Run\Discovery\Scope;
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Run\Configuration\ProjectScopePaths;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
-use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Core\Path\PathFactory;
 use ValueError;
 
 /** Unselected PSR-4 locations affect compatible heads independently of project measurement. */
@@ -24,7 +22,7 @@ final class NamespaceRootCoverage
         foreach ($universe->manifestFacts->development->psr4Roots() as $locations) {
             foreach ($locations as $target) {
                 try {
-                    yield PathFactory::fromCliArgument($target, $universe->projectRoot)->value();
+                    yield ComposerTarget::written($universe->projectRoot, $target)->value();
                 } catch (InvalidArgumentException) {
                     continue;
                 }
@@ -61,8 +59,7 @@ final class NamespaceRootCoverage
     private static function known(AbsolutePath $root, string $target, array $visited): bool
     {
         try {
-            $path = PathFactory::fromCliArgument($target, $root);
-            [$physical] = NativeCall::attempt(static fn() => realpath($path->value()));
+            [$path, $physical] = ComposerTarget::resolve($root, $target);
         } catch (InvalidArgumentException|ValueError) {
             // A disabled dev mapping cannot refuse the run or establish absence.
             return false;

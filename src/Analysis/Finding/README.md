@@ -670,6 +670,9 @@ exactly once. Order may differ. Supply unresolved reasons alongside known
 breaches. Pass positive observations separately as `evidence` so they never
 change the verdict. Ordinary measured excess stays in the rule's findings. The immutable `PolicyCoverage`
 on `JudgedPopulation` survives even when no population members were admitted.
+`PolicyLedger` copies root exception and direction evidence by value.
+Branch on `category: directions` before reading a direction site or
+reserve; root exceptions retain their original file and reason fields.
 
 ## Selected rule populations
 

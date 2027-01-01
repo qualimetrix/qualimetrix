@@ -15,7 +15,7 @@ they have no dependency edges.
 !!! warning "Policy validation error"
     `architecture.coverage-gap` always fails the run, even with `fail_on: none`.
     Set `coverage: ignore` to turn it off. This leaves [required roots](#required-roots)
-    active. See [declaration diagnostics](#layer-declaration) and the independent [direction check](dependencies.md#direction-use).
+    active. See [all seven declaration validator channels](#layer-declaration) and the independent [direction check](dependencies.md#direction-use).
     `architecture.layer-violation` still accepts suppressions and a baseline.
 
 | Mode               | Behaviour                                                                                                                                                     |
@@ -130,7 +130,7 @@ refuses. enabled:false with mode:warn is lawful and off.
 | `warn`             | One summary violation per view with `Warning` severity, listing example unassigned declarations. |
 | `error`            | The same diagnostic with `Error` severity.                                                       |
 
-Unlike architecture *configuration* diagnostics, this one reports
+Unlike the eight architecture *configuration* diagnostics, this one reports
 ordinary debt: it goes through `fail_on` as usual and it
 **can be accepted into a baseline**. It is still out of reach of `@qmx-ignore`,
 for a different reason than they are: it is a per-view summary reported
@@ -176,8 +176,8 @@ option. It owns seven configuration-error channels (`architecture.coverage-gap`,
 `architecture.view-refinement`, `architecture.empty-template`, `architecture.required-root`) and five ordinary channels (`architecture.unmatched-exclude`,
 `architecture.doubted-assignment`, `architecture.layer-overlap`, `architecture.unmatched-type`, `architecture.stale-root-exception`). Configuration errors always fail when published; baseline and
 inline suppression cannot accept them.
-Together with `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` and `architecture.unassigned-class`,
-the layer policy has 19 channels available outside Git.
+Together with `architecture.direction-use`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` and `architecture.unassigned-class`,
+the layer policy has 20 channels available outside Git.
 Git reports add two independent event channels: `architecture.membership-change` and `architecture.new-declaration`.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` and

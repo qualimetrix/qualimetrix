@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Closure;
+use Qualimetrix\Analysis\Run\Discovery\Scope\DirectionCoverage;
 use Qualimetrix\Core\Path\AbsolutePath;
 
 /**
@@ -19,7 +20,7 @@ use Qualimetrix\Core\Path\AbsolutePath;
  */
 final readonly class RemovedRunPhpEvidence
 {
-    public function __construct(private EntryInspectorInterface $inspector, private RemovedNamespaceSurvey $survey) {}
+    public function __construct(private EntryInspectorInterface $inspector, private RemovedNamespaceSurvey $survey, private ?DirectionCoverage $directions = null) {}
 
     /** @return string|null `php-file`, `unlistable` or null */
     public function search(AbsolutePath $path, EntryKind $kind): ?string
@@ -49,6 +50,7 @@ final readonly class RemovedRunPhpEvidence
     private function file(AbsolutePath $path): ?string
     {
         if (!str_ends_with($path->value(), '.php')) {
+            $this->directions?->ignored($path);
             return null;
         }
         $this->survey->read($path);

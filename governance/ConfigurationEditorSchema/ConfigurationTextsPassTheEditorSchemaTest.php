@@ -86,9 +86,27 @@ final class ConfigurationTextsPassTheEditorSchemaTest extends TestCase
     #[TestWith(['forbid_reach: [], allow: {app: []}', null])]
     public function itChecksIndividualRootEntriesLikeTheLoaderInBothViewForms(string $settings, ?string $error): void
     {
+        $this->checkView('{layers: [{name: app, suffix: App}], ' . $settings . '}', $error);
+    }
+
+    #[Test]
+    #[TestWith(['require_use: ~', '/require_use'])]
+    #[TestWith(['require-use: {}', '/require-use'])]
+    #[TestWith(['requireUse: {directions: []}', '/requireUse/directions'])]
+    #[TestWith(['require_use: {directions: [{from: app, to: service, roots: null}]}', '/require_use/directions/0/roots'])]
+    #[TestWith(['require_use: {directions: [{from: app, to: service, roots: [src]}], reserves: null}', '/require_use/reserves'])]
+    #[TestWith(['require_use: {directions: [{from: app, to: service, roots: [src]}], reserves: [{from: app, to: service, category: directions, reason: null}]}', '/require_use/reserves/0/reason'])]
+    #[TestWith(['require_use: {directions: [{from: app, to: service, roots: [src]}], reserves: []}', null])]
+    public function itChecksDirectionEntriesLikeTheLoaderInBothViewForms(string $settings, ?string $error): void
+    {
+        $this->checkView('{layers: [{name: app, suffix: App}, {name: service, suffix: Service}], '
+            . 'required_roots: {src: [app]}, allow: {app: [service]}, ' . $settings . '}', $error);
+    }
+
+    private function checkView(string $view, ?string $error): void
+    {
         $schema = json_decode(self::read('qmx.schema.json'), false, 512, \JSON_THROW_ON_ERROR);
         self::assertInstanceOf(stdClass::class, $schema);
-        $view = '{layers: [{name: app, suffix: App}], ' . $settings . '}';
         foreach (['/architecture' => $view, '/architecture/views/roles' => '{views: {roles: ' . $view . '}}'] as $path => $body) {
             $yaml = 'architecture: ' . $body;
             self::assertSame($error === null, EngineReading::refusal($yaml) === null, $yaml);
