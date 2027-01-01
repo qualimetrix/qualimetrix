@@ -1608,6 +1608,12 @@ their payload unchanged. On stderr, `check` prints the policy counts and
 reasons for up to 20 incomplete checks, even with `--quiet`. Use `--format=json`
 for the full list in `policy.obligations`.
 
+For `architecture.required-root`, `policy.obligations[].evidence` lists active
+file exceptions with `view`, `root`, `file`, `reason`, `source` and `status`.
+The field is absent without evidence. Read it separately from `reasons` and
+`breaches`: an excused omission can appear even when there are no violations.
+The violation preview limit does not truncate this list.
+
 By default (`--fail-on=error`), warnings no longer cause exit code 1 — only errors trigger a non-zero exit. Use `--fail-on=warning` for the stricter behavior where warnings also fail, or a [`fail_on` map](../getting-started/configuration.md#fail-on-map) to choose the rules whose warnings do. Exit 4 takes precedence over warning/error policy codes. Text, summary and health list up to ten unprocessed files, then say “and N more.” Worker stdout/stderr are captured rather than passed through raw; a worker death reason names its file. A bound coordinator OOM uses a JSON error envelope under JSON formats. `snapshot:export` can export a complete empty graph. An incomplete snapshot triggers exit 4 before export.
 
 A run is incomplete when it could not read part of the tree it was pointed at: a file it failed to parse, a directory it may not list, a symbolic link to a directory found inside the tree, or a `*.php` entry that is not a regular file. Such an entry used to be dropped silently, so these runs used to answer 0 or 2.

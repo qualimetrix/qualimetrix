@@ -12,20 +12,11 @@ does not belong to any declared layer, or when a dependency edge has an
 unclassified source or target. Isolated analysed classes are covered even when
 they have no dependency edges.
 
-!!! warning "Configuration diagnostic, not code debt"
-    `architecture.coverage-gap` is one of six architecture diagnostics that flag a
-    mistake in the architecture *configuration* rather than debt in the
-    analysed code — the others are `architecture.unreachable-layer`,
-    `architecture.pending-layer-matched`, `architecture.potential-shadow`,
-    `architecture.view-refinement` and `architecture.empty-template`. All
-    six fail the run unconditionally whenever they fire: `fail_on` is not
-    consulted, not even `fail_on: none`, and none of the six can be accepted
-    into a baseline or silenced with `@qmx-ignore`. A severity option on any of
-    them would look like a behaviour switch while changing nothing, so none
-    exposes one. What remains to decline them: `coverage: ignore` for this
-    diagnostic specifically, and the `exclude:` block inside a layer.
-    `architecture.layer-violation` itself is unaffected by any of this — it
-    reports real code debt and stays suppressible and baselineable as usual.
+!!! warning "Policy validation error"
+    `architecture.coverage-gap` always fails the run, even with `fail_on: none`.
+    Set `coverage: ignore` to turn it off. This leaves [required roots](#required-roots)
+    active. See [all seven validator channels](#layer-declaration).
+    `architecture.layer-violation` still accepts suppressions and a baseline.
 
 | Mode               | Behaviour                                                                                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -139,7 +130,7 @@ refuses. enabled:false with mode:warn is lawful and off.
 | `warn`             | One summary violation per view with `Warning` severity, listing example unassigned declarations. |
 | `error`            | The same diagnostic with `Error` severity.                                                       |
 
-Unlike the six architecture *configuration* diagnostics, this one reports
+Unlike the seven architecture *configuration* diagnostics, this one reports
 ordinary debt: it goes through `fail_on` as usual and it
 **can be accepted into a baseline**. It is still out of reach of `@qmx-ignore`,
 for a different reason than they are: it is a per-view summary reported
@@ -180,13 +171,13 @@ Unassigned-class accepts the framework enabled switch in addition to mode. enabl
 **Rule ID:** `architecture.layer-declaration`
 
 This producer has its own `enabled` switch and no severity or numeric threshold
-option. It owns six configuration-error channels (`architecture.coverage-gap`,
+option. It owns seven configuration-error channels (`architecture.coverage-gap`,
 `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`,
-`architecture.view-refinement`, `architecture.empty-template`) and four ordinary channels (`architecture.unmatched-exclude`,
-`architecture.doubted-assignment`, `architecture.layer-overlap`, `architecture.unmatched-type`). Configuration errors always fail when published; baseline and
+`architecture.view-refinement`, `architecture.empty-template`, `architecture.required-root`) and five ordinary channels (`architecture.unmatched-exclude`,
+`architecture.doubted-assignment`, `architecture.layer-overlap`, `architecture.unmatched-type`, `architecture.stale-root-exception`). Configuration errors always fail when published; baseline and
 inline suppression cannot accept them.
 Together with `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` and `architecture.unassigned-class`,
-the layer policy has 17 channels available outside Git.
+the layer policy has 19 channels available outside Git.
 Git reports add two independent event channels: `architecture.membership-change` and `architecture.new-declaration`.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` and
@@ -196,7 +187,7 @@ configuration file "qmx.yaml").`); `architecture.unmatched-type` names its write
 and path in its own words. Layers from a shared base, installed or not, are judged:
 writing `architecture.layers` in your own file replaces the base's list whole.
 
-| Selection door                                                   | Six configuration-error channels             | Four ordinary channels                |
+| Selection door                                                   | Seven configuration-error channels           | Five ordinary channels                |
 | ---------------------------------------------------------------- | -------------------------------------------- | ------------------------------------- |
 | Disable `architecture.layer-violation`                           | Still enabled by declaration producer        | Still enabled by declaration producer |
 | Select only a foreign rule                                       | FilterExempt: still published                | Not published                         |
@@ -210,6 +201,94 @@ prepared for any active layer-policy rule, and the evidence walk is
 shared. Selection does not override a channel's measured-scope predicate.
 Ordinary project diagnostics can be disabled or accepted in a baseline; an
 inline directive has no declaration subject to reach for these project findings.
+
+### Required source directories { #required-roots }
+<!-- man: rule architecture.required-root -->
+<!-- man: config architecture.required_roots -->
+
+`architecture.required-root` is a project error from the `architecture.layer-declaration`
+validator. Use it when the directory matters even if the namespace stays the same.
+Set [the root map and any exceptions](../../getting-started/configuration.md#architecture) under
+`architecture` for the default view or under `architecture.views.NAME` for a named view.
+
+```yaml
+paths: [src]
+architecture:
+  layers:
+    - {name: billing, patterns: ['App\Billing\**']}
+    - {name: orders, patterns: ['App\Orders\**']}
+  required_roots:
+    src/Billing: [billing]
+    src/Orders: [orders]
+```
+
+```bash
+bin/qmx check --strict-policy --format=json
+```
+
+Move `App\Billing\Invoice` from `src/Billing` to `src/Orders` without editing
+the class. Its layer is still `billing`, so even `coverage: error` can pass.
+The new location permits only `orders`. Move the file back. If you also
+deleted `src/Billing`, the missing directory is a separate error. An empty
+directory satisfies presence; this check cannot tell which files used to exist.
+
+Within each view the deepest containing root determines the allowed layers.
+Every nested directory declared as a root must exist independently. Each
+named class, interface, trait and enum in a file must belong to an allowed
+layer. An unassigned type also fails. A catch-all such as `external` gets no special
+treatment: allowing it can hide misplaced code. If all possible assignments
+agree on admission, that decides the result. Conflicting declarations or
+uncertain matches that could change the result leave the check unjudged.
+
+The check looks for regular PHP files even outside Composer and the configured
+paths, before project exclusions and generated-file filtering. It skips
+`.git`, `vendor` and `node_modules` and does not follow directory links.
+Declaring a root does not add files to the analysis. A confirmed omission
+without an exception is an error. Include the files in the project inputs
+or [explain individual omissions](#root-exceptions).
+Even a file containing only functions must be analysed or excused.
+
+An unreadable directory, an uncertain link, changed input or failed inspection
+can leave a root unjudged. The extra traversal, file verification and reporting
+have separate limits on work, bytes and available memory. A policy too large
+to report even the mandatory answers is refused at configuration time. If a
+limit stops the check, unfinished roots remain unjudged and proven errors
+remain visible. Snapshot limits are independent. File checks sample the
+working tree at several points; they cannot guarantee an atomic snapshot.
+
+Each project root in each view is one [strict policy obligation](../../usage/cli-options.md#strict-policy).
+A narrowed run or hook cannot certify the project. A Git report still judges
+the working tree, even when the diff is empty or the staged file differs.
+Neither Git filtering, `fail_on: none`, suppressions nor a baseline can hide
+a proven validator error.
+
+### File exceptions and stale entries { #root-exceptions }
+<!-- man: rule architecture.stale-root-exception -->
+<!-- man: config architecture.required_root_exceptions -->
+
+For a generated file omitted by project policy, add this map beside
+`required_roots` in the same view:
+
+```yaml
+required_root_exceptions:
+  src/Billing/Schema.php: Generated from the payment provider schema
+```
+
+The reason excuses only the known omission of that exact regular PHP file
+in this view. The [path rules](../../getting-started/configuration.md#architecture)
+apply to both maps.
+It cannot excuse a missing directory, an unknown file identity, a failed
+read or a wrong layer. Analysed files still undergo placement checks.
+Review active exceptions in the policy evidence even on a clean run.
+An exception leaves a gap in what you know about consumers of a layer.
+
+`architecture.stale-root-exception` is an ordinary project warning from
+`architecture.layer-declaration`. Remove the entry when a complete project
+check shows that the file is gone, renamed or already analysed. Running
+locally with `--include-generated` alone cannot establish that. If status
+is unknown, the check withholds the warning and baseline cleanup cannot
+assume an old warning has expired. This channel follows `fail_on`, selection
+and baseline rules and adds no strict obligation.
 
 ### Unreachable-layer diagnostic
 <!-- man: rule architecture.unreachable-layer -->

@@ -46,10 +46,10 @@ Layer-violation findings belong to the source declaration. Git reports,
 including `--report-strict`, retain them only when the source file changed.
 Changing only the target does not retain an outgoing violation.
 
-The six architecture configuration diagnostics — `architecture.coverage-gap`,
+The seven architecture configuration diagnostics — `architecture.coverage-gap`,
 `architecture.unreachable-layer`, `architecture.pending-layer-matched`,
 `architecture.potential-shadow`,
-`architecture.view-refinement` and `architecture.empty-template` — have no severity options of their own; they
+`architecture.view-refinement`, `architecture.empty-template` and `architecture.required-root` — have no severity options of their own; they
 gate the run unconditionally instead of going through `fail_on`. See the note
 under [Coverage modes](coverage.md#coverage-modes).
 [`architecture.unmatched-exclude`](layers.md#unmatched-exclude) has none either, for the

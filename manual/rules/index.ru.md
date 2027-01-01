@@ -119,6 +119,8 @@ Qualimetrix содержит набор встроенных правил для
 | [Вложенность](architecture/views.ru.md#view-refinement)                           | `architecture.view-refinement`       | Диагностика вложенности от `architecture.layer-declaration`      | —       | Error           |
 | [Классы без слоя](architecture/coverage.ru.md#unassigned-class)                   | `architecture.unassigned-class`      | Классы без слоя по представлениям                                | —       | Выкл.           |
 | [Диагностики объявления](architecture/coverage.ru.md#layer-declaration)           | `architecture.layer-declaration`     | Критерии слоёв, покрытие и установленные эффекты объявления      | —       | По каналу       |
+| [Обязательный каталог](architecture/coverage.ru.md#required-roots)                | `architecture.required-root`         | Нет каталога, пропущен файл или нарушено размещение              | —       | Error           |
+| [Устаревшее исключение](architecture/coverage.ru.md#root-exceptions)              | `architecture.stale-root-exception`  | Файл исчез или уже анализируется                                 | —       | Warning         |
 
 [Подробнее о правилах архитектуры --&gt;](architecture/index.ru.md)
 

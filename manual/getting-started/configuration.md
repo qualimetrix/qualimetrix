@@ -197,7 +197,7 @@ do not suppress them. Migrate intended namespace suppression to
     the source file changed, in both modes; see [Git Integration](../usage/git-integration.md).
 
     Inline directives and baselines still apply to layer violations, but not
-    to the six configuration validators. Their separate controls are described
+    to the seven configuration validators. Their separate controls are described
     under [Architecture rules](../rules/architecture/coverage.md#layer-declaration).
     Per-rule exclusions remain available independently of global channel scope, except
     under the [rules that refuse them](#per-rule-project-scoped-producers).
@@ -239,7 +239,7 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
     the source file changed, in both modes; see [Git Integration](../usage/git-integration.md).
 
     Inline directives and baselines still apply to layer violations, but not
-    to the six configuration validators. Their separate controls are described
+    to the seven configuration validators. Their separate controls are described
     under [Architecture rules](../rules/architecture/coverage.md#layer-declaration).
     Per-rule exclusions remain available independently of global channel scope, except
     under the [rules that refuse them](#per-rule-project-scoped-producers).
@@ -455,9 +455,9 @@ writing when the key should say out loud which half of a two-level channel it is
     configuration at load time (exit code **3**). This rules out `cohesion.lcom`,
     `code-smell.*`, `security.*` and `architecture.layer-violation`.
 
-    The six layer-policy diagnostics —
+    The seven layer-policy diagnostics —
     `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.potential-shadow`,
-    `architecture.view-refinement`, `architecture.empty-template` and `architecture.pending-layer-matched`
+    `architecture.view-refinement`, `architecture.empty-template`, `architecture.pending-layer-matched` and `architecture.required-root`
     — report against the project as a whole. Qualimetrix therefore also rejects these
     configuration error channels as `suppress_namespace_channels` keys under `architecture.layer-declaration`.
 
@@ -699,10 +699,10 @@ baseline workflow see [One-run ratchet](../usage/baseline.md#ratchet).
 <a id="fail-on-errors"></a>
 
 !!! warning "`fail_on` does not govern configuration errors"
-    Some channels report a mistake in the configuration rather than debt in the code — the six
+    Some channels report a mistake in the configuration rather than debt in the code — the seven
     layer-policy diagnostics (`architecture.coverage-gap`, `architecture.unreachable-layer`,
     `architecture.pending-layer-matched`, `architecture.potential-shadow`,
-    `architecture.view-refinement`, `architecture.empty-template`) and the three inline-directive
+    `architecture.view-refinement`, `architecture.empty-template`, `architecture.required-root`) and the three inline-directive
     diagnostics (`annotation.unresolved-directive`, `annotation.unsupported-threshold`,
     `annotation.invalid-threshold`). The same applies to proven [namespace limit misses](../rules/coupling.md#namespace-limits)
     (`coupling.unmatched-cbo-limit`, `coupling.unmatched-ce-limit`).
@@ -833,9 +833,24 @@ Use one `architecture.views` map for independent policies. Names match `[a-z][a-
 - `coverage`: `ignore` (default), `warn` or `error`. Use `error` for one assignment per class and edge endpoint; check doubts separately. Rename `coverage-gap` to `coverage` in every file, including imports. The diagnostic remains `architecture.coverage-gap`.
 - `acyclic`: `true` by default. Rejects cycles of exact `allow` entries at load time. During analysis [group cycles](../rules/architecture/cycles.md#group-cycle) use actual dependencies, including those allowed by globs and captures. Mark one intended return direction with [`allow_cycle: true`](../rules/architecture/dependencies.md#allow-cycle) on its target. Set `false` in a named view to skip both checks and cycle advice there. Class cycles are independent.
 - `refines`: another view name, including a later one. Each concrete child group must fit inside one parent group. Unknown parents and refinement cycles fail loading.
+- `required_roots`: map each [required directory](../rules/architecture/coverage.md#required-roots) to a nonempty list of distinct layer names declared directly in this view. No globs, templates or expanded instances. Order has no effect.
+- `required_root_exceptions`: map an exact `.php` file under a required directory of this view to a nonblank reason for [omitting the file](../rules/architecture/coverage.md#root-exceptions). This does not exclude it from analysis.
 - `forbid_reach`: [indirect bans](../rules/architecture/reachability.md#forbidden-reach) require layers, a unique `name` per view (same syntax as view names), `from` and `to` selectors as in `allow`, and `via: any` or `via: unassigned`. A glob or captured selector that matches no layer produces no finding. An exact name must be a declared layer or a [template instance](../rules/architecture/dependencies.md#one-instance) that exists in the code.
 
-Views merge by name. Within each view the last writer replaces `layers` and `forbid_reach` as whole lists, replaces each written source's target list in `allow` and wins for scalars. References resolve locally after merging. The shorthand below names the view `default`. Mixing its `layers`, `allow`, `forbid_reach` or `coverage` with `views`, even across imports, exits 3. Empty `views` or an empty final layer list also exits 3.
+Views merge by name. Within each view the last writer replaces `layers` and `forbid_reach` as whole lists, replaces each written source's target list in `allow` and wins for scalars. References resolve locally after merging. The shorthand below names the view `default`. Mixing its `layers`, `allow`, `forbid_reach`, `required_roots`, `required_root_exceptions` or `coverage` with `views`, even across imports, exits 3. Empty `views` or an empty final layer list also exits 3.
+
+Both root maps use case-sensitive paths relative to the project root, even in
+imports. Separate segments with `/`. Use `.` for the project directory.
+QMX rejects absolute paths, streams, control characters, wildcards, backslashes,
+empty segments, `.` or `..` segments and the reserved names `.git`, `vendor`
+and `node_modules`. A single decimal segment, even signed or quoted, cannot
+be a root; `src/2026` is valid.
+
+One trailing slash on a directory is removed before merging. Within one file
+`src` and `src/` duplicate the same key (exit 3). Across files the later
+entry replaces the whole list for that path. The same applies to a reason
+for one file. Other entries survive. Neither `[]` nor `null` deletes an entry.
+Layer references and file containment are checked after merging.
 
 These project settings live directly under `architecture`, even without views:
 
@@ -883,8 +898,8 @@ A template with `match: any` refuses a captureless positive pattern, while `matc
 can use one beside a capturing pattern.
 
 `architecture.layer-declaration` independently owns declaration diagnostics and
-has only `enabled`. Its six configuration-error channels remain live under an
-unrelated `--only-rule`; its four ordinary channels follow channel publication.
+has only `enabled`. Its seven configuration-error channels remain live under an
+unrelated `--only-rule`; its five ordinary channels follow channel publication.
 Disabling `architecture.layer-violation` does not disable declaration diagnostics.
 See the [selection table](../rules/architecture/coverage.md#layer-declaration).
 

@@ -33,16 +33,18 @@ With this configuration `App\Orders\Domain\Order` belongs to `orders`, `domain` 
 
 Settings of one view:
 
-| Key            | Meaning                                                                                   |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| `layers`       | Ordered [layers](layers.md); the first match owns the class                               |
-| `allow`        | [Permitted dependencies](dependencies.md) between layers; nothing is permitted by default |
-| `coverage`     | What to do with [classes outside all layers](coverage.md#coverage-modes)                  |
-| `acyclic`      | `true` by default: judge [cycles between layers](cycles.md#group-cycle)                   |
-| `refines`      | The view whose layers must [contain](#view-refinement) this view's layers                 |
-| `forbid_reach` | Banned [indirect routes](reachability.md#forbidden-reach)                                 |
+| Key                        | Meaning                                                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| `layers`                   | Ordered [layers](layers.md); the first match owns the class                               |
+| `allow`                    | [Permitted dependencies](dependencies.md) between layers; nothing is permitted by default |
+| `coverage`                 | What to do with [classes outside all layers](coverage.md#coverage-modes)                  |
+| `acyclic`                  | `true` by default: judge [cycles between layers](cycles.md#group-cycle)                   |
+| `refines`                  | The view whose layers must [contain](#view-refinement) this view's layers                 |
+| `forbid_reach`             | Banned [indirect routes](reachability.md#forbidden-reach)                                 |
+| `required_roots`           | [Required directories and permitted layers](coverage.md#required-roots)                   |
+| `required_root_exceptions` | [Reasons to omit individual files](coverage.md#root-exceptions)                           |
 
-With a single policy, write `layers`, `allow`, `coverage` and `forbid_reach` directly under `architecture`: this is a view named `default`. The two forms cannot be mixed.
+With a single policy, write `layers`, `allow`, `coverage`, `forbid_reach`, `required_roots` and `required_root_exceptions` directly under `architecture`: this is a view named `default`. The two forms cannot be mixed.
 
 ## Architecture views { #architecture-views }
 

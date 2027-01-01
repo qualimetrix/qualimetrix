@@ -43,10 +43,10 @@ rules:
 включая `--report-strict`, сохраняет их только при изменении source-файла.
 Изменение только цели не сохраняет исходящее нарушение.
 
-Шесть архитектурных диагностик конфигурации — `architecture.coverage-gap`,
+Семь архитектурных диагностик конфигурации — `architecture.coverage-gap`,
 `architecture.unreachable-layer`, `architecture.pending-layer-matched`,
 `architecture.potential-shadow`,
-`architecture.view-refinement` и `architecture.empty-template` — не имеют собственных опций severity: они
+`architecture.view-refinement`, `architecture.empty-template` и `architecture.required-root` — не имеют собственных опций severity: они
 валят прогон безусловно, минуя `fail_on`. См. врезку в разделе
 [Режимы покрытия](coverage.ru.md#режимы-покрытия-coverage).
 У [`architecture.unmatched-exclude`](layers.ru.md#unmatched-exclude) её тоже нет, но по
