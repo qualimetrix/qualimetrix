@@ -63,6 +63,11 @@ final readonly class MembershipWork
     }
 
     /** The comparisons alone, for criteria whose construction is already paid. */
+    public function layer(LayerDefinition $layer): void
+    {
+        $this->scan($layer->membership, 1);
+    }
+
     public function scan(MembershipSpec $spec, int $repetitions): void
     {
         foreach ([$spec, $spec->exclude] as $side) {

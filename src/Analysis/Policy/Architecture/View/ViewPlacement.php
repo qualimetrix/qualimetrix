@@ -33,7 +33,7 @@ final class ViewPlacement
     private readonly Closure $refinement;
     /** @var (Closure():ClassSet)|null */
     private readonly ?Closure $witnesses;
-    private readonly MembershipWork $scan;
+    public readonly MembershipWork $scan;
 
     public function __construct(?ClassSet $classes, AssignmentWork $work)
     {
@@ -42,7 +42,7 @@ final class ViewPlacement
         $this->scan = new MembershipWork($work);
     }
 
-    /** @return array{0: Closure(SymbolPath):(list<string|null>|string), 1: int, 2?: string} */
+    /** @return array{0: Closure(SymbolPath):(list<string|null>|string), 1: int, 2?: string, replay?: LayerRegistry} */
     public function bind(ViewDefinition $view, ?UncontestedFacts $facts): array
     {
         $problem = $facts === null ? 'Incomplete consumer population.' : null;
@@ -62,7 +62,7 @@ final class ViewPlacement
      * @param Refinement|null $refinement Only for a live run with proven supporting inputs.
      * @param (Closure():ClassSet)|null $witnesses Independent replay when another validator owns the prepared closure.
      *
-     * @return array{0: Closure(SymbolPath):(list<string|null>|string), 1: int, 2?: string}
+     * @return array{0: Closure(SymbolPath):(list<string|null>|string), 1: int, 2?: string, replay?: LayerRegistry}
      */
     public static function placement(
         ViewDefinition $view,
@@ -80,11 +80,11 @@ final class ViewPlacement
         $facts = $facts?->forPlacement($accepted->contextFactory);
         $classes = $view->templates->placementClasses;
         if ($facts === null && $classes === null) {
-            return [self::resolver($accepted, $view, $refinement), \count($view->layers())];
+            return [self::resolver($accepted, $view, $refinement, scan: $scan), \count($view->layers())];
         }
         if (!$view->hasTemplates()) {
             \assert($facts !== null);
-            return [self::staticResolver($view, $facts, $refinement), \count($view->layers())];
+            return [self::staticResolver($view, $facts, $refinement, $scan), \count($view->layers())];
         }
         $witnesses = self::replayClasses($accepted, $facts, $witnesses ?? $classes);
         $input = ['entries' => $view->entries(), 'path' => $view->sectionPath('layers')];
@@ -95,8 +95,8 @@ final class ViewPlacement
         // A changed witness can change the layer list even for other classes.
         $isolated = new LayerRegistry($expanded->expandedLayers, $witnesses->contextFactory, $expanded->provisionalLayers);
         $lookups = $facts === null ? 0 : self::ancestryLookups($isolated);
-        $owners = self::resolver($isolated, $view, $refinement, $expanded->conditionalOwners, $lookups);
-        return [$owners, \count($expanded->expandedLayers)];
+        $owners = self::resolver($isolated, $view, $refinement, $expanded->conditionalOwners, $lookups, $scan);
+        return [$owners, \count($expanded->expandedLayers), 'replay' => $isolated];
     }
 
     /** @param (Closure():ClassSet)|null $classes */
@@ -115,12 +115,12 @@ final class ViewPlacement
      *
      * @return Closure(SymbolPath):Owners
      */
-    private static function staticResolver(ViewDefinition $view, UncontestedFacts $facts, ?Closure $refinement): Closure
+    private static function staticResolver(ViewDefinition $view, UncontestedFacts $facts, ?Closure $refinement, ?MembershipWork $scan): Closure
     {
         $accepted = $view->registry();
         $reusable = $facts->prepareReuse($accepted->contextFactory);
-        $ordinary = self::resolver($accepted, $view, $refinement);
-        return static function (SymbolPath $class) use ($view, $accepted, $ordinary, $facts, $reusable, $refinement): array {
+        $ordinary = self::resolver($accepted, $view, $refinement, scan: $scan);
+        return static function (SymbolPath $class) use ($view, $accepted, $ordinary, $facts, $reusable, $refinement, $scan): array {
             /** @var (Closure(SymbolPath):Owners)|null $isolated */
             static $isolated = null;
             if ($reusable($class->toString())) {
@@ -129,7 +129,7 @@ final class ViewPlacement
             if ($isolated === null) {
                 $contexts = $facts->bindWitnesses($accepted->contextFactory);
                 $registry = new LayerRegistry($view->layers(), $contexts, $accepted->provisionalLayers);
-                $isolated = self::resolver($registry, $view, $refinement, lookups: self::ancestryLookups($registry));
+                $isolated = self::resolver($registry, $view, $refinement, lookups: self::ancestryLookups($registry), scan: $scan);
             }
             return $isolated($class);
         };
@@ -146,13 +146,13 @@ final class ViewPlacement
      *
      * @return Closure(SymbolPath):Owners
      */
-    private static function resolver(LayerRegistry $registry, ViewDefinition $view, ?Closure $refinement, array $conditional = [], int $lookups = 0): Closure
+    private static function resolver(LayerRegistry $registry, ViewDefinition $view, ?Closure $refinement, array $conditional = [], int $lookups = 0, ?MembershipWork $scan = null): Closure
     {
-        return static function (SymbolPath $class) use ($registry, $view, $refinement, $conditional, $lookups): array {
+        return static function (SymbolPath $class) use ($registry, $view, $refinement, $conditional, $lookups, $scan): array {
             if ($lookups !== 0 && $registry->contextFactory->build($class)->hasConditionalAncestry()) {
                 $registry->contextFactory->work?->reserve($lookups, 2);
             }
-            $owners = self::placementOwners($registry, $class, $conditional);
+            $owners = self::placementOwners($registry, $class, $conditional, $scan);
             return $refinement === null || \count($owners) === 1 ? $owners : $refinement($registry, $class, $view->entries(), $owners);
         };
     }
@@ -178,9 +178,9 @@ final class ViewPlacement
      *
      * @return non-empty-list<string|null>
      */
-    private static function placementOwners(LayerRegistry $registry, SymbolPath $class, array $conditional): array
+    private static function placementOwners(LayerRegistry $registry, SymbolPath $class, array $conditional, ?MembershipWork $scan): array
     {
-        $owners = $registry->possibleOwners($class);
+        $owners = $registry->possibleOwners($class, $scan === null ? null : $scan->layer(...));
         if ($conditional === [] || \count($owners) === 1) {
             return $owners;
         }

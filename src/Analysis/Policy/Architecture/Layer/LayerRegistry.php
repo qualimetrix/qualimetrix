@@ -177,10 +177,12 @@ final class LayerRegistry
      *
      * This is the hot path for {@see \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule}
      * — called once per dependency-edge endpoint.
+     *
+     * @param (Closure(LayerDefinition):void)|null $scan
      */
-    public function resolveLayer(SymbolPath $class): ?string
+    public function resolveLayer(SymbolPath $class, ?Closure $scan = null): ?string
     {
-        $matches = $this->resolveAll($class);
+        $matches = $this->walk($class, $scan)['matches'];
 
         return $matches === [] ? null : $matches[0]->layerName;
     }
@@ -308,16 +310,18 @@ final class LayerRegistry
      * Reach and placement treat provisional instances as optional. A final null
      * includes the possibility of no owner. A singleton proves the answer.
      *
+     * @param (Closure(LayerDefinition):void)|null $scan Charge predicates only on cache misses.
+     *
      * @return non-empty-list<string|null>
      */
-    public function possibleOwners(SymbolPath $class): array
+    public function possibleOwners(SymbolPath $class, ?Closure $scan = null): array
     {
         $key = $class->toCanonical();
         if (isset($this->matchCache[$key]['possibleOwners'])) {
             return $this->matchCache[$key]['possibleOwners'];
         }
-        $first = $this->resolveLayer($class);
-        if ($this->undecidedLayers($class) === [] && !isset($this->provisionalLayers[$first ?? ''])) {
+        $first = $this->resolveLayer($class, $scan);
+        if ($this->undecidedLayers($class) === [] && !isset($this->provisionalLayers[(string) $first])) {
             return [$first];
         }
 
@@ -326,6 +330,7 @@ final class LayerRegistry
         $context = $this->contextFactory->build($class);
         $owners = [];
         foreach ($this->layers as $layer) {
+            $scan?->__invoke($layer);
             $result = LayerCriteriaMatcher::reachMembership($context, $layer->membership);
             if ($result === CriterionOutcome::DoesNotMatch) {
                 continue;
@@ -377,15 +382,22 @@ final class LayerRegistry
     }
 
     /**
+     * @param (Closure(LayerDefinition):void)|null $scan
+     *
      * @return array{matches: list<LayerMatch>, excluded: list<string>, undecided: list<string>, unansweredExcludes: list<string>, contenders: list<string>, established: list<LayerMatch>, chainStopsAt: list<string>, possibleOwners?: non-empty-list<string|null>}
      */
-    private function walk(SymbolPath $class): array
+    private function walk(SymbolPath $class, ?Closure $scan = null): array
     {
         $cacheKey = $class->toCanonical();
         if (\array_key_exists($cacheKey, $this->matchCache)) {
             return $this->matchCache[$cacheKey];
         }
 
+        if ($scan !== null) {
+            foreach ($this->layers as $layer) {
+                $scan($layer);
+            }
+        }
         return $this->matchCache[$cacheKey] = self::evaluate($this->layers, $this->contextFactory->build($class));
     }
 

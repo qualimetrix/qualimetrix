@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- PHP adapters implementing `LayerPolicyPreparationInterface` must also implement `hasDirectionUses(): bool` for configured direction selections. Pass Composer coverage and verified files through `RequiredRootEvidence::$directionScope` when requested. Without them the direction verdict is unknown (#475).
+
 - Saved analyses now use `snapshot-v6` to preserve required roots, file exceptions, selected directions and reserves. Fixed reads reject `snapshot-v5` and earlier even without views. Read old IDs with the creating build or run `snapshot:create` again on the original inputs. Pins remain in history (#426, #475).
 - PHP adapters: implement `LayerPolicyPreparationInterface::requiredRootPaths()` and `finishRequiredRoots(object $binding, RequiredRootEvidence $evidence)` to bind the final file observations to the current run. Extend `CollectionOrchestratorInterface::collect()` with a seventh argument `array $requestedSources = []`. Collect source proofs for those original `SplFileInfo::getPathname()` keys mapped to `true`, even when `shouldObserveSources` is false (#426).
 - `coupling.unmatched-ce-limit` and `coupling.unmatched-cbo-limit` now report proven misses as validator errors instead of suppressible warnings, including imported packages. Correct the selector or remove its pair. Drop any inert old entry with `baseline:cleanup baseline.json --remove=<selector-from-report>`; ordinary threshold excesses still support baseline ceilings (#473).

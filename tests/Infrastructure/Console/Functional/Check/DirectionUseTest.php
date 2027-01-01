@@ -118,6 +118,27 @@ final class DirectionUseTest extends TestCase
     }
 
     #[Test]
+    public function itCannotDeclareAnInstanceMissingWhenAConflictingHeaderCanRestoreIt(): void
+    {
+        file_put_contents("$this->root/src/Marker.php", '<?php interface Marker {}');
+        file_put_contents("$this->root/src/First.php", '<?php namespace App\Payments; class Service implements \Marker {}');
+        file_put_contents("$this->root/src/Second.php", '<?php namespace App\Payments; class Service {}');
+        $this->configure(<<<'YAML'
+            architecture:
+              layers:
+                - {name: client, patterns: ['App\Client\**']}
+                - {name: 'api-{area}', patterns: ['App\{area}\**'], exclude: {implements: ['\Marker']}}
+              allow: {client: [api-Payments]}
+              required_roots: {src/Client: [client]}
+              require_use:
+                directions: [{from: client, to: api-Payments, roots: [src/Client]}]
+            YAML);
+        self::assertSame('unknown', $this->answer(4, '--strict-policy')['status']);
+        unlink("$this->root/src/Second.php");
+        self::assertSame('stale-reference', $this->answer(2, '--strict-policy')['status']);
+    }
+
+    #[Test]
     public function itDistinguishesAReserveFromAMissingTemplateInstance(): void
     {
         $this->configure(<<<'YAML'
@@ -131,6 +152,10 @@ final class DirectionUseTest extends TestCase
                 directions: [{from: client, to: api-Payments, roots: [src/Client]}]
                 reserves: [{category: directions, from: client, to: api-Payments, reason: 'Release window'}]
             YAML);
+        self::assertSame('stale-reference', $this->answer(2, '--strict-policy')['status']);
+        foreach (['One', 'Two'] as $name) {
+            file_put_contents("$this->root/src/$name.php", '<?php namespace App\Other; final class Shared {}');
+        }
         self::assertSame('stale-reference', $this->answer(2, '--strict-policy')['status']);
     }
 

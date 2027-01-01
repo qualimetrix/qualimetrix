@@ -7,10 +7,12 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Policy\Architecture\View\DirectionUse;
 
-/** One selected permission. Only the smallest presentable site survives the walk. */
+/** Keep two references into the graph: the first site in report order and the cheapest fallback. */
 final class DirectionWitness
 {
     private ?Dependency $first = null;
+    private ?Dependency $fallback = null;
+    private int $minimum = \PHP_INT_MAX;
     public private(set) bool $used = false;
     public ?string $uncertainty = null;
     public bool $stale = false;
@@ -28,7 +30,7 @@ final class DirectionWitness
         return $relations === null || \in_array($kind, $relations, true);
     }
 
-    public function observe(Dependency $edge, int $available, DirectionPopulation $population): void
+    public function observe(Dependency $edge, DirectionPopulation $population): void
     {
         $population->work->record([$edge->source->file->value(), $edge->location->file()?->value()]);
         if (!$population->verified($edge->source->toCanonical(), $edge->targetLogical())) {
@@ -36,19 +38,64 @@ final class DirectionWitness
             return;
         }
         $this->used = true;
-        $this->rank($edge, $available);
+        $this->rank($edge);
     }
 
-    private function rank(Dependency $edge, int $available): void
+    private function rank(Dependency $edge): void
     {
         $line = $edge->location->line();
         $file = $edge->location->file()?->value();
-        if ($line === null || $file === null || $line < 1 || self::cost($edge) > $available) {
+        if ($line === null || $file === null || $line < 1) {
             $this->partialRanking = true;
             return;
         }
         if ($this->first === null || self::compare($edge, $this->first) < 0) {
             $this->first = $edge;
+        }
+        $this->keepFallback($edge, self::cost($edge));
+    }
+
+    private function keepFallback(Dependency $edge, int $cost): void
+    {
+        if ($cost < $this->minimum || ($cost === $this->minimum && $this->fallback !== null && self::compare($edge, $this->fallback) < 0)) {
+            $this->minimum = $cost;
+            $this->fallback = $edge;
+        }
+    }
+
+    /**
+     * Maximize the number of representable answers first. Spend any surplus
+     * on preferred examples in declaration order. Idle grants cost nothing.
+     *
+     * @param list<self> $answers
+     */
+    public static function allocate(array $answers, int $available): void
+    {
+        $ordered = $answers;
+        usort($ordered, static fn(self $a, self $b): int => $a->minimum <=> $b->minimum);
+        foreach ($ordered as $answer) {
+            if ($answer->fallback === null) {
+                break;
+            }
+            if ($answer->minimum > $available) {
+                $answer->partialRanking = true;
+                $answer->first = $answer->fallback = null;
+                continue;
+            }
+            $available -= $answer->minimum;
+        }
+        foreach ($answers as $answer) {
+            if ($answer->first === null) {
+                continue;
+            }
+            $extra = self::cost($answer->first) - $answer->minimum;
+            if ($extra > $available) {
+                $answer->first = $answer->fallback;
+                $answer->partialRanking = true;
+            } else {
+                $available -= $extra;
+            }
+            $answer->fallback = null;
         }
     }
 

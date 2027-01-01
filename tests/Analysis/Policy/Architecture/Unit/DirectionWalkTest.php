@@ -69,6 +69,30 @@ final class DirectionWalkTest extends TestCase
     }
 
     #[Test]
+    public function itLeavesTheEntireSiteAllowanceAvailableToTheOnlyWitness(): void
+    {
+        $section = self::POLICY;
+        $section['layers'][] = ['name' => 'idle', 'patterns' => ['Idle']];
+        $section['allow']['client'][] = 'idle';
+        $section['require_use']['directions'][] = ['from' => 'client', 'to' => 'idle', 'roots' => ['src']];
+        $answer = $this->walk(['Reader'], siteBytes: 1200, section: $section);
+        self::assertSame('src/Reader.php', $answer->site()['file'] ?? null);
+        self::assertFalse($answer->partialRanking);
+    }
+
+    #[Test]
+    public function itChargesTheWidthOfReplayedPredicatesBeforeDecidingUse(): void
+    {
+        $narrow = $this->walk(['Missing', 'B'], entries: 500);
+        self::assertTrue($narrow->used);
+        $section = self::POLICY;
+        array_unshift($section['layers'][0]['patterns'], ...array_map(static fn(int $i): string => 'Never' . $i, range(1, 1000)));
+        $wide = $this->walk(['Missing', 'B'], entries: 500, section: $section);
+        self::assertFalse($wide->used);
+        self::assertNotNull($wide->uncertainty);
+    }
+
+    #[Test]
     #[TestWith([false])]
     #[TestWith([true])]
     public function itRetainsTheSmallestFittingVerifiedSiteInEitherOrder(bool $reverse): void
@@ -113,8 +137,11 @@ final class DirectionWalkTest extends TestCase
         self::assertNotNull($this->walk(['Missing'], ...[$dimension => 1])->uncertainty);
     }
 
-    /** @param list<string> $names */
-    private function walk(array $names, int $entries = 1_000_000, int $bytes = 1_000_000, int $siteBytes = 8_388_608): DirectionWitness
+    /**
+     * @param list<string> $names
+     * @param array<string,mixed> $section
+     */
+    private function walk(array $names, int $entries = 1_000_000, int $bytes = 1_000_000, int $siteBytes = 8_388_608, array $section = self::POLICY): DirectionWitness
     {
         $target = self::body('Api\\Service', 'lib/Service.php');
         $bodies = ['Service' => $target];
@@ -130,7 +157,7 @@ final class DirectionWalkTest extends TestCase
         }
         $graph = AdjacencyGraphBuilder::builder()->build($edges, array_values($bodies))->graph;
         $policy = new ArchitecturePolicy();
-        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(self::POLICY)));
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section)));
         $policy->prepare($graph, array_values(array_map(static fn($body) => $body->logical->symbolPath, $bodies)));
         $views = $policy->getPreparedConfiguration();
         self::assertNotNull($views);

@@ -24,23 +24,28 @@ final class DirectionOwners
     private readonly int $layers;
     public readonly ConsumerScope $scope;
     private readonly bool $certainExpansion;
+    /** @var array<string,true> Includes provisional instances, which can still exist. */
+    private readonly array $replayed;
 
     public function __construct(
         private readonly ViewDefinition $view,
         private readonly DirectionPopulation $population,
-        ViewPlacement $placement,
+        private readonly ViewPlacement $placement,
     ) {
         $this->scope = new ConsumerScope($population, $view);
-        $facts = $population->facts;
-        $this->certainExpansion = $population->complete
-            && $view->templates->placementClasses === null
-            && $facts?->forPlacement($view->registry()->contextFactory) === null;
-        [$this->resolve, $this->layers] = $placement->bind($view, $facts);
+        $binding = $placement->bind($view, $population->facts);
+        [$this->resolve, $this->layers] = $binding;
+        $this->certainExpansion = $population->complete && !isset($binding[2]);
+        $replay = $binding['replay'] ?? null;
+        if ($replay !== null) {
+            $population->work->reserve($this->layers, 2, 128 * $this->layers);
+        }
+        $this->replayed = $replay === null ? [] : array_fill_keys($replay->layerNames(), true);
     }
 
     public function missing(string $name): bool
     {
-        return $this->certainExpansion && !$this->scope->exists($name);
+        return $this->certainExpansion && !$this->scope->exists($name) && !isset($this->replayed[$name]);
     }
 
     /** @return Owners */
@@ -58,7 +63,7 @@ final class DirectionOwners
         if ($registry->contextFactory->cachedPath($key) === null) {
             return $this->cache[$key] = null;
         }
-        $ordinary = $registry->possibleOwners($path);
+        $ordinary = $registry->possibleOwners($path, $this->placement->scan->layer(...));
         $owners = $this->confirm($path, $ordinary);
         if (\is_string($owners)) {
             return $this->cache[$key] = null;

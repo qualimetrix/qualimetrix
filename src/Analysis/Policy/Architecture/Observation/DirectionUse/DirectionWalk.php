@@ -24,7 +24,6 @@ final class DirectionWalk
 {
     /** @var array<string, list<DirectionWitness>> */
     public private(set) array $questions = [];
-    private int $count = 0;
     /** @var array<Dependency>|null */
     private ?array $edges = null;
     /** @var array<string, array<string, LayerMatch|null>> */
@@ -36,7 +35,6 @@ final class DirectionWalk
         foreach ($views->all() as $view) {
             foreach ($view->declarations->directionUses as $use) {
                 $this->questions[$view->name()][] = new DirectionWitness($use);
-                ++$this->count;
             }
         }
     }
@@ -73,7 +71,7 @@ final class DirectionWalk
             $work = $budget ?? AssignmentWork::forPlacement();
             $population = new DirectionPopulation($graph, $evidence, $context->projectScope, $work, $context->collectionComplete);
             $tallies = $this->tallies($population);
-            $this->scan($this->edges, $population, $tallies, intdiv($siteBytes, max(1, $this->count)));
+            $this->scan($this->edges, $population, $tallies);
             foreach ($tallies as $tally) {
                 $tally->finish();
             }
@@ -82,6 +80,7 @@ final class DirectionWalk
         } finally {
             $this->edges = null;
             $this->assignments = [];
+            DirectionWitness::allocate(array_merge(...array_values($this->questions)), $siteBytes);
         }
     }
 
@@ -89,7 +88,7 @@ final class DirectionWalk
      * @param array<Dependency> $edges
      * @param array<string,DirectionTally> $tallies
      */
-    private function scan(array $edges, DirectionPopulation $population, array $tallies, int $available): void
+    private function scan(array $edges, DirectionPopulation $population, array $tallies): void
     {
         foreach ($edges as $edge) {
             foreach ($tallies as $name => $tally) {
@@ -102,7 +101,7 @@ final class DirectionWalk
                         $question->uncertainty ??= 'The ordinary assignment does not confirm both endpoints.';
                         continue;
                     }
-                    $question->observe($edge, $available, $population);
+                    $question->observe($edge, $population);
                 }
             }
         }
