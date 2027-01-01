@@ -2,24 +2,24 @@
 +++ reference (mapped)
 @@ -1,20 +1,10 @@
 -visible 1039
--[project]: error[architecture.required-root]: View "default", required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
+-[project]: error[architecture.required-root]: View "default": required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
 -
 -Qualimetrix dev-main: 1 error(s), 0 warning(s) in 3 file(s)
 -Analysis complete: 3 analyzed, 0 generated file(s) excluded.
 -Technical debt: 15min
 -Policy (source: defaults, composer.json, qmx.yaml): required: 2, evaluated: 2, skipped: 0, unjudged: 0
--  architecture.layer-declaration / 7:default:src/Orders (View default, required root src/Orders: orders) requires architecture.required-root:project — architecture.required-root:project::19b83ae5bbac3fb3: View "default", required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
+-  architecture.layer-declaration / 7:default:src/Orders (View default, required root src/Orders: orders) requires architecture.required-root:project — architecture.required-root:project::19b83ae5bbac3fb3: View "default": required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
 -Explain a rule: qmx man rule architecture.required-root
 -Manual: qmx man · https://qualimetrix.dev
 -
 -invocation-format:text 1039
--[project]: error[architecture.required-root]: View "default", required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
+-[project]: error[architecture.required-root]: View "default": required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
 -
 -Qualimetrix dev-main: 1 error(s), 0 warning(s) in 3 file(s)
 -Analysis complete: 3 analyzed, 0 generated file(s) excluded.
 -Technical debt: 15min
 -Policy (source: defaults, composer.json, qmx.yaml): required: 2, evaluated: 2, skipped: 0, unjudged: 0
--  architecture.layer-declaration / 7:default:src/Orders (View default, required root src/Orders: orders) requires architecture.required-root:project — architecture.required-root:project::19b83ae5bbac3fb3: View "default", required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
+-  architecture.layer-declaration / 7:default:src/Orders (View default, required root src/Orders: orders) requires architecture.required-root:project — architecture.required-root:project::19b83ae5bbac3fb3: View "default": required root "src/Orders" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing].
 -Explain a rule: qmx man rule architecture.required-root
 +visible 185
 +Qualimetrix dev-main: 0 error(s), 0 warning(s) in 3 file(s)

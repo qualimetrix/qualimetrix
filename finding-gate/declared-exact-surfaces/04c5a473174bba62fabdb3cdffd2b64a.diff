@@ -28,7 +28,7 @@
 -                    "ruleIndex": 0,
 -                    "level": "error",
 -                    "message": {
--                        "text": "View \"default\", required root \"src/Orders\" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\\Billing\\Invoice@src/Orders/Invoice.php \u2014 forbidden ownership [billing]."
+-                        "text": "View \"default\": required root \"src/Orders\" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\\Billing\\Invoice@src/Orders/Invoice.php \u2014 forbidden ownership [billing]."
 -                    },
 -                    "properties": {
 -                        "view": "default"
@@ -70,7 +70,7 @@
 -                    "ruleIndex": 0,
 -                    "level": "error",
 -                    "message": {
--                        "text": "View \"default\", required root \"src/Orders\" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\\Billing\\Invoice@src/Orders/Invoice.php \u2014 forbidden ownership [billing]."
+-                        "text": "View \"default\": required root \"src/Orders\" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\\Billing\\Invoice@src/Orders/Invoice.php \u2014 forbidden ownership [billing]."
 -                    },
 -                    "properties": {
 -                        "view": "default"

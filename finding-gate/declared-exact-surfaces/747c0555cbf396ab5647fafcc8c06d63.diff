@@ -1,19 +1,19 @@
 --- candidate
 +++ reference (mapped)
 @@ -1,15 +1,7 @@
--visible 463
+-visible 437
 -<?xml version="1.0" encoding="UTF-8"?>
 -<checkstyle version="3.0">
 -  <file name=".">
--    <error line="1" severity="error" message="View &quot;default&quot;: View &quot;default&quot;, required root &quot;src/Orders&quot; (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing]." source="qmx.architecture.required-root"/>
+-    <error line="1" severity="error" message="View &quot;default&quot;: required root &quot;src/Orders&quot; (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing]." source="qmx.architecture.required-root"/>
 -  </file>
 -</checkstyle>
 -
--invocation-format:checkstyle 463
+-invocation-format:checkstyle 437
 -<?xml version="1.0" encoding="UTF-8"?>
 -<checkstyle version="3.0">
 -  <file name=".">
--    <error line="1" severity="error" message="View &quot;default&quot;: View &quot;default&quot;, required root &quot;src/Orders&quot; (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing]." source="qmx.architecture.required-root"/>
+-    <error line="1" severity="error" message="View &quot;default&quot;: required root &quot;src/Orders&quot; (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\Billing\Invoice@src/Orders/Invoice.php — forbidden ownership [billing]." source="qmx.architecture.required-root"/>
 -  </file>
 -</checkstyle>
 +visible 67

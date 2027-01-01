@@ -50,7 +50,7 @@
 -                    {
 -                        "reference": "architecture.required-root:project::19b83ae5bbac3fb3",
 -                        "channel": "architecture.required-root",
--                        "message": "View \"default\", required root \"src/Orders\" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\\Billing\\Invoice@src/Orders/Invoice.php \u2014 forbidden ownership [billing].",
+-                        "message": "View \"default\": required root \"src/Orders\" (qmx.yaml: architecture.required_roots.src/Orders), expected layers [orders]: declaration:class:Corpus\\Billing\\Invoice@src/Orders/Invoice.php \u2014 forbidden ownership [billing].",
 -                        "path": "",
 -                        "line": null
 -                    }
