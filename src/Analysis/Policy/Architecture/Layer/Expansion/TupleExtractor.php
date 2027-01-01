@@ -61,8 +61,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  *
  * @phpstan-import-type Observation from WitnessTally
  * @phpstan-import-type Precedence from WitnessTally
- *
- * @qmx-threshold coupling.instability 0.833334 -- Both live and restored contexts use the same criteria and exclusion logic to determine witnesses.
  */
 final class TupleExtractor
 {
