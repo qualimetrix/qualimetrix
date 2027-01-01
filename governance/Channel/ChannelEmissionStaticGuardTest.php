@@ -441,6 +441,8 @@ final class ChannelEmissionStaticGuardTest extends TestCase
                 'LayerDeclarationRule delegates partial non-pattern precedence findings here.',
             'src/Analysis/Policy/Architecture/LayerDeclaration/UnmatchedTypeDiagnostic.php' =>
                 'LayerDeclarationRule delegates architecture.unmatched-type findings here.',
+            'src/Analysis/Policy/Architecture/LayerDeclaration/RequiredRoot/StaleRootException.php' =>
+                'LayerDeclarationRule delegates stale exceptions to the per-file coverage check.',
             'src/Analysis/Policy/Architecture/LayerDeclaration/DeclaredLayerReachability.php' =>
                 'Reached from LayerDeclarationValidator, a configuration validator rather than a rule, so no'
                 . ' rule class chain leads here at all.',

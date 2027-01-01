@@ -677,6 +677,18 @@ final class PolicyTestCommandTest extends TestCase
     }
 
     #[Test]
+    public function itDoesNotCertifyLiveDirectoriesFromHypotheticalClasses(): void
+    {
+        $this->configure(architecture: ['views' => ['subjects' => [
+            'layers' => [['name' => 'billing', 'patterns' => ['App\Billing\**']]],
+            'required_roots' => ['missing/Billing' => ['billing']],
+        ]]]);
+        $report = $this->test([['class' => 'App\Billing\Invoice', 'expect' => ['subjects' => 'billing']]], 0);
+        self::assertStringContainsString('required_roots', implode(' ', $report['notices']));
+        self::assertStringContainsString('check --strict-policy', implode(' ', $report['notices']));
+    }
+
+    #[Test]
     public function itFindsPackagesWithoutPrefixes(): void
     {
         file_put_contents('vendor/composer/installed.json', '{"packages":[{"install-path":"../acme/log","autoload":{"classmap":["."]}}]}');
