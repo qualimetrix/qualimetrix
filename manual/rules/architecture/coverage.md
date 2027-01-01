@@ -263,6 +263,16 @@ limit stops the check, unfinished roots remain unjudged and proven errors
 remain visible. Snapshot limits are independent. File checks sample the
 working tree at several points; they cannot guarantee an atomic snapshot.
 
+Each directory survey, required candidate list, required header list, final
+reconciliation and supporting input check has its own allowance of 100,000
+entries and 16 MiB of paths. These are counts of operations: a survey includes
+non-PHP names, and supporting evidence can visit the same candidate several
+times. A large project can hit a limit with fewer than 100,000 PHP files.
+Keep unrelated trees outside required directories; analysis exclusions do
+not shorten the survey. Final rereads allow 256 MiB each for required and
+supporting files, including one end-of-file probe per read. The inventory
+reserves 16 MiB of process memory for subsequent work.
+
 Placement shares 4,000,000 work units and 128 MiB of byte accounting across
 views. Each declaration costs at least one unit per layer in its view.
 For example, 8,000 declarations checked against 520 layers already exceed
