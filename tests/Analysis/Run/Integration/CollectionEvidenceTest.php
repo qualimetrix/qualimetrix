@@ -95,7 +95,7 @@ final class CollectionEvidenceTest extends TestCase
         });
         $this->fixture = PreparedAnalysis::start($root, [$root], [
             'only_rules' => ['duplication.clone', 'architecture.layer-violation'],
-            'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
+            'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]], 'required_roots' => ['.' => ['all']]],
         ], static function (ContainerBuilder $container) use ($probe, $logger, $graphs, $profiler, $exclude): void {
             $container->getDefinition(RunPreparation::class)->setArgument(1, new UnmatchedExcludeAudit($exclude));
             $container->getAlias(CollectionOrchestratorInterface::class)->setPublic(true);
@@ -553,6 +553,13 @@ final class CollectionEvidenceTest extends TestCase
         self::assertNotNull($evidence);
         self::assertFalse($evidence->hasCompleteProof());
         self::assertSame(['Lost.php'], $evidence->inspectionFailures);
+        $policy = $this->fixture->container()->get(LayerPolicyPreparationInterface::class);
+        self::assertInstanceOf(ArchitecturePolicy::class, $policy);
+        self::assertNotNull($late->context->dependencyGraph);
+        $roots = $policy->requiredRootEvidence($late->context->dependencyGraph);
+        self::assertNotNull($roots);
+        self::assertArrayHasKey('Lost.php', $roots->gaps);
+        self::assertArrayNotHasKey('Lost.php', $roots->files);
         self::assertSame(hash('sha256', $bytes), $evidence->outcomes[0]->proof?->sha256);
         self::assertCount(1, $late->coverage->failures);
         self::assertFalse($late->context->collectionComplete);

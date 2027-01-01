@@ -113,7 +113,10 @@ Resolve inferred roots under each side's own dev policy. Explicit paths can
 reproduce inferred or authored roots. Adding roots while keeping every project
 root and the same exclusion and generated filters can still prove absence.
 Changing the source set or dev policy skips project measurement. Later Git
-narrowing cannot restore a missing proof.
+narrowing cannot restore a missing proof. For required roots, a stable omission
+remains an error when the invocation only adds inputs: all original paths
+remain selected, exclusions are identical and neither dev nor generated
+files were newly filtered out. This does not certify the changed project scope.
 Discovery adds evidence from the existing walk: a configured directory outside
 Composer can contribute dependencies even if omitting it leaves Composer covered.
 The comparison travels separately from the published Composer scope state.

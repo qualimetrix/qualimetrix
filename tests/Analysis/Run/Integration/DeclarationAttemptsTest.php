@@ -72,7 +72,7 @@ final class DeclarationAttemptsTest extends TestCase
         $logger = $this->logger = new RecordingLogger();
         $this->fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->root), [AbsolutePath::fromString($this->root . '/src')], [
             'only_rules' => ['architecture.layer-violation'],
-            'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
+            'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]], 'required_roots' => ['src' => ['all']]],
         ], static function (ContainerBuilder $container) use ($progress, $logger): void {
             $container->findDefinition(CollectionOrchestratorInterface::class)->setArgument(3, $progress);
             $container->getAlias(ParallelConfigurationStoreInterface::class)->setPublic(true);
@@ -161,6 +161,11 @@ final class DeclarationAttemptsTest extends TestCase
             self::assertInstanceOf(ArchitecturePolicy::class, $policy);
             $graph = $run->context->dependencyGraph;
             self::assertNotNull($graph);
+            $roots = $policy->requiredRootEvidence($graph);
+            self::assertNotNull($roots);
+            self::assertSame('analyzed', $roots->files['src/Valid.php'] ?? null);
+            self::assertArrayNotHasKey('src/Broken.php', $roots->files);
+            self::assertArrayHasKey('src/Broken.php', $roots->gaps);
             $classes = [SymbolPath::fromClassFqn('Valid')];
             $binding = AssignmentBinding::forReference($policy->configuredViews())->reference($graph, $classes, $reference, null, $classes);
             $views = $policy->getPreparedConfiguration();
