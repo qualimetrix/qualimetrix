@@ -44,6 +44,33 @@ final class RequiredRootsTest extends TestCase
     }
 
     #[Test]
+    public function itDoesNotInventLocalRootsWhenTheProjectDisablesTheProducer(): void
+    {
+        file_put_contents($this->root . '/qmx.yaml', self::CONFIG . "\nrules:\n  architecture.layer-declaration: {enabled: false}\n");
+        $policy = $this->check(0)['policy'];
+        self::assertSame([false, false], array_column($policy['obligations'], 'local'));
+        self::assertSame(2, $policy['skipped']);
+        $this->check(3, '--strict-policy');
+    }
+
+    #[Test]
+    public function itDistinguishesWritersWithTheSameFilenameWithoutPublishingAbsolutePaths(): void
+    {
+        foreach (['first', 'second'] as $directory) {
+            mkdir($this->root . '/' . $directory);
+            file_put_contents($this->root . '/' . $directory . '/roots.yaml', "architecture:\n  views:\n    modules:\n      required_root_exceptions:\n        src/Billing/Invoice.php: $directory\n");
+        }
+        file_put_contents($this->root . '/qmx.yaml', "imports: [first/roots.yaml, second/roots.yaml]\n" . self::CONFIG);
+        $report = $this->check(0, '--strict-policy');
+        $evidence = $report['policy']['obligations'][0]['evidence'][0];
+        self::assertSame('second', $evidence['reason']);
+        foreach ([$evidence['source'], $report['violations'][0]['message']] as $text) {
+            self::assertStringContainsString('second/roots.yaml', $text);
+            self::assertStringNotContainsString($this->root, $text);
+        }
+    }
+
+    #[Test]
     public function itJudgesPhysicalPlacementIndependentlyOfNamespaceAndDirectoryPresence(): void
     {
         $strict = '--strict-policy';

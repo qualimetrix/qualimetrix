@@ -27,8 +27,9 @@ final readonly class LayerDeclarationOptions implements DocumentRuleOptionsInter
 
     public static function fromDocument(ResolvedRuleOptionValues $config, ?ResolvedValueInterface $project, ?ResolvedValueInterface $effective): self
     {
-        $disabled = $config->projectPolicy()->boolean('enabled', true) ? null : 'The project disabled layer declaration checks.';
-        return new self($config->boolean('enabled', true), RootObligations::resolve($project, $effective, $disabled));
+        $enabled = $config->boolean('enabled', true);
+        $disabled = $enabled && !$config->projectPolicy()->boolean('enabled', true) ? 'The project disabled layer declaration checks.' : null;
+        return new self($enabled, RootObligations::resolve($project, $effective, $disabled));
     }
 
     public function policyObligations(): array

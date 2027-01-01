@@ -41,7 +41,7 @@ final class RootAnswer
         if ($writer === null) {
             return 'architecture';
         }
-        $file = basename(str_replace('\\', '/', $writer->origin->locator() ?? 'configuration'));
+        $file = RequiredRootSource::label($writer);
         return $file . ': ' . $writer->displayPath();
     }
 

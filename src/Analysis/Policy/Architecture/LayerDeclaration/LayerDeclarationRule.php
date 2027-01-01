@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Rule\AbstractRule;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RequiredRootSource;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\StaleRootException;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
@@ -88,14 +89,13 @@ final class LayerDeclarationRule extends AbstractRule
             $root = $policy->deepestRoot($file);
             \assert($root !== null);
             $source = $policy->exceptionSources[$file] ?? null;
-            $writer = $source?->origin->locator();
             yield [
                 'view' => $view->name(),
                 'root' => $root,
                 'file' => $file,
                 'option' => $option,
                 'reason' => $reason,
-                'source' => $writer === null ? $option : basename($writer) . ($source->line === null ? '' : ':' . $source->line),
+                'source' => $source === null ? $option : RequiredRootSource::label($source) . ($source->line === null ? '' : ':' . $source->line),
             ];
         }
     }
