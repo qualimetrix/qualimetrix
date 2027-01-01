@@ -744,14 +744,16 @@ final class RequiredRootVerdictTest extends TestCase
     #[Test]
     public function itStopsInventoryAndPendingPlacementAfterTheSharedBudgetRefusesAView(): void
     {
-        $long = str_repeat('deep/', 80) . 'end';
+        // After the long key is refused, the remaining bytes could still pay for
+        // the first view's placement if the refusal were lost between phases.
+        $long = str_repeat('deep/', 2000) . 'end';
         $large = self::POLICY;
         $large['required_roots'] = [$long => ['orders']];
         $section = ['views' => ['first' => self::POLICY, 'large' => $large, 'repeat' => $large, 'last' => self::POLICY]];
         $file = 'src/A.php';
         $evidence = new RequiredRootEvidence(['src' => true, $long => true], [$file => 'analyzed', 'src/M.php' => 'omitted'], []);
         $bodies = [self::body('Billing\\A', $file)];
-        $refused = $this->judge($section, $evidence, $bodies, budget: new RootWork(bytes: 350));
+        $refused = $this->judge($section, $evidence, $bodies, budget: new RootWork(bytes: 9000));
         self::assertSame(4, $refused->unjudged);
         foreach ($refused->answers as $answer) {
             self::assertSame(['Assignment byte budget exhausted.'], $answer['reasons']);
