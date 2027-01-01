@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Placement;
+namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
 use Closure;
 use LogicException;

@@ -68,7 +68,7 @@ final class RootAnswer
     }
 
     /** @param list<string|null> $owners */
-    public function placement(string $file, string $declaration, array $owners): void
+    public function placement(string $file, string $declaration, array $owners, ?string $supportProblem = null): void
     {
         $allowed = $this->policy->roots[$this->root];
         $admitted = array_filter($owners, static fn(?string $name): bool => \in_array($name, $allowed, true));
@@ -78,7 +78,7 @@ final class RootAnswer
         } elseif ($admitted === []) {
             $this->breach('placement', $file, "forbidden ownership [$actual]", $declaration);
         } elseif (\count($admitted) !== \count($owners)) {
-            $this->unknown($this->label . ': ' . $declaration . " has uncertain ownership [$actual].");
+            $this->unknown($this->label . ': ' . $declaration . " has uncertain ownership [$actual]." . ($supportProblem === null ? '' : ' ' . $supportProblem));
         }
     }
 

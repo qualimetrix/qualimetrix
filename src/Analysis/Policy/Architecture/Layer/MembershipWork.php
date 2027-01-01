@@ -100,8 +100,7 @@ final readonly class MembershipWork
     /** A single '*' emits six regex bytes. Include anchors, prefixes and capture names. */
     public function compilation(int $length, int $repetitions): void
     {
-        $this->work->bytes(32, $repetitions);
-        $this->work->bytes($length, $repetitions, 12);
+        $this->work->compilation($length, $repetitions);
     }
 
     public function evaluation(LayerDefinition $layer, int $names): void

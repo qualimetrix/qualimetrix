@@ -48,7 +48,7 @@ final class RootPlacement
     private function files(string $name, array $pending, RootWork $work, PhysicalDeclarations $index): void
     {
         $view = $this->views[$name];
-        [$owners, $layers] = ViewBinding::placement($view, $index->safe);
+        [$owners, $layers] = ViewBinding::placement($view, $index->safe, $index->evidence->supportProblem);
         foreach ($index->evidence->files as $file => $state) {
             $work->assignment->record([$file]);
             if ($state !== 'analyzed') {

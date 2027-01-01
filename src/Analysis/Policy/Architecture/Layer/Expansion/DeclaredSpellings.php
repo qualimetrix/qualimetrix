@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Placement;
+namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
 /** A proved declaration bounds the byte-smallest spelling that another declaration could supply. */
 final class DeclaredSpellings

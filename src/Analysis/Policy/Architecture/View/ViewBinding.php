@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\UncontestedFacts
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\UncertainPlacement;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -23,10 +24,13 @@ final readonly class ViewBinding
      * Rebuild the original ordered entries, including templates that had no
      * witnesses in the merged graph. A disputed exclusion may restore one.
      *
-     * @return array{Closure(SymbolPath):non-empty-list<string|null>, int}
+     * @return array{Closure(SymbolPath):list<string|null>, int}
      */
-    public static function placement(ViewDefinition $view, ?UncontestedFacts $facts): array
+    public static function placement(ViewDefinition $view, ?UncontestedFacts $facts, ?string $supportProblem = null): array
     {
+        if ($supportProblem !== null) {
+            return UncertainPlacement::forEntries($view->entries());
+        }
         $accepted = $view->registry();
         $classes = $view->templates->placementClasses;
         if ($facts === null && $classes === null) {

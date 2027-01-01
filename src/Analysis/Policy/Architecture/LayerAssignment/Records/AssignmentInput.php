@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 use Closure;
 use Generator;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Throwable;
 use UnexpectedValueException;
 
@@ -18,7 +17,6 @@ final class AssignmentInput
     /** @var Generator<mixed,mixed> */
     private Generator $rows;
     private bool $started = false;
-    private readonly MembershipWork $membership;
 
     /**
      * @param iterable<mixed> $records
@@ -29,7 +27,6 @@ final class AssignmentInput
         $this->rows = $records instanceof Generator ? $records : (static function () use ($records): Generator {
             yield from $records;
         })();
-        $this->membership = new MembershipWork($work);
     }
 
     public static function same(mixed $actual, mixed $expected): void
@@ -102,7 +99,7 @@ final class AssignmentInput
 
     public function compilation(string $pattern, int $passes = 1): void
     {
-        $this->membership->compilation(\strlen($pattern), $passes);
+        $this->work->compilation(\strlen($pattern), $passes);
         $this->work->checkMemory(12 * \strlen($pattern));
     }
 

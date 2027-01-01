@@ -107,7 +107,7 @@ final readonly class PhysicalDeclarations
                 $answer->unknown($id . ': cannot bound possible ownership without verified supporting inputs.');
                 continue;
             }
-            $answer->placement($file, $id, $possible);
+            $answer->placement($file, $id, $possible, $this->evidence->supportProblem);
         }
     }
 }

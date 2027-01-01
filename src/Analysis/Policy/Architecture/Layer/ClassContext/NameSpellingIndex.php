@@ -138,7 +138,7 @@ final readonly class NameSpellingIndex
     /** @param array<array-key,array<array-key,true>> $seen */
     private function remember(array &$seen, SymbolPath $path): void
     {
-        $this->work?->nestedIndex($seen, $path->namespace);
+        $this->reserveSpelling($seen, $path->namespace);
         $seen[$path->namespace][$path->type] = true;
     }
 
@@ -190,8 +190,14 @@ final readonly class NameSpellingIndex
             return;
         }
         $identity = ClassNameSpelling::fold($spelling);
-        $this->work?->nestedIndex($index, $identity);
+        $this->reserveSpelling($index, $identity);
         $index[$identity][$spelling] = true;
+    }
+
+    /** @param array<array-key,array<array-key,true>> $index */
+    private function reserveSpelling(array $index, ?string $key): void
+    {
+        $this->work?->checkMemory(AssignmentWork::growth(\count($index)) + AssignmentWork::growth(\count($index[$key] ?? [])));
     }
 
     private static function fqn(SymbolPath $path): ?string

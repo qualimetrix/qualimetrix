@@ -91,12 +91,6 @@ final class AssignmentWork
         $this->checkpoint?->__invoke(self::growth($size, 16));
     }
 
-    /** @param array<array-key,array<array-key,true>> $index */
-    public function nestedIndex(array $index, ?string $key): void
-    {
-        $this->checkMemory(self::growth(\count($index)) + self::growth(\count($index[$key] ?? [])));
-    }
-
     /** @param list<mixed> $row */
     public function record(array $row): void
     {
@@ -158,10 +152,17 @@ final class AssignmentWork
     public function path(SymbolPath $path): void
     {
         $this->reserve(2);
-        $length = \strlen($path->namespace ?? '') + \strlen($path->type ?? '') + 1;
+        $length = \strlen((string) $path->namespace) + \strlen((string) $path->type) + 1;
         // Joined FQN, trimmed spelling and folded identity.
         $this->bytes($length, 3);
         $this->classKey($length);
+    }
+
+    /** Pattern bytes and fixed compiler overhead, also charged when replaying stored rows. */
+    public function compilation(int $length, int $repetitions): void
+    {
+        $this->bytes(32, $repetitions);
+        $this->bytes($length, $repetitions, 12);
     }
 
     public function observedKey(string $name): void
