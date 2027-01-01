@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
-use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;
 
 /** Derives PHP's implicit Stringable relation from declaration facts. */
 final class ImplicitStringability
@@ -49,7 +48,7 @@ final class ImplicitStringability
     }
 
     /** @param list<string> $visited */
-    public function knownFor(array $visited): bool
+    public function knownFor(array $visited, string $cacheKey): bool
     {
         foreach ($visited as $fqn) {
             if (isset($this->doubts[$fqn])) {
@@ -57,7 +56,7 @@ final class ImplicitStringability
             }
         }
 
-        return true;
+        return $this->relations->headers->stringabilityKnown($cacheKey);
     }
 
     /** @param array<string, true> $visiting */
@@ -102,11 +101,11 @@ final class ImplicitStringability
      */
     private function initialStatus(string $fqn, array $visiting): array
     {
-        if ($fqn === 'Stringable') {
+        if ($fqn === 'Stringable' && !$this->relations->headers->disputed($fqn)) {
             return ['resolved' => true, 'status' => true, 'facts' => null];
         }
         $this->work?->bytes(\strlen($fqn));
-        $builtinInterfaces = PhpBuiltinClassHierarchy::interfacesOf($fqn);
+        $builtinInterfaces = $this->relations->headers->builtinInterfaces($fqn);
         if ($builtinInterfaces !== null) {
             return [
                 'resolved' => true,
@@ -121,6 +120,12 @@ final class ImplicitStringability
             return ['resolved' => true, 'status' => null, 'facts' => null];
         }
 
+        return $this->declaredStatus($fqn);
+    }
+
+    /** @return array{resolved: bool, status: ?bool, facts: ClassLikeDeclaration|ExternalSupertypes|null} */
+    private function declaredStatus(string $fqn): array
+    {
         $facts = $this->ancestry->declarationFacts($fqn);
         if ($facts === null) {
             $this->checkStatusGrowth();

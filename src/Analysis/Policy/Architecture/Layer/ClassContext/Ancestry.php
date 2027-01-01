@@ -90,6 +90,9 @@ final class Ancestry
 
     public function hasOwnDeclarationFacts(string $fqn): bool
     {
+        if ($this->relations->headers->disputed($fqn)) {
+            return false;
+        }
         if ($this->relations->hasDeclaration($fqn)) {
             return true;
         }
@@ -152,7 +155,7 @@ final class Ancestry
     private function supertypesOf(string $fqn, array &$unresolved, callable $phpAbove, array $alsoAbove = []): array
     {
         $this->work?->bytes(\strlen($fqn));
-        $phpRelations = $phpAbove($fqn);
+        $phpRelations = $this->relations->headers->fallback($fqn, $phpAbove);
         if (!$this->analysed->contains($fqn) && $phpRelations === null) {
             $this->relations->installed->lookup($fqn);
         }
@@ -176,7 +179,7 @@ final class Ancestry
 
             return [...$above, ...$also];
         }
-        if ($also === [] && !$this->hasReadableDeclaration($fqn)) {
+        if ($also === [] && !$this->analysed->contains($fqn) && !$this->relations->installed->known($fqn)) {
             $this->work?->reserve(1, upcoming: 80 * \count($unresolved));
             $unresolved[$fqn] = true;
         }
@@ -194,11 +197,6 @@ final class Ancestry
         }
         $this->work?->bytes(\strlen($fqn));
 
-        return PhpBuiltinClassHierarchy::interfacesOf($fqn) ?? [];
-    }
-
-    private function hasReadableDeclaration(string $fqn): bool
-    {
-        return $this->analysed->contains($fqn) || $this->relations->installed->known($fqn);
+        return $this->relations->headers->builtinInterfaces($fqn) ?? [];
     }
 }

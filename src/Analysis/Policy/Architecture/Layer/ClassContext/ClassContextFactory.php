@@ -20,6 +20,9 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * rebinding either input rebuilds all derived facts and clears context memoization.
  * Each ancestry branch includes at most 256 links; a relation beyond that limit
  * is carried as an unresolved cut rather than a complete negative answer.
+ *
+ * @phpstan-import-type Observations from DeclarationRelations
+ * @phpstan-import-type Projection from DeclarationRelations
  */
 final class ClassContextFactory
 {
@@ -49,10 +52,20 @@ final class ClassContextFactory
      * @param array<string, true>|null $stated the declared classes whose headers are whole in the graph, when that
      *                                         is not every analysed one. The header of any other declared class is
      *                                         unknown, and no source is asked about it.
+     * @param Projection|null $projection
      */
-    public function __construct(public readonly ?AssignmentWork $work = null, private readonly ?array $stated = null)
-    {
+    public function __construct(
+        public readonly ?AssignmentWork $work = null,
+        private readonly ?array $stated = null,
+        private readonly ?array $projection = null,
+    ) {
         $this->analysed = AnalysedDeclarations::unknown();
+    }
+
+    /** @return Observations */
+    public function observations(): array
+    {
+        return [$this->contextCache, $this->relations?->installed->answers ?? []];
     }
 
     public function bindExternalSupertypeSource(?ExternalSupertypeSourceInterface $source): void
@@ -157,10 +170,10 @@ final class ClassContextFactory
             return $this->contextCache[$cacheKey];
         }
 
-        return $this->contextCache[$cacheKey] = $this->buildUncached($class, $fqn);
+        return $this->contextCache[$cacheKey] = $this->buildUncached($class, $fqn, $cacheKey);
     }
 
-    private function buildUncached(SymbolPath $class, string $fqn): ClassContext
+    private function buildUncached(SymbolPath $class, string $fqn, string $cacheKey): ClassContext
     {
         if ($this->graph === null) {
             return new ClassContext(
@@ -202,7 +215,7 @@ final class ClassContextFactory
             $parents,
             ancestryCuts: ['parentChain' => array_keys($parentCuts), 'interfaces' => array_keys($interfaceCuts)],
             memberAttributeFqns: $memberAttributes,
-            implicitStringableKnown: $stringability->knownFor([$fqn, ...$parents, ...$interfaces]),
+            implicitStringableKnown: $stringability->knownFor([$fqn, ...$parents, ...$interfaces], $cacheKey),
             declarationAnalysed: $ancestry->hasOwnDeclarationFacts($fqn),
         );
     }
@@ -260,7 +273,7 @@ final class ClassContextFactory
 
         $source = $this->externalSupertypes;
         $lookup = static fn(string $name) => $source?->isConfigured() === true ? $source->supertypesOf($name) : null;
-        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->stated);
+        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->stated, $this->projection);
         $ancestry = new Ancestry($relations, $this->analysed->orStated($this->stated), $this->work);
         $stringability = new ImplicitStringability($relations, $ancestry, $this->work);
         $stringability->applyToDeclarations();

@@ -13,13 +13,18 @@ use Qualimetrix\Core\Symbol\ClassNameSpelling;
 final class InstalledFacts
 {
     /** @var array<string, ExternalSupertypes> */
-    private array $answers = [];
+    public private(set) array $answers = [];
 
-    /** @param Closure(string): ?ExternalSupertypes $read */
+    /**
+     * @param Closure(string): ?ExternalSupertypes $read
+     * @param array<string, ExternalSupertypes>|null $observed
+     */
     public function __construct(
         private readonly DeclarationRelationIndex $relations,
         private readonly Closure $read,
         private readonly ?AssignmentWork $work,
+        private readonly HeaderSources $headers,
+        private readonly ?array $observed,
     ) {}
 
     public function known(string $fqn): bool
@@ -33,7 +38,8 @@ final class InstalledFacts
             return $this->answers[$fqn];
         }
         $this->work?->reserve(1);
-        $facts = ($this->read)($fqn) ?? ExternalSupertypes::notPlaced();
+        $answer = $this->observed === null ? ($this->read)($fqn) : $this->observed($fqn);
+        $facts = $answer ?? ExternalSupertypes::notPlaced();
         $this->work?->external($facts);
         $this->work?->growing(\count($this->answers));
         $this->answers[$fqn] = $facts;
@@ -42,6 +48,35 @@ final class InstalledFacts
         }
 
         return $facts;
+    }
+
+    private function observed(string $name): ?ExternalSupertypes
+    {
+        if ($this->headers->project($name)) {
+            return null;
+        }
+        $answer = $this->observed[$name] ?? null;
+        if ($answer === null || $answer->declaredSpelling === null) {
+            return $answer;
+        }
+        if ($this->headers->project($answer->declaredSpelling)) {
+            return null;
+        }
+        $this->work?->external($answer);
+        $this->work?->checkMemory(512 + 32 * (\count($answer->interfaces) + \count($answer->traits)));
+        $target = $this->headers->installedTarget(...);
+
+        return new ExternalSupertypes(
+            $answer->placed,
+            $answer->declaredSpelling,
+            $answer->classType,
+            $answer->parent === null ? null : $target($answer->parent),
+            array_map($target, $answer->interfaces),
+            array_map($target, $answer->traits),
+            $answer->declaresToString,
+            $answer->aliasesTraitMethodAsToString,
+            $answer->unreadable,
+        );
     }
 
     public function declares(string $fqn): bool

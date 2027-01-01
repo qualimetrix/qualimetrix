@@ -54,10 +54,10 @@ final readonly class ViewBinding
         }
         $layers = $view->layers();
         $provisional = $accepted->provisionalLayers;
+        $contexts = $facts?->bindWitnesses($accepted->contextFactory);
         if ($view->hasTemplates()) {
-            if ($facts !== null) {
-                $facts->bindWitnesses($accepted->contextFactory);
-                $witnesses = new ClassSet($facts->universe, $facts->contexts);
+            if ($facts !== null && $contexts !== null) {
+                $witnesses = new ClassSet($facts->universe, $contexts);
             } else {
                 \assert($classes !== null);
                 $witnesses = $classes();
@@ -72,12 +72,9 @@ final readonly class ViewBinding
             $owners = self::resolver($isolated, $view, $refinement, $expanded->conditionalOwners);
             return [$owners, \count($expanded->expandedLayers)];
         }
-        \assert($facts !== null);
-        $isolated = new LayerRegistry($layers, $facts->contexts, $provisional);
-        $isolatedOwners = self::resolver($isolated, $view, $refinement);
-        $acceptedOwners = self::resolver($accepted, $view, $refinement);
-        $owners = static fn(SymbolPath $class): array => ($facts->affects($class) ? $isolatedOwners : $acceptedOwners)($class);
-        return [$owners, \count($layers)];
+        \assert($contexts !== null);
+        $isolated = new LayerRegistry($layers, $contexts, $provisional);
+        return [self::resolver($isolated, $view, $refinement), \count($layers)];
     }
 
     public static function usesWitnessBudget(ViewDefinition $view, ?UncontestedFacts $facts): bool
