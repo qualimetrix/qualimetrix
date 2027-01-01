@@ -306,6 +306,15 @@ the shared placement budget. When several views share a limit, their order
 can affect which answers finish. A fallback scan of static criteria has
 4,096 units per declaration. An unfinished scan leaves that decision open.
 
+Rechecking disputed headers also accounts for previously observed ancestors,
+interfaces and traits, including those outside the roots. Deep hierarchies
+and long names can exhaust the byte allowance before the work-unit limit.
+The check uses only package facts already read during ordinary analysis.
+For example, finding `__toString()` in one trait can stop an earlier search
+before it reaches a second installed trait. If the first trait is disputed,
+the second trait's method cannot serve as proof until it has been observed.
+Strict mode rejects an unresolved assignment in this case.
+
 The report reserves up to 4 MiB for mandatory answers and exceptions and
 8 MiB for additional reasons and breaches. These estimates include escaping
 and repeated output. Shorten long labels or reasons if the report exceeds
