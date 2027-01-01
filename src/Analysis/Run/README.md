@@ -476,6 +476,11 @@ the selection. `DirectionSources` retains individually verified winners
 when another file fails verification. Pass this evidence with `RootCheck`
 to the accepted graph only. An unvisited development directory prevents
 proving absence; discovery never widens the requested scope to inspect it.
+`ClassmapOmissions` records pruned directories and uninspected Composer
+source extensions against their physical parents, including PSR directories
+used by optimized loaders. Without an applicable PSR-4 directory the project
+scope lacks the namespace map needed for absence. Keep the specific reason
+in the direction evidence even when discovery reports covered paths.
 
 `AssignmentInputs` admits the extra winners, generated header observations
 and requests for each attempt. `AssignmentVerification` consumes only the

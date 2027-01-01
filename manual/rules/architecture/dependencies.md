@@ -411,6 +411,13 @@ declaration with different capitalization. If that spelling could change
 a case-sensitive layer match, the answer can be `unknown` even with a
 visible reference. In that case a reserve cannot be declared stale.
 
+Proving absence requires an applicable PSR-4 directory in the project's
+autoload policy. With only PSR-0, `classmap` or `files`, QMX can still show
+a verified use, but absence stays `unknown`. Composer can build optimized
+classmaps from PSR directories too. A skipped directory such as a nested
+`vendor/`, or an uninspected `.inc`, `.hh` or `.PHP` source under a PSR
+or classmap root, can therefore prevent an absence verdict.
+
 On a completed run, a known error gives exit 2 even with `--fail-on=none`.
 If a proven site cannot fit in the report, the answer is `unknown` and
 any stale reserve error remains visible. Under `--strict-policy` an
