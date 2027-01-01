@@ -418,7 +418,10 @@ after inspection. `HeaderObservationInterface` lets discovery install
 filter implements the private `Source\Header\HeaderClassifierInterface`
 to classify the sampled bytes. Other filters without this capability
 keep their own result, including read refusal, without header proof or
-a second read. For both generated
+a second read. For an additional winner under Exclude, a custom filter
+without this capability ends assignment observation at its first answer.
+Only a null answer reports an unreadable or unclassified header. Required
+parser requests remain independent. For both generated
 policies, `CandidateObserverInterface` captures each winning name and original input
 before classification. Match the pair again at delivery. A redirected
 directory alias cannot turn a selected source into an omission. Authored

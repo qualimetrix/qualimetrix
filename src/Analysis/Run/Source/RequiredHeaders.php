@@ -55,7 +55,7 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
     public function isGenerated(SplFileInfo $file, ?string $published = null): ?bool
     {
         if (!$this->ordinary instanceof HeaderClassifierInterface) {
-            return $this->ordinary->isGenerated($file);
+            return $this->customClassification($file, $published);
         }
         $input = $file->getPathname();
         $relative = $published ?? AbsolutePath::fromString($input)->tryRelativizeTo($this->root)?->value();
@@ -68,6 +68,26 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
             : [$this->ordinary->isGenerated($file), null];
 
         return $this->record($input, $relative, $result);
+    }
+
+    private function customClassification(SplFileInfo $file, ?string $published): ?bool
+    {
+        $classification = $this->ordinary->isGenerated($file);
+        $support = $this->support;
+        if ($support === null) {
+            return $classification;
+        }
+        // A custom answer is final but supplies no proof for an additional winner.
+        $input = $file->getPathname();
+        if ($published === null && !str_starts_with($input, '/')) {
+            return $classification;
+        }
+        $relative = $published ?? AbsolutePath::fromString($input)->tryRelativizeTo($this->root)?->value();
+        if ($relative !== null && isset($support->files[$relative]) && $support->claim($input, $relative)) {
+            $support->record($input, $relative, [$classification, null]);
+        }
+
+        return $classification;
     }
 
     /** @param array{?bool, ?string} $result */

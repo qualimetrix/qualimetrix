@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Run\Unit\Discovery;
 
+use ArrayObject;
 use FilesystemIterator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
@@ -85,6 +87,62 @@ final class AnalysisFileDiscoveryTest extends TestCase
     }
 
     #[Test]
+    public function itOnlyWithdrawsCustomHeaderEvidenceForAnIdentifiedExtraWinner(): void
+    {
+        $root = AbsolutePath::fromString($this->root)->canonicalize();
+        $name = 'src/A.php';
+        $input = $root->value() . '/' . $name;
+        file_put_contents($input, '<?php');
+        $filter = $this->createMock(GeneratedFileFilterInterface::class);
+        $filter->expects(self::exactly(3))->method('isGenerated')->willReturn(false);
+        $headers = new RequiredHeaders([], $root, $filter);
+        $problems = new ArrayObject();
+        $headers->support(RootSurvey::capture($root, ['src'])->files, [], static fn(): bool => true, $problems->append(...));
+        self::assertFalse($headers->isGenerated(new SplFileInfo($name)));
+        self::assertFalse($headers->isGenerated(new SplFileInfo($input . '.other')));
+        self::assertCount(0, $problems);
+        self::assertFalse($headers->isGenerated(new SplFileInfo($input)));
+        self::assertSame(['A generated header supporting assignment could not be verified.'], $problems->getArrayCopy());
+    }
+
+    #[Test]
+    #[TestWith([false, null, 'could not be verified'])]
+    #[TestWith([true, null, 'could not be verified'])]
+    #[TestWith([null, false, 'could not be read or classified'])]
+    public function itReleasesExtraWinnersBeforeTheNextCustomClassification(?bool $first, ?bool $second, string $reason): void
+    {
+        $root = AbsolutePath::fromString($this->root)->canonicalize();
+        $src = $root->value() . '/src';
+        foreach (['A.php', 'B.php'] as $name) {
+            file_put_contents("$src/$name", '<?php');
+        }
+        $roots = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), ['missing'], GeneratedFilePolicy::Exclude, $root);
+        $roots->observeAssignments(headerEntries: 1);
+        $inputs = $roots->support;
+        self::assertNotNull($inputs);
+        $filter = $this->createMock(GeneratedFileFilterInterface::class);
+        $filter->expects(self::exactly(2))->method('isGenerated')->willReturnCallback(static function () use ($inputs, $first, $second, $reason): ?bool {
+            static $calls = 0;
+            if (++$calls === 1) {
+                self::assertCount(2, $inputs->files);
+
+                return $first;
+            }
+            self::assertStringContainsString($reason, $inputs->problem ?? '');
+            self::assertSame([], $inputs->files);
+            self::assertSame([], $inputs->passes->winners);
+
+            return $second;
+        });
+        $provider = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter));
+        $files = $provider->discover($this->configuration([$src], GeneratedFilePolicy::Exclude));
+        self::assertCount(1, $files->skippedEntries);
+        self::assertCount($first === true ? 1 : 0, $files->generatedExcludedFiles);
+        self::assertCount($first === true ? 0 : 1, $files->eligibleFiles);
+        self::assertStringContainsString($reason, $inputs->problem ?? '');
+    }
+
+    #[Test]
     public function itUsesTheActualFirstMissingHeaderResultWithoutRereading(): void
     {
         $root = AbsolutePath::fromString($this->root)->canonicalize();
@@ -102,7 +160,8 @@ final class AnalysisFileDiscoveryTest extends TestCase
                     'other' => $file->getFilename() === 'B.php' ? null : false,
                     default => false,
                 });
-            $roots = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), ['missing'], $policy, $root);
+            // Additional winners lose proof at classification; required winners still reach delivery.
+            $roots = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), ['src'], $policy, $root);
             $roots->observeAssignments(new InventoryBudget(entries: $case === 'prior' ? 1 : 2));
             $provider = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter));
             $files = $provider->discover($this->configuration([$src], $policy))->eligibleFiles;

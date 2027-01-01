@@ -89,8 +89,14 @@ final class AssignmentInputsTest extends TestCase
     }
 
     /** @param list<string> $paths */
-    private function start(GeneratedFilePolicy $policy, ?InventoryBudget $budget = null, array $paths = ['other', 'required'], ?int $headerEntries = null, ?int $requestEntries = null): void
-    {
+    private function start(
+        GeneratedFilePolicy $policy,
+        ?InventoryBudget $budget = null,
+        array $paths = ['other', 'required'],
+        ?int $headerEntries = null,
+        ?int $requestEntries = null,
+        GeneratedFileFilterInterface $filter = new GeneratedFileFilter(),
+    ): void {
         $architecture = $this->createMock(LayerPolicyPreparationInterface::class);
         $architecture->expects(self::once())->method('finishRequiredRoots')->willReturnCallback(function (object $binding, RequiredRootEvidence $evidence): void {
             self::assertSame($this->binding, $binding);
@@ -100,7 +106,7 @@ final class AssignmentInputsTest extends TestCase
         $this->roots = $roots;
         $roots->observeAssignments($budget ?? new InventoryBudget(), $headerEntries, $requestEntries);
         $this->requests = new CollectionRequests($roots);
-        $provider = $this->requests->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()));
+        $provider = $this->requests->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter));
         $inputs = array_map(fn(string $path): AbsolutePath => AbsolutePath::fromString($this->root->value() . '/' . $path), $paths);
         $universe = new ProjectScopeUniverse($this->root, true, [], [], [], true, [], (new ComposerManifestReader())->read($this->root));
         $scope = new ProjectScopeMeasurement($universe, $inputs, ProjectScopeState::Covered, []);
@@ -374,6 +380,48 @@ final class AssignmentInputsTest extends TestCase
         self::assertSame([$this->invoice], array_keys($slots));
         self::assertSame([$this->invoice => true], $this->requests->requestedSources());
         self::assertStringContainsString('Assignment input requests: entry limit', $this->finish($this->collect())->supportProblem ?? '');
+    }
+
+    #[Test]
+    #[TestWith([false, 'could not be verified'])]
+    #[TestWith([true, 'could not be verified'])]
+    #[TestWith([null, 'could not be read or classified'])]
+    #[TestWith([null, 'Assignment header observations: entry limit', 0])]
+    public function itStopsExtraRequestsAtTheFirstUnprovableCustomHeader(?bool $answer, string $reason, int $entries = 1): void
+    {
+        $filter = $this->createMock(GeneratedFileFilterInterface::class);
+        $filter->expects(self::exactly(2))->method('isGenerated')->willReturnCallback(
+            fn(SplFileInfo $file): ?bool => $file->getPathname() === $this->base ? $answer : false,
+        );
+        $this->start(GeneratedFilePolicy::Exclude, headerEntries: $entries, filter: $filter);
+        $files = $this->discovery->discoveredFiles;
+        self::assertCount($answer === false ? 2 : 1, $files->eligibleFiles);
+        self::assertCount($answer === true ? 1 : 0, $files->generatedExcludedFiles);
+        self::assertCount($answer === null ? 1 : 0, $files->skippedEntries);
+        $inputs = $this->roots->support;
+        self::assertNotNull($inputs);
+        self::assertStringContainsString($reason, $inputs->problem ?? '');
+        self::assertSame([], $inputs->files);
+        self::assertSame([], $inputs->passes->winners);
+        self::assertSame([$this->invoice => true], $this->requests->requestedSources());
+        $this->requests->reject('other/Base.php');
+        $answers = $this->collect();
+        self::assertSame([$this->invoice], array_keys($answers));
+        $this->requests->accept($this->binding, $answers);
+        $this->requests->finish($this->discovery->coverage($this->discovery->eligiblePaths, [], []));
+        self::assertSame($inputs->problem, $this->evidence->supportProblem);
+        self::assertArrayHasKey('required/Invoice.php', $this->evidence->gaps);
+    }
+
+    #[Test]
+    public function itDoesNotAskACustomFilterForHeadersUnderInclude(): void
+    {
+        $filter = $this->createMock(GeneratedFileFilterInterface::class);
+        $filter->expects(self::never())->method('isGenerated');
+        $this->start(GeneratedFilePolicy::Include, headerEntries: 0, filter: $filter);
+        $answers = $this->collect();
+        self::assertArrayHasKey($this->base, $answers);
+        self::assertNull($this->finish($answers)->supportProblem);
     }
 
     #[Test]
