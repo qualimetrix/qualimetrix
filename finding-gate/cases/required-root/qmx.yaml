@@ -1,0 +1,10 @@
+architecture:
+  layers:
+    - name: billing
+      patterns: ['Corpus\Billing\**']
+    - name: orders
+      patterns: ['Corpus\Orders\**']
+  coverage: error
+  required_roots:
+    src/Billing: [billing]
+    src/Orders: [orders]

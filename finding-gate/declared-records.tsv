@@ -1,1 +1,3 @@
 change	case	report	view	selector	reason
+introduced	required-root	json	format:json	{"channel":"architecture.required-root","subject":"project:"}	Report the Billing invoice placed under Orders as a required root error.
+introduced	stale-root-exception	json	format:json	{"channel":"architecture.stale-root-exception","subject":"project:"}	Warn that the payment exception is stale because the file is analysed.

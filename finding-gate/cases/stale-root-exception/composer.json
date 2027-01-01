@@ -1,0 +1,4 @@
+{
+    "name": "finding-gate-corpus/stale-root-exception",
+    "autoload": {"psr-4": {"Corpus\\": "src/"}}
+}

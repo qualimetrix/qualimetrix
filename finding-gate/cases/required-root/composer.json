@@ -1,0 +1,4 @@
+{
+    "name": "finding-gate-corpus/required-root",
+    "autoload": {"psr-4": {"Corpus\\": "src/"}}
+}

@@ -31,10 +31,12 @@ final class DeclaredStructuralMaps
     /** The value moves as it is. The forms a value can change into are added with the translation that applies them. */
     public const string SHAPE_SAME = 'same';
 
-    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'contract-leak', 'view-refinement', 'forbidden-reach', 'unreached-declaration', 'efferent', 'namespace-limits'];
+    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'contract-leak', 'view-refinement', 'forbidden-reach', 'unreached-declaration', 'efferent', 'namespace-limits', 'required-root', 'stale-root-exception'];
 
     // Pin the entire candidate document, including the clauses with no legacy representation.
     private const array PROJECTIONS = [
+        'required-root' => ['architecture', 'architecture', 'ba2e89044cd589c785c98632af996485697757b5c427d52437af66352cc5c702'],
+        'stale-root-exception' => ['architecture.views', 'architecture.views', '9c39d1328fe94ac75983002064cf3013be5c77e2e9ad959e5770922c146ea95f'],
         'namespace-limits' => ['rules', 'rules', 'eb58b0c1483e841bfe5cddaf819824793e8e94c7e83ea41197064432a992b922'],
         'contract-leak' => ['architecture.layers', 'architecture.layers', '312a72c0d162955094206501f14347fc23bd2e2b442776582a6abb76b4b4c221'],
         'efferent' => ['rules', 'rules', 'e903a7e05741c342c26fb2bfb8b20acb4ddb2103b7e96754ec5c1bd50c46e3d7'],
@@ -194,6 +196,10 @@ final class DeclaredStructuralMaps
                 $item = $item['contexts'];
             } elseif ($row['shape'] === 'forbidden-reach') {
                 unset($item['forbid_reach']);
+            } elseif ($row['shape'] === 'required-root') {
+                unset($item['required_roots']);
+            } elseif ($row['shape'] === 'stale-root-exception') {
+                unset($item['domains']['required_roots'], $item['domains']['required_root_exceptions']);
             } elseif ($row['shape'] === 'namespace-limits') {
                 unset($item['coupling.cbo']['namespace']['selection'], $item['coupling.ce']['namespace']['selection']);
             } elseif ($row['shape'] === 'efferent') {

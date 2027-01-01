@@ -1,4 +1,10 @@
 surface	file	reason
-case:namespace-limits|check:output:file	declared-delta/case-namespace-limits-check-output-file.diff	Count both proven namespace selector misses as errors instead of warnings. Publish coverage and breaches for the four namespace policy obligations.
-case:namespace-limits|format:json	declared-delta/case-namespace-limits-format-json.diff	Count both proven namespace selector misses as errors instead of warnings. Publish coverage and breaches for the four namespace policy obligations.
-case:namespace-limits|format:metrics	declared-delta/case-namespace-limits-format-metrics.diff	Count both proven namespace selector misses as errors instead of warnings.
+case:required-root|check:output:file	declared-delta/case-required-root-check-output-file.diff	Include the required root judgement and its finding totals. Report the Billing invoice placed under Orders as a required root error.
+case:required-root|directives	declared-delta/case-required-root-directives.diff	Count the additional finding. Report the Billing invoice placed under Orders as a required root error.
+case:required-root|format:json	declared-delta/case-required-root-format-json.diff	Include the required root judgement and its finding totals. Report the Billing invoice placed under Orders as a required root error.
+case:required-root|format:metrics	declared-delta/case-required-root-format-metrics.diff	Count the additional finding. Report the Billing invoice placed under Orders as a required root error.
+case:stale-root-exception|baseline-file	declared-delta/case-stale-root-exception-baseline-file.diff	The baseline entries span multiple lines because the stale exception warning is eligible.
+case:stale-root-exception|check:output:file	declared-delta/case-stale-root-exception-check-output-file.diff	Include the required root judgement and its finding totals. Warn that the payment exception is stale because the file is analysed.
+case:stale-root-exception|directives	declared-delta/case-stale-root-exception-directives.diff	Count the additional finding. Warn that the payment exception is stale because the file is analysed.
+case:stale-root-exception|format:json	declared-delta/case-stale-root-exception-format-json.diff	Include the required root judgement and its finding totals. Warn that the payment exception is stale because the file is analysed.
+case:stale-root-exception|format:metrics	declared-delta/case-stale-root-exception-format-metrics.diff	Count the additional finding. Warn that the payment exception is stale because the file is analysed.

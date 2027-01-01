@@ -1,7 +1,0 @@
---- candidate
-+++ reference (mapped)
-@@ -479,2 +479,2 @@
--        "errorCount": 2,
--        "warningCount": 0,
-+        "errorCount": 0,
-+        "warningCount": 2,
