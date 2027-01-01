@@ -8,7 +8,6 @@ use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Pipeline\CommandLinePathWrite;
 use Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
@@ -35,9 +34,6 @@ use Qualimetrix\Analysis\Finding\Contract\Configuration\RuleOptionsBuild;
 use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\ResolvedRuleOptions;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
-use Qualimetrix\Analysis\Finding\Contract\Rule\DocumentRuleOptionsInterface;
-use Qualimetrix\Analysis\Finding\Contract\Rule\EnablementOptionsTrait;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
@@ -48,6 +44,7 @@ use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOpti
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Core\Symbol\SymbolLevel;
+use Qualimetrix\Tests\Analysis\Finding\Support\DocumentFixtureOptions;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\Qualimetrix\Analysis\Finding\Contract\Configuration\RuleOptionsBuild::class)]
@@ -612,27 +609,5 @@ final class RuleOptionsBuildTest extends TestCase
         $options = (new RuleOptionsBuild($execution))->build($configuration, $stated);
         return $configuration->withChannelUniverse($channels)->withResolvedOptions($options)
             ->withEnablement($resolver->conclude($stated, $options));
-    }
-}
-
-final readonly class DocumentFixtureOptions implements DocumentRuleOptionsInterface
-{
-    use EnablementOptionsTrait;
-
-    public function __construct(private bool $enabled, public ?ResolvedValueInterface $project = null, public ?ResolvedValueInterface $effective = null) {}
-
-    public static function sectionKey(): string
-    {
-        return 'rules';
-    }
-
-    public static function fromDocument(ResolvedRuleOptionValues $config, ?ResolvedValueInterface $project, ?ResolvedValueInterface $effective): self
-    {
-        return new self(self::fromResolved($config)->isEnabled(), $project, $effective);
-    }
-
-    public function getSeverity(int|float $value): ?Severity
-    {
-        return null;
     }
 }

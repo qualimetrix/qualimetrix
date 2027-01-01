@@ -34,6 +34,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
         ArchitectureChannels::POTENTIAL_SHADOW_DIAGNOSTIC_NAME,
         ArchitectureChannels::EMPTY_TEMPLATE_DIAGNOSTIC_NAME,
         ArchitectureChannels::VIEW_REFINEMENT,
+        ArchitectureChannels::REQUIRED_ROOT,
     ];
 
     /** The ones that report on an inline directive; each carries its file. */
@@ -128,6 +129,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
             architecture:
               views:
                 roles:
+                  required_roots: {missing: [controller]}
                   layers:
                     - name: controller
                       patterns: ['Silencing\Controller\**']

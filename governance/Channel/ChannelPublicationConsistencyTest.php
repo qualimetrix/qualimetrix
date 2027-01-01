@@ -65,13 +65,13 @@ final class ChannelPublicationConsistencyTest extends TestCase
      * caught by {@see itRegistersEveryChannelCountStatement()}.
      *
      * `set` names the derived channel set the statement is about. `mode` is
-     * `exact` when the enumeration must be the whole set (less `omitted`), and
+     * `exact` when the enumeration must be the whole set, and
      * `subset` when the statement deliberately speaks about part of it. Every
      * pattern must capture a `count`: a statement carrying no number publishes
      * nothing this oracle can bind. `count` is `set` when the number counts the
      * whole set and `enumerated` when it counts only what the statement lists.
      *
-     * @var list<array{path: string, pattern: string, set: string, mode?: string, omitted?: list<string>, count?: string}>
+     * @var list<array{path: string, pattern: string, set: string, mode?: string, count?: string}>
      */
     private const PUBLICATIONS = [
         [
@@ -91,7 +91,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'manual/rules/architecture/coverage.ru.md',
-            'pattern' => '/\| (?<count>\S+) обычных канала\s+\|/su',
+            'pattern' => '/\| (?<count>\S+) обычных каналов\s+\|/su',
             'set' => 'layer-declaration-ordinary',
         ],
         [
@@ -111,7 +111,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'manual/getting-started/configuration.ru.md',
-            'pattern' => '/чужом `--only-rule`; (?<count>\S+) обычных канала следуют выбору публикации\./su',
+            'pattern' => '/чужом `--only-rule`; (?<count>\S+) обычных каналов следуют выбору публикации\./su',
             'set' => 'layer-declaration-ordinary',
         ],
         [
@@ -216,18 +216,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'manual/rules/architecture/coverage.md',
-            'pattern' => '/is one of (?<count>\S+) architecture diagnostics/su',
-            'set' => 'layer-policy-config-error',
-        ],
-        [
-            'path' => 'manual/rules/architecture/coverage.md',
-            'pattern' => '/the others are(?<list>.*?)\. All\s+(?<count>\S+) fail the run unconditionally/su',
-            'set' => 'layer-policy-config-error',
-            'omitted' => ['architecture.coverage-gap'],
-        ],
-        [
-            'path' => 'manual/rules/architecture/coverage.md',
-            'pattern' => '/none of the (?<count>\S+) can be accepted/su',
+            'pattern' => '/all (?<count>\S+) validator channels/su',
             'set' => 'layer-policy-config-error',
         ],
         [
@@ -264,19 +253,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'manual/rules/architecture/coverage.ru.md',
-            'pattern' => '/одна из (?<count>\S+) архитектурных диагностик/su',
-            'set' => 'layer-policy-config-error',
-        ],
-        [
-            'path' => 'manual/rules/architecture/coverage.ru.md',
-            'pattern' => '/остальные (?<count>\S+) —(?<list>.*?)\. Все\s+\S+ валят прогон безусловно/su',
-            'set' => 'layer-policy-config-error',
-            'omitted' => ['architecture.coverage-gap'],
-            'count' => 'enumerated',
-        ],
-        [
-            'path' => 'manual/rules/architecture/coverage.ru.md',
-            'pattern' => '/ни одну из (?<count>\S+) нельзя/su',
+            'pattern' => '/все (?<count>\S+) каналов валидатора/su',
             'set' => 'layer-policy-config-error',
         ],
         [
@@ -428,9 +405,9 @@ final class ChannelPublicationConsistencyTest extends TestCase
         $path = 'manual/usage/baseline.md';
 
         foreach ([
-            'count' => ['the six layer-policy diagnostics', 'the five layer-policy diagnostics'],
+            'count' => ['the seven layer-policy diagnostics', 'the six layer-policy diagnostics'],
             'enumeration' => ['`architecture.pending-layer-matched`, ', ''],
-            'numeral' => ['the six layer-policy diagnostics', 'the several layer-policy diagnostics'],
+            'numeral' => ['the seven layer-policy diagnostics', 'the several layer-policy diagnostics'],
         ] as $case => [$search, $replacement]) {
             $mutated = $documentation;
             self::assertStringContainsString($search, $mutated[$path], "The {$case} fixture must apply.");
@@ -453,7 +430,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
     {
         $documentation = $this->readSweptDocumentation();
         $path = 'manual/rules/annotation.md';
-        $statement = 'the six architecture configuration diagnostics do';
+        $statement = 'the seven architecture configuration diagnostics do';
 
         foreach ([
             'missing' => str_replace($statement, 'they do', $documentation[$path]),
@@ -592,7 +569,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
 
             $set = $sets[$publication['set']];
             sort($set);
-            $expectedList = array_values(array_diff($set, $publication['omitted'] ?? []));
+            $expectedList = $set;
 
             $enumerated = null;
 

@@ -21,6 +21,7 @@ final class LayerDeclarationValidatorChannelCensusTest extends TestCase
                 'architecture.empty-template',
                 'architecture.pending-layer-matched',
                 'architecture.view-refinement',
+                'architecture.required-root',
             ],
             array_keys(LayerDeclarationValidator::channelDeclarations()),
         );
