@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 use Closure;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 
@@ -18,7 +19,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
  * about takes nothing: its doubt is published, and the binding stays.
  *
  * @phpstan-type AbsorbedTuple array{bindings: array<string, string>, takenBy: array<string, non-empty-list<string>>}
- * @phpstan-type Observation array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>, exclude: CriterionOutcome, excluded: list<array<string, string>>, absorbed: list<AbsorbedTuple>}
+ * @phpstan-type Observation array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>, exclude: CriterionOutcome, excluded: list<array<string, string>>, absorbed: list<AbsorbedTuple>, uncertainPrecedence?:true}
  */
 final class WitnessTally
 {
@@ -38,11 +39,14 @@ final class WitnessTally
     private array $excluded = [];
 
     private CriterionOutcome $exclude = CriterionOutcome::DoesNotMatch;
+    /** @var array{uncertainPrecedence?:true} */
+    private array $placement = [];
 
     /**
      * @param list<LayerDefinition> $earlier Concrete layers of the declarations before the template.
+     * @param array<string,true>|null $optional Earlier optional instances, only during placement replay.
      */
-    public function __construct(private readonly array $earlier, private readonly ?ExpansionWork $work = null) {}
+    public function __construct(private readonly array $earlier, private readonly ?ExpansionWork $work = null, private readonly ?array $optional = null) {}
 
     /**
      * Whether the template's `exclude:` removed the class. One removal outweighs any unanswered class.
@@ -66,24 +70,52 @@ final class WitnessTally
     }
 
     /** @param array<string, string> $tuple */
-    public function absorbs(array $tuple, ClassContext $context): bool
+    public function absorption(array $tuple, ClassContext $context): CriterionOutcome
     {
         $this->work?->checkpoint()?->__invoke(1024 * \count($this->earlier) + 144 * (\count($context->ancestryCuts['parentChain']) + \count($context->ancestryCuts['interfaces'])));
-        $owner = LayerRegistry::evaluate($this->earlier, $context)['established'][0] ?? null;
-        if ($owner === null) {
-            return false;
+        if ($this->optional !== null) {
+            return $this->placementAbsorption($context);
         }
+        $answers = LayerRegistry::evaluate($this->earlier, $context);
+        $owner = $answers['established'][0] ?? null;
+        if ($owner === null) {
+            if ($answers['undecided'] !== []) {
+                $this->placement['uncertainPrecedence'] = true;
+            }
+            return CriterionOutcome::DoesNotMatch;
+        }
+        $this->recordAbsorption($tuple, $context->fqn, $owner->layerName);
+        return CriterionOutcome::Matches;
+    }
+
+    /** A later certain match still takes the witness if every optional owner disappears. */
+    private function placementAbsorption(ClassContext $context): CriterionOutcome
+    {
+        $outcome = CriterionOutcome::DoesNotMatch;
+        foreach ($this->earlier as $layer) {
+            $membership = LayerCriteriaMatcher::reachMembership($context, $layer->membership);
+            if ($membership === CriterionOutcome::Matches && !isset($this->optional[$layer->name()])) {
+                return CriterionOutcome::Matches;
+            }
+            if ($membership !== CriterionOutcome::DoesNotMatch) {
+                $outcome = CriterionOutcome::Undecidable;
+            }
+        }
+        return $outcome;
+    }
+
+    /** @param array<string,string> $tuple */
+    private function recordAbsorption(array $tuple, string $fqn, string $layer): void
+    {
         $key = self::tupleKey($tuple);
         $this->work?->witnessGrowth(\count($this->absorbed));
         $this->absorbed[$key] = $tuple;
         $this->work?->witnessGrowth(
             \count($this->takers),
             \count($this->takers[$key] ?? []),
-            \count($this->takers[$key][$owner->layerName] ?? []),
+            \count($this->takers[$key][$layer] ?? []),
         );
-        $this->takers[$key][$owner->layerName][] = $context->fqn;
-
-        return true;
+        $this->takers[$key][$layer][] = $fqn;
     }
 
     /**
@@ -138,6 +170,7 @@ final class WitnessTally
             'exclude' => $this->exclude,
             'excluded' => array_values(self::sortTuplesLexicographically($this->excluded, $variables)),
             'absorbed' => $absorbed,
+            ...$this->placement,
         ];
     }
 

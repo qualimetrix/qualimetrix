@@ -210,6 +210,99 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsASecondTemplatePossibleWhenTheFirstMayLoseItsOnlyWitness(): void
+    {
+        $policy = [
+            'layers' => [
+                ['name' => 'first-{m}', 'patterns' => ['App\\{m}\\Witness*', 'App\\*\\WitnessA'], 'match' => 'all', 'exclude' => ['implements' => ['\\Trusted']]],
+                ['name' => 'region-{m}', 'patterns' => ['App\\{m}\\**', 'App\\*\\WitnessB'], 'match' => 'all'],
+                ['name' => 'orders', 'patterns' => ['App']],
+                ['name' => 'other', 'patterns' => ['**']],
+            ],
+            'required_roots' => ['src' => ['orders']],
+        ];
+        $this->checkWitnesses($policy, 'WitnessA', true);
+    }
+
+    #[Test]
+    public function itDoesNotAssumeATemplateExistsWhenAStaticLayerMayTakeItsWitness(): void
+    {
+        $policy = [
+            'layers' => [
+                ['name' => 'trusted', 'implements' => ['\\Trusted']],
+                ['name' => 'region-{m}', 'patterns' => ['App\\{m}\\**', 'App\\*\\WitnessB'], 'match' => 'all'],
+                ['name' => 'orders', 'patterns' => ['App']],
+                ['name' => 'other', 'patterns' => ['**']],
+            ],
+            'required_roots' => ['src' => ['orders']],
+        ];
+        $this->checkWitnesses($policy, 'WitnessB', false);
+    }
+
+    #[Test]
+    public function itKeepsTheOrdinaryAssignmentAndLetsAnIndependentWitnessSettlePlacement(): void
+    {
+        $section = [
+            'layers' => [
+                ['name' => 'trusted', 'implements' => ['\\Trusted']],
+                ['name' => 'region-{m}', 'patterns' => ['App\\{m}\\**', 'App\\*\\Witness*'], 'match' => 'all'],
+                ['name' => 'orders', 'patterns' => ['App']],
+            ],
+            'required_roots' => ['src' => ['orders']],
+        ];
+        $one = self::body('App\\Sales\\WitnessA', 'lib/A.php');
+        $two = self::body('App\\Sales\\WitnessB', 'lib/B.php');
+        $target = self::body('App\\Sales\\Target', 'src/Target.php');
+        $edge = Dependency::ofKind($one->declaration, new LogicalClassPath(SymbolPath::fromClassFqn('Unknown')), DependencyType::Extends, Location::none());
+        $evidence = new RequiredRootEvidence(['.' => true, 'src' => true], ['src/Target.php' => 'analyzed'], []);
+        $graph = AdjacencyGraphBuilder::builder()->build([$edge], [$one, $target])->graph;
+        $policy = new ArchitecturePolicy();
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section)));
+        $policy->prepare($graph, [$one->logical->symbolPath, $target->logical->symbolPath]);
+        $view = $policy->getPreparedConfiguration()?->get('default');
+        self::assertNotNull($view);
+        $class = $target->logical->symbolPath;
+        self::assertSame(['region-Sales'], $view->registry()->possibleOwners($class));
+        [$owners] = \Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding::placement($view, null);
+        self::assertSame(['region-Sales', 'orders'], $owners($class));
+        self::assertSame(['region-Sales'], $view->registry()->possibleOwners($class));
+        foreach ([[$one, $two], [$two, $one]] as $pair) {
+            $answer = $this->judge($section, $evidence, [$target, ...$pair], [$edge])->answers[0];
+            self::assertSame('evaluated', $answer['state']);
+            self::assertCount(1, $answer['breaches']);
+        }
+    }
+
+    /** @param array<string, mixed> $policy */
+    private function checkWitnesses(array $policy, string $child, bool $trustedFails): void
+    {
+        $a = self::body('App\\Sales\\WitnessA', 'lib/A.php');
+        $b = self::body('App\\Sales\\WitnessB', 'lib/B.php');
+        $target = self::body('App\\Sales\\Target', 'src/Target.php');
+        $first = self::body('Base', 'lib/First.php');
+        $second = self::body('Base', 'lib/Second.php');
+        $trusted = self::body('Trusted', 'lib/Trusted.php');
+        $parent = Dependency::ofKind(($child === 'WitnessA' ? $a : $b)->declaration, $first->logical, DependencyType::Extends, Location::none());
+        $implements = Dependency::ofKind($first->declaration, $trusted->logical, DependencyType::Implements, Location::none());
+        $evidence = new RequiredRootEvidence(['.' => true, 'src' => true], ['src/Target.php' => 'analyzed'], []);
+        $bodies = [$a, $b, $target, $trusted];
+        foreach ([
+            [[$first], [$parent, $implements], (int) $trustedFails],
+            [[$second], [$parent], (int) !$trustedFails],
+            [[$first, $second], [$parent, $implements], null],
+            [[$second, $first], [$parent, $implements], null],
+            [[], [$parent], null],
+        ] as [$bases, $edges, $errors]) {
+            $answer = $this->judge($policy, $evidence, [...$bodies, ...$bases], $edges)->answers[0];
+            self::assertSame($errors === null ? 'unjudged' : 'evaluated', $answer['state']);
+            self::assertCount($errors ?? 0, $answer['breaches']);
+            if ($errors === null) {
+                self::assertStringContainsString('region-Sales', $answer['reasons'][0]);
+            }
+        }
+    }
+
+    #[Test]
     public function itPreservesTheKnownAbsenceOfAParentWhenATraitIsDuplicated(): void
     {
         $file = 'src/O.php';

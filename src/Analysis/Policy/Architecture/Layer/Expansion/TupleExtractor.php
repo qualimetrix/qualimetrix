@@ -73,10 +73,11 @@ final class TupleExtractor
      *
      * @param (Closure(string, int): void)|null $reserveOne Template name and one-based position within this template.
      * @param list<LayerDefinition> $earlier Concrete layers of the declarations before this template.
+     * @param array<string,true>|null $optional Earlier optional instances for physical placement only.
      *
      * @return Observation
      */
-    public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null, array $earlier = []): array
+    public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null, array $earlier = [], ?array $optional = null): array
     {
         $budget = $classes->contextFactory->work;
 
@@ -87,6 +88,7 @@ final class TupleExtractor
             $budget === null ? null : new ExpansionWork($budget),
             $reserveOne,
             $earlier,
+            $optional,
         );
     }
 
@@ -102,6 +104,7 @@ final class TupleExtractor
      * @param iterable<ClassContext> $contexts Declaration contexts only, resolved lazily or already detached.
      * @param (Closure(string, int): void)|null $reserveOne
      * @param list<LayerDefinition> $earlier Concrete layers of the declarations before this template.
+     * @param array<string,true>|null $optional Earlier optional instances for physical placement only.
      *
      * @return Observation
      */
@@ -112,8 +115,9 @@ final class TupleExtractor
         ?ExpansionWork $work,
         ?Closure $reserveOne = null,
         array $earlier = [],
+        ?array $optional = null,
     ): array {
-        $tally = new WitnessTally($earlier, $work);
+        $tally = new WitnessTally($earlier, $work, $optional);
         $reserve = static function (int $position) use ($template, $reserveOne): void {
             $reserveOne?->__invoke($template->nameTemplate(), $position);
         };
@@ -124,8 +128,10 @@ final class TupleExtractor
                 continue;
             }
             $work?->precedence($earlier);
-            if (!$tally->absorbs($tuple, $context)) {
-                $tally->witness($tuple, $removed === CriterionOutcome::DoesNotMatch ? $positive : $removed, $reserve);
+            $absorbed = $tally->absorption($tuple, $context);
+            if ($absorbed !== CriterionOutcome::Matches) {
+                $uncertain = $removed === CriterionOutcome::Undecidable || $absorbed === CriterionOutcome::Undecidable;
+                $tally->witness($tuple, $uncertain ? CriterionOutcome::Undecidable : $positive, $reserve);
             }
         }
 

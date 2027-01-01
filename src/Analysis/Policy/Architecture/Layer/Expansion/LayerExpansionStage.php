@@ -71,6 +71,7 @@ final class LayerExpansionStage
     public function __construct(
         ?TupleExtractor $tupleExtractor = null,
         ?LayerInstantiator $layerInstantiator = null,
+        private readonly bool $placement = false,
     ) {
         $this->tupleExtractor = $tupleExtractor ?? new TupleExtractor();
         $this->layerInstantiator = $layerInstantiator ?? new LayerInstantiator();
@@ -175,7 +176,7 @@ final class LayerExpansionStage
                 continue;
             }
 
-            $observation = $this->tupleExtractor->collect($entry, $classes, $reserveOne, $expandedLayers);
+            $observation = $this->tupleExtractor->collect($entry, $classes, $reserveOne, $expandedLayers, $this->placement ? $provisionalLayers : null);
             ['tuples' => $tuples, 'provisional' => $provisional] = $observation;
             $templates = $templates->with($entry->nameTemplate(), $observation);
 

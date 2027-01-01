@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInt
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\UncontestedFacts;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -27,20 +28,27 @@ final readonly class ViewBinding
     public static function placement(ViewDefinition $view, ?UncontestedFacts $facts): array
     {
         $accepted = $view->registry();
-        if ($facts === null) {
+        $classes = $view->templates->placementClasses;
+        if ($facts === null && $classes === null) {
             return [$accepted->possibleOwners(...), \count($view->layers())];
         }
         $layers = $view->layers();
         $provisional = $accepted->provisionalLayers;
         if ($view->hasTemplates()) {
-            $facts->bindWitnesses($accepted->contextFactory);
-            $classes = new ClassSet($facts->universe, $facts->contexts);
+            if ($facts !== null) {
+                $facts->bindWitnesses($accepted->contextFactory);
+                $witnesses = new ClassSet($facts->universe, $facts->contexts);
+            } else {
+                \assert($classes !== null);
+                $witnesses = $classes();
+            }
             $input = [$view->name() => ['entries' => $view->entries(), 'path' => $view->sectionPath('layers')]];
-            $expanded = (new LayerExpansionStage())->expand($input, $classes, $accepted->expansionLimit)[$view->name()];
+            $expanded = (new LayerExpansionStage(placement: true))->expand($input, $witnesses, $accepted->expansionLimit)[$view->name()];
             // A changed witness can change the layer list even for other classes.
-            $isolated = new LayerRegistry($expanded->expandedLayers, $facts->contexts, $expanded->provisionalLayers);
+            $isolated = new LayerRegistry($expanded->expandedLayers, $witnesses->contextFactory, $expanded->provisionalLayers);
             return [$isolated->possibleOwners(...), \count($expanded->expandedLayers)];
         }
+        \assert($facts !== null);
         $isolated = new LayerRegistry($layers, $facts->contexts, $provisional);
         $owners = static fn(SymbolPath $class): array => ($facts->affects($class) ? $isolated : $accepted)->possibleOwners($class);
         return [$owners, \count($layers)];
@@ -111,15 +119,7 @@ final readonly class ViewBinding
             ? array_values($classUniverse)
             : iterator_to_array($classUniverse, false);
 
-        $work = $contextFactory->work;
-        if ($work !== null) {
-            $work->reserve($this->configured->count(), 12);
-            foreach ($this->configured->all() as $view) {
-                // expansionInputs builds the display path even for an empty expansion.
-                $work->bytes(32);
-                $work->bytes(\strlen($view->name()), 2);
-            }
-        }
+        $this->reserveInputs($contextFactory);
         $contextFactory->bindExternalSupertypeSource($install);
         $contextFactory->bindGraph($graph, $analysedClasses);
         $classes = new ClassSet($analysedClasses, $contextFactory);
@@ -127,13 +127,18 @@ final readonly class ViewBinding
         $expanded = $this->expansionStage->expand($configured->expansionInputs(), $classes, $configured->maxExpandedLayers);
         $prepared = [];
         $provisionalViews = [];
+        $replay = null;
         foreach ($configured->all() as $view) {
             $result = $expanded[$view->name()];
             if ($result->hasProvisionalTuples) {
                 $provisionalViews[$view->name()] = true;
             }
             $registry = new LayerRegistry($result->expandedLayers, $contextFactory, $result->provisionalLayers, $configured->maxExpandedLayers);
-            $prepared[] = $view->withExpansion($registry, $result->templates);
+            $templates = $result->templates;
+            if ($contextFactory->work === null && $view->declarations->requiredRoots->roots !== [] && ($templates->uncertainPrecedence || $result->hasProvisionalTuples)) {
+                $templates = $templates->forPlacement($replay ??= self::witnesses($classes));
+            }
+            $prepared[] = $view->withExpansion($registry, $templates);
         }
 
         return [$classes, new ViewSet(
@@ -144,5 +149,35 @@ final readonly class ViewBinding
             $configured->maxReachOutputBytes,
             $classes,
         ), $provisionalViews];
+    }
+
+    private function reserveInputs(ClassContextFactory $contextFactory): void
+    {
+        $work = $contextFactory->work;
+        if ($work === null) {
+            return;
+        }
+        $work->reserve($this->configured->count(), 12);
+        foreach ($this->configured->all() as $view) {
+            // expansionInputs builds the display path even for an empty expansion.
+            $work->bytes(32);
+            $work->bytes(\strlen($view->name()), 2);
+        }
+    }
+
+    /** @return Closure():ClassSet */
+    private static function witnesses(ClassSet $classes): Closure
+    {
+        return static function () use ($classes): ClassSet {
+            static $cached = null;
+            if ($cached === null) {
+                $contexts = new ClassContextFactory(ExpansionWork::placementBudget());
+                foreach ($classes as $class) {
+                    $contexts->reuseObserved($classes->contextFactory, $class);
+                }
+                $cached = new ClassSet($classes->classes, $contexts);
+            }
+            return $cached;
+        };
     }
 }
