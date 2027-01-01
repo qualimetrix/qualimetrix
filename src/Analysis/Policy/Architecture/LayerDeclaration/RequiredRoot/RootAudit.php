@@ -24,6 +24,7 @@ final class RootAudit
         private readonly LayerRegistry $registry,
         private readonly AnalysisContext $context,
         private readonly RootWork $work,
+        private readonly RootGaps $gaps,
     ) {}
 
     /**
@@ -36,8 +37,9 @@ final class RootAudit
         $findings = [];
         $index = null;
         $problem = null;
+        $gaps = new RootGaps($evidence->gaps ?? []);
         foreach ($views as $name => [$policy, $registry]) {
-            $audit = new self($policy, $registry, $context, $budget);
+            $audit = new self($policy, $registry, $context, $budget, $gaps);
             $audit->activate($name);
             if ($audit->answers === []) {
                 continue;
@@ -46,7 +48,7 @@ final class RootAudit
                 $problem = 'No final evidence for this graph.';
             } elseif ($problem === null) {
                 try {
-                    $index ??= new PhysicalDeclarations($context->dependencyGraph, $evidence, $budget);
+                    $index ??= new PhysicalDeclarations($context->dependencyGraph, $evidence, $budget, $gaps);
                     $audit->directories($evidence);
                     $audit->files($evidence, $index);
                 } catch (AssignmentLimit) {
@@ -75,7 +77,7 @@ final class RootAudit
     {
         foreach ($this->answers as $root => $answer) {
             $this->work->assignment->record([$root]);
-            $gap = PhysicalDeclarations::gap($evidence, $root);
+            $gap = $this->gaps->gap($root);
             if ($gap !== null) {
                 $answer->unknown("$root: $gap");
             } elseif (!isset($evidence->directories[$root])) {
@@ -96,7 +98,7 @@ final class RootAudit
         foreach ($evidence->files as $file => $state) {
             $this->work->assignment->record([$file]);
             $answer = $this->answers[$this->policy->deepestRoot($file)] ?? null;
-            if ($answer === null || PhysicalDeclarations::gap($evidence, $file) !== null) {
+            if ($answer === null || $this->gaps->gap($file) !== null) {
                 continue;
             }
             if ($state === 'analyzed') {
@@ -122,7 +124,7 @@ final class RootAudit
         foreach ($this->policy->exceptions as $file => $reason) {
             $answer = $this->answers[$this->policy->deepestRoot($file)] ?? null;
             if ($answer !== null) {
-                $answer->exception($file, $reason, RootExceptionStatus::forFile($this->context, $evidence, $file));
+                $answer->exception($file, $reason, RootExceptionStatus::forFile($this->context, $evidence, $file, $this->gaps));
             }
         }
         foreach ($this->answers as $answer) {

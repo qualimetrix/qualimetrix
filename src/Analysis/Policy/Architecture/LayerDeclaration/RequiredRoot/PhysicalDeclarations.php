@@ -19,7 +19,7 @@ final class PhysicalDeclarations
     /** @var array<int, LayerRegistry> */
     private array $registries = [];
 
-    public function __construct(DependencyFactsInterface $graph, RequiredRootEvidence $evidence, private readonly RootWork $budget)
+    public function __construct(DependencyFactsInterface $graph, RequiredRootEvidence $evidence, private readonly RootWork $budget, RootGaps $gaps)
     {
         $work = $budget->assignment;
         $seen = $conflicts = [];
@@ -29,7 +29,7 @@ final class PhysicalDeclarations
             $work->record([$file]);
             $work->path($path->logical);
             $name = strtolower($path->logical->toString());
-            if (isset($seen[$name]) || self::gap($evidence, $file) !== null) {
+            if (isset($seen[$name]) || $gaps->gap($file) !== null) {
                 $conflicts[$name] = true;
             }
             $seen[$name] = true;
@@ -42,18 +42,6 @@ final class PhysicalDeclarations
             }
         }
         $this->safe = $conflicts === [] ? null : new UncontestedFacts($graph, $conflicts, $budget);
-    }
-
-    public static function gap(RequiredRootEvidence $evidence, string $path): ?string
-    {
-        while (!isset($evidence->gaps[$path])) {
-            $slash = strrpos($path, '/');
-            if ($slash === false) {
-                return $evidence->gaps['.'] ?? null;
-            }
-            $path = substr($path, 0, $slash);
-        }
-        return $evidence->gaps[$path];
     }
 
     public function judge(LayerRegistry $registry, string $file, RootAnswer $answer): void

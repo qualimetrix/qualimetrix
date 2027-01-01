@@ -33,6 +33,8 @@ final class StaleRootException
     private const string UNIT = 'configured-root-exception';
 
     private bool $stopped = false;
+    private ?RequiredRootEvidence $survey = null;
+    private RootGaps $gaps;
 
     public function __construct(
         private readonly ChannelDeclaration $declaration,
@@ -75,7 +77,11 @@ final class StaleRootException
             $file = $site['file'];
             $key = OccurrenceKey::semantic('stale-root-exception', ['view' => $site['view'], 'root' => $site['root'], 'file' => $file]);
             $identity = PopulationIdentity::rootException($file, $site['option'], $key->value);
-            $status = RootExceptionStatus::forFile($context, $evidence, $file);
+            if ($this->survey !== $evidence || !isset($this->gaps)) {
+                $this->survey = $evidence;
+                $this->gaps = new RootGaps($evidence->gaps ?? []);
+            }
+            $status = RootExceptionStatus::forFile($context, $evidence, $file, $this->gaps);
             $admitted = $context->admit(self::PRODUCER, $channel, SymbolLevel::Project, $identity, $this->declaration, [
                 GateInput::context('preparedEvidenceAvailable', true),
                 GateInput::context('rootExceptionObserved', $status !== 'unknown'),

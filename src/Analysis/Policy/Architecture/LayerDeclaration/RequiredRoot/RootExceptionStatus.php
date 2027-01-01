@@ -11,10 +11,10 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 final class RootExceptionStatus
 {
     /** @return 'active'|'stale'|'unknown' */
-    public static function forFile(AnalysisContext $context, ?RequiredRootEvidence $evidence, string $file): string
+    public static function forFile(AnalysisContext $context, ?RequiredRootEvidence $evidence, string $file, RootGaps $gaps): string
     {
         if (!$context->collectionComplete || $context->projectScope->projectSourcesChanged()
-            || !isset($evidence->directories['.']) || PhysicalDeclarations::gap($evidence, $file) !== null) {
+            || !isset($evidence->directories['.']) || $gaps->gap($file) !== null) {
             return 'unknown';
         }
 
