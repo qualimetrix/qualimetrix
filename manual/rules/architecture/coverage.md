@@ -326,6 +326,13 @@ saved answers retain their original semantics.
 Rechecking headers also accounts for previously observed ancestors,
 interfaces and traits, including those outside the roots. Deep hierarchies
 and long names can exhaust the byte allowance before the work-unit limit.
+Even a reference outside a required root can trigger a project-wide search
+for affected classes. A template can also require rebuilding all witnesses.
+If the shared allowance runs out, unfinished placements remain unjudged,
+including those in other views. Use `--strict-policy` in CI to fail when
+proof is incomplete. An ordinary run can exit successfully if no breach
+was established before the limit.
+
 The check uses only package facts already read during ordinary analysis.
 For example, finding `__toString()` in one trait can stop an earlier search
 before it reaches a second installed trait. If the first trait is disputed,
