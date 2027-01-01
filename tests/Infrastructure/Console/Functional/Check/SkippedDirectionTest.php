@@ -79,6 +79,7 @@ final class SkippedDirectionTest extends TestCase
         self::assertStringNotContainsString('evidence:', $text);
         $refusal = json_decode($this->check('json', 3, '--strict-policy'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertArrayHasKey('error', $refusal);
+        self::assertStringContainsString($disabled['obligations'][0]['reasons'][0], $refusal['error']);
         self::assertArrayNotHasKey('policy', $refusal);
     }
 
@@ -117,7 +118,16 @@ final class SkippedDirectionTest extends TestCase
         self::assertSame('rules.architecture.direction-use: false', $producer['statement']);
         self::assertStringContainsString('disabled.yaml', $producer['layer']);
         self::assertStringContainsString($next, $producer['layer']);
-        self::assertGreaterThan(256, \strlen($producer['statement'] . ' (' . $producer['layer'] . ')'));
+        $cause = $producer['statement'] . ' (' . $producer['layer'] . ')';
+        self::assertGreaterThan(256, \strlen($cause));
+
+        $refusal = json_decode($this->check('json', 3, '--strict-policy'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertArrayNotHasKey('policy', $refusal);
+        self::assertSame(1, substr_count($refusal['error'], $cause), $refusal['error']);
+        self::assertStringNotContainsString('--format=suppressed', $refusal['error']);
+        foreach ($policy['obligations'] as $row) {
+            self::assertSame(1, substr_count($refusal['error'], $row['key']));
+        }
     }
 
     /** @return array<string, mixed> */
