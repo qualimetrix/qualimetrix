@@ -299,14 +299,21 @@ Replay has its own cumulative count across views. It starts only for roots
 with named declarations. If expansion fails, the check still evaluates
 static criteria against verified facts and retains independent breaches.
 The extra pass over template witnesses can examine classes outside the
-roots. Without conflicting declarations it has a separate allowance of
+roots. When it can reuse ordinary class facts, it has a separate allowance of
 4,000,000 work units and 128 MiB. Exhausting it leaves direct assignments
-available. With conflicting declarations, rebuilding the evidence consumes
+available. Rebuilding class facts for placement consumes
 the shared placement budget. When several views share a limit, their order
 can affect which answers finish. A fallback scan of static criteria has
 4,096 units per declaration. An unfinished scan leaves that decision open.
 
-Rechecking disputed headers also accounts for previously observed ancestors,
+Placement rebuilds facts when declarations conflict, a project type shares
+a PHP built-in name, or a reference in an installed package needs the
+canonical spelling of a built-in or project type. This affects only the live
+root check. If a trait might supply `__toString()`, a project declaration of
+`Stringable` can also make its parent interfaces possible. Independently
+proven relationships still count.
+
+Rechecking headers also accounts for previously observed ancestors,
 interfaces and traits, including those outside the roots. Deep hierarchies
 and long names can exhaust the byte allowance before the work-unit limit.
 The check uses only package facts already read during ordinary analysis.
