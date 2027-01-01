@@ -46,12 +46,40 @@ final readonly class ViewBinding
             $expanded = (new LayerExpansionStage(placement: true))->expand($input, $witnesses, $accepted->expansionLimit)[$view->name()];
             // A changed witness can change the layer list even for other classes.
             $isolated = new LayerRegistry($expanded->expandedLayers, $witnesses->contextFactory, $expanded->provisionalLayers);
-            return [$isolated->possibleOwners(...), \count($expanded->expandedLayers)];
+            $owners = static fn(SymbolPath $class): array => self::placementOwners($isolated, $class, $expanded->conditionalOwners);
+            return [$owners, \count($expanded->expandedLayers)];
         }
         \assert($facts !== null);
         $isolated = new LayerRegistry($layers, $facts->contexts, $provisional);
         $owners = static fn(SymbolPath $class): array => ($facts->affects($class) ? $isolated : $accepted)->possibleOwners($class);
         return [$owners, \count($layers)];
+    }
+
+    /**
+     * On reaching its own certain witness instance the class cannot fall through.
+     * Keep all earlier contenders, including siblings of the same template.
+     *
+     * @param array<string,string> $conditional
+     *
+     * @return non-empty-list<string|null>
+     */
+    private static function placementOwners(LayerRegistry $registry, SymbolPath $class, array $conditional): array
+    {
+        $owners = $registry->possibleOwners($class);
+        if ($conditional === [] || \count($owners) === 1) {
+            return $owners;
+        }
+        $factory = $registry->contextFactory;
+        $fqn = $factory->build($class)->fqn;
+        if (!isset($conditional[$fqn])) {
+            return $owners;
+        }
+        $last = array_search($conditional[$fqn], $owners, true);
+        if ($last === false || $last + 1 === \count($owners)) {
+            return $owners;
+        }
+        $factory->work?->reserve($last + 1, upcoming: 256 + 32 * ($last + 1));
+        return \array_slice($owners, 0, $last + 1);
     }
 
     public function __construct(

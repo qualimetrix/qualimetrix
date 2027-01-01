@@ -60,6 +60,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  * parallel-collection-sensitive.
  *
  * @phpstan-import-type Observation from WitnessTally
+ * @phpstan-import-type Precedence from WitnessTally
  *
  * @qmx-threshold coupling.instability 0.833334 -- Both live and restored contexts use the same criteria and exclusion logic to determine witnesses.
  */
@@ -73,11 +74,11 @@ final class TupleExtractor
      *
      * @param (Closure(string, int): void)|null $reserveOne Template name and one-based position within this template.
      * @param list<LayerDefinition> $earlier Concrete layers of the declarations before this template.
-     * @param array<string,true>|null $optional Earlier optional instances for physical placement only.
+     * @param Precedence|null $precedence Earlier instances for physical placement only.
      *
      * @return Observation
      */
-    public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null, array $earlier = [], ?array $optional = null): array
+    public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null, array $earlier = [], ?array $precedence = null): array
     {
         $budget = $classes->contextFactory->work;
 
@@ -88,7 +89,7 @@ final class TupleExtractor
             $budget === null ? null : new ExpansionWork($budget),
             $reserveOne,
             $earlier,
-            $optional,
+            $precedence,
         );
     }
 
@@ -104,7 +105,7 @@ final class TupleExtractor
      * @param iterable<ClassContext> $contexts Declaration contexts only, resolved lazily or already detached.
      * @param (Closure(string, int): void)|null $reserveOne
      * @param list<LayerDefinition> $earlier Concrete layers of the declarations before this template.
-     * @param array<string,true>|null $optional Earlier optional instances for physical placement only.
+     * @param Precedence|null $precedence Earlier instances for physical placement only.
      *
      * @return Observation
      */
@@ -115,9 +116,9 @@ final class TupleExtractor
         ?ExpansionWork $work,
         ?Closure $reserveOne = null,
         array $earlier = [],
-        ?array $optional = null,
+        ?array $precedence = null,
     ): array {
-        $tally = new WitnessTally($earlier, $work, $optional);
+        $tally = new WitnessTally($earlier, $work, $precedence);
         $reserve = static function (int $position) use ($template, $reserveOne): void {
             $reserveOne?->__invoke($template->nameTemplate(), $position);
         };
@@ -129,10 +130,11 @@ final class TupleExtractor
             }
             $work?->precedence($earlier);
             $absorbed = $tally->absorption($tuple, $context);
-            if ($absorbed !== CriterionOutcome::Matches) {
-                $uncertain = $removed === CriterionOutcome::Undecidable || $absorbed === CriterionOutcome::Undecidable;
-                $tally->witness($tuple, $uncertain ? CriterionOutcome::Undecidable : $positive, $reserve);
+            if ($absorbed === CriterionOutcome::Matches) {
+                continue;
             }
+            $own = $removed === CriterionOutcome::DoesNotMatch ? $positive : $removed;
+            $tally->witness($tuple, $own, $reserve, $absorbed, $template->nameTemplate, $context->fqn);
         }
 
         return $tally->observation($template->variables());

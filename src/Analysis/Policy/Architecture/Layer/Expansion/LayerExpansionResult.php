@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 /**
  * Output of {@see LayerExpansionStage::expand()}.
  *
- * Carries three observations per view:
+ * Carries observations per view:
  *
  * 1. {@see expandedLayers} — the fully resolved declaration-order list of
  *    {@see LayerDefinition} instances that {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry}
@@ -24,6 +24,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
  *
  * 3. {@see hasProvisionalTuples} — at least one instance lacks a certain
  *    witness, so movement comparison cannot rely on this view's precedence.
+ * 4. {@see conditionalOwners} — only for root placement, the instance a class
+ *    itself guarantees if it reaches that template.
  *
  * Consumed by
  * {@see \Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy::prepare()}
@@ -40,11 +42,13 @@ final readonly class LayerExpansionResult
     /**
      * @param list<LayerDefinition> $expandedLayers
      * @param array<string,true> $provisionalLayers Concrete names lacking a certain witness.
+     * @param array<string,string> $conditionalOwners Class FQN => concrete instance name.
      */
     public function __construct(
         public array $expandedLayers,
         public TemplateEvidence $templates = new TemplateEvidence(),
         public array $provisionalLayers = [],
+        public array $conditionalOwners = [],
     ) {
         $this->hasProvisionalTuples = $provisionalLayers !== [];
     }

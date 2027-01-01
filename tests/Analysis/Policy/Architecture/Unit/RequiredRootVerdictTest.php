@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
@@ -207,6 +208,82 @@ final class RequiredRootVerdictTest extends TestCase
         $absorbed = $this->judge($policy, $evidence, [$order, $a, $b], [$parent, $trusted]);
         self::assertSame(1, $absorbed->unjudged);
         self::assertStringContainsString('region-Orders', $absorbed->answers[0]['reasons'][0]);
+    }
+
+    /** @return iterable<string, array{list<array<string,mixed>>, list<string>, list<string>}> */
+    public static function conditionalOwners(): iterable
+    {
+        $trusted = ['name' => 'trusted', 'implements' => ['\\Trusted']];
+        $region = ['name' => 'region-{m}', 'patterns' => ['App\\{m}\\**']];
+        $late = ['name' => 'late-{m}', 'patterns' => ['App\\{m}\\Target']];
+        $uncertain = ['implements' => ['\\Special']];
+        $excluded = ['exclude' => ['suffix' => ['Target']]];
+        $uncertainExclude = ['exclude' => $uncertain];
+        $uncertainOwn = ['match' => 'all'] + $uncertain;
+        yield 'self witness' => [[$trusted, $region], ['orders'], ['trusted', 'region-Sales']];
+        yield 'allowed early outcome' => [[$trusted, $region], ['trusted'], ['trusted', 'region-Sales']];
+        yield 'excluded witness' => [[$trusted, $region + $excluded], ['orders'], ['trusted', 'orders']];
+        yield 'unknown exclusion' => [[$trusted, $region + $uncertainExclude], ['orders'], ['trusted', 'region-Sales', 'orders']];
+        yield 'unknown positive' => [[$trusted, $region + $uncertainOwn], ['orders'], ['trusted', 'region-Sales', 'orders']];
+        yield 'earlier exclusion uncertain' => [[['name' => 'early', 'patterns' => ['App\\Sales'], 'exclude' => $uncertain], $region], ['orders'], ['early', 'region-Sales']];
+        yield 'self witness excludes later template' => [[$trusted, $region, $late], ['orders'], ['trusted', 'region-Sales']];
+        yield 'late self witness after uncertain exclusion' => [[$trusted, $region + $uncertainExclude, $late], ['orders'], ['trusted', 'region-Sales', 'late-Sales']];
+        yield 'late self witness after uncertain positive' => [[$trusted, $region + $uncertainOwn, $late], ['orders'], ['trusted', 'region-Sales', 'late-Sales']];
+        yield 'no certain witness' => [[$trusted, $region + $uncertainOwn, $late + ['exclude' => ['implements' => ['\\Restricted']]]], ['orders'], ['trusted', 'region-Sales', 'late-Sales', 'orders']];
+    }
+
+    /**
+     * @param list<array<string,mixed>> $layers
+     * @param list<string> $allowed
+     * @param list<string> $owners
+     */
+    #[Test]
+    #[DataProvider('conditionalOwners')]
+    public function itCorrelatesTheWitnessWithTheClassReachingItsTemplate(array $layers, array $allowed, array $owners): void
+    {
+        $section = [
+            'layers' => [...$layers, ['name' => 'orders', 'patterns' => ['App']], ['name' => 'other', 'patterns' => ['**']]],
+            'required_roots' => ['src' => $allowed],
+        ];
+        $target = self::body('App\\Sales\\Target', 'src/Target.php');
+        $a = self::body('Base', 'lib/A.php');
+        $b = self::body('Base', 'lib/B.php');
+        $parent = Dependency::ofKind($target->declaration, $a->logical, DependencyType::Extends, Location::none());
+        $implements = Dependency::ofKind($a->declaration, new LogicalClassPath(SymbolPath::fromClassFqn('Trusted')), DependencyType::Implements, Location::none());
+        $evidence = new RequiredRootEvidence(['.' => true, 'src' => true], ['src/Target.php' => 'analyzed'], []);
+        foreach ([[$a, $b], [$b, $a], []] as $bases) {
+            $answer = $this->judge($section, $evidence, [$target, ...$bases], $bases === [] ? [$parent] : [$parent, $implements])->answers[0];
+            $mixed = array_intersect($owners, $allowed) !== [];
+            self::assertSame($mixed ? 'unjudged' : 'evaluated', $answer['state']);
+            self::assertCount($mixed ? 0 : 1, $answer['breaches']);
+            $message = $mixed ? $answer['reasons'][0] : $answer['breaches'][0]['message'];
+            self::assertStringContainsString('ownership [' . implode(', ', $owners) . ']', $message);
+        }
+    }
+
+    #[Test]
+    public function itPreventsAClaimedWitnessFromCreatingALaterTemplateForAnotherClass(): void
+    {
+        $section = [
+            'layers' => [
+                ['name' => 'trusted', 'implements' => ['\\Trusted']],
+                ['name' => 'first-{m}', 'patterns' => ['App\\{m}\\Witness*']],
+                ['name' => 'late-{m}', 'patterns' => ['App\\{m}\\**', 'App\\*\\WitnessA'], 'match' => 'all'],
+                ['name' => 'orders', 'patterns' => ['App']],
+            ],
+            'required_roots' => ['src' => ['orders']],
+        ];
+        $witness = self::body('App\\Sales\\WitnessA', 'lib/A.php');
+        $target = self::body('App\\Sales\\Target', 'src/Target.php');
+        $edge = Dependency::ofKind($witness->declaration, new LogicalClassPath(SymbolPath::fromClassFqn('Unknown')), DependencyType::Extends, Location::none());
+        $evidence = new RequiredRootEvidence(['.' => true, 'src' => true], ['src/Target.php' => 'analyzed'], []);
+        $answer = $this->judge($section, $evidence, [$witness, $target], [$edge])->answers[0];
+        self::assertSame('evaluated', $answer['state']);
+        self::assertSame([], $answer['breaches']);
+        $section['layers'][1]['exclude'] = ['implements' => ['\\Special']];
+        $answer = $this->judge($section, $evidence, [$witness, $target], [$edge])->answers[0];
+        self::assertSame('unjudged', $answer['state']);
+        self::assertStringContainsString('ownership [late-Sales, orders]', $answer['reasons'][0]);
     }
 
     #[Test]

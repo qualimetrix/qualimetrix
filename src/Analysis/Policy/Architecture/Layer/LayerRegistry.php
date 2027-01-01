@@ -305,7 +305,7 @@ final class LayerRegistry
     }
 
     /**
-     * Reach alone treats provisional instances as optional. A final null
+     * Reach and placement treat provisional instances as optional. A final null
      * includes the possibility of no owner. A singleton proves the answer.
      *
      * @return non-empty-list<string|null>

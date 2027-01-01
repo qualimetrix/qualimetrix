@@ -159,6 +159,7 @@ final class LayerExpansionStage
         $expandedLayers = [];
         $templates = new TemplateEvidence();
         $provisionalLayers = [];
+        $conditionalOwners = [];
         /** @var array<string, LayerDefinition|TemplateLayerDefinition> */
         $seenNames = [];
 
@@ -176,7 +177,14 @@ final class LayerExpansionStage
                 continue;
             }
 
-            $observation = $this->tupleExtractor->collect($entry, $classes, $reserveOne, $expandedLayers, $this->placement ? $provisionalLayers : null);
+            $observation = $this->tupleExtractor->collect(
+                $entry,
+                $classes,
+                $reserveOne,
+                $expandedLayers,
+                $this->placement ? ['optional' => $provisionalLayers, 'conditional' => $conditionalOwners] : null,
+            );
+            self::retainWitnesses($conditionalOwners, $observation, $work?->checkpoint);
             ['tuples' => $tuples, 'provisional' => $provisional] = $observation;
             $templates = $templates->with($entry->nameTemplate(), $observation);
 
@@ -190,7 +198,20 @@ final class LayerExpansionStage
             }
         }
 
-        return new LayerExpansionResult($expandedLayers, $templates, $provisionalLayers);
+        return new LayerExpansionResult($expandedLayers, $templates, $provisionalLayers, $conditionalOwners);
+    }
+
+    /**
+     * @param array<string,string> $owners
+     * @param array{conditional?:array<string,string>} $observation
+     * @param (Closure(int):void)|null $checkpoint
+     */
+    private static function retainWitnesses(array &$owners, array $observation, ?Closure $checkpoint): void
+    {
+        foreach ($observation['conditional'] ?? [] as $fqn => $name) {
+            $checkpoint?->__invoke(1024 + 80 * \count($owners));
+            $owners[$fqn] = $name;
+        }
     }
 
     /**

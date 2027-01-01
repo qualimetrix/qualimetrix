@@ -81,6 +81,23 @@ final class LayerExpansionStageTest extends TestCase
     }
 
     #[Test]
+    public function itReservesTheConditionalOwnerNameAndIndexGrowthBeforeRecordingIt(): void
+    {
+        $template = 'region-{m}-{m}';
+        $class = 'App\\Sales\\Target';
+        $nameBound = \strlen($template) + 2 * \strlen($class);
+        $cost = 3 * $nameBound + \strlen($class);
+        $peak = 0;
+        $work = new AssignmentWork(1, $cost, static function (int $upcoming) use (&$peak): void {
+            $peak = $upcoming;
+        });
+        (new ExpansionWork($work))->conditional($template, $class, 8);
+        self::assertGreaterThanOrEqual(AssignmentWork::growth(8) + $nameBound, $peak);
+        $this->expectException(AssignmentLimit::class);
+        (new ExpansionWork(new AssignmentWork(1, $cost - 1)))->conditional($template, $class, 8);
+    }
+
+    #[Test]
     public function itPrepaysOneValidationMessageForTheExpandedNameOnly(): void
     {
         $pattern = 'App\{m}\{n}\**';

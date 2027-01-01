@@ -77,6 +77,15 @@ final readonly class ExpansionWork
         $this->work->growing($count);
     }
 
+    /** Reserve the extra substitution and the per-template index before retaining a conditional witness. */
+    public function conditional(string $template, string $fqn, int $count): void
+    {
+        $length = \strlen($template) + substr_count($template, '{') * \strlen($fqn);
+        $this->work->bytes($length, 3);
+        $this->work->bytes(\strlen($fqn));
+        $this->work->reserve(1, upcoming: 1024 + 3 * $length + AssignmentWork::growth($count));
+    }
+
     /** @param list<LayerDefinition> $earlier Every earlier layer is asked about each witness. */
     public function precedence(array $earlier): void
     {
