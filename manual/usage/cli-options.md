@@ -1394,6 +1394,7 @@ only `snapshot:export` accepts `-f` for `--format`.
 | `snapshot:prune`                                             | Keep pins and the latest five unpinned snapshots per scope.                                                                                                         |
 | `snapshot:show [id]`                                         | Inspect scope, counts, views and failures.                                                                                                                          |
 | `snapshot:validate ID`                                       | [Check saved evidence in depth](snapshots.md#validation) offline. The limit shortens the lists of views and failures. Validation always covers the entire snapshot. |
+| `snapshot:batch ID --ask=JSON`                               | [Ask several questions offline](snapshots.md#batch) with one fixed ID. `--limit` applies separately to each answer.                                                 |
 | `snapshot:diff <a> <b>`                                      | Compare two fixed IDs, from a to b.                                                                                                                                 |
 | `snapshot:metrics:show <subject> --snapshot=ID`              | [Read saved values](snapshots.md#saved-measurements) for one canonical subject.                                                                                     |
 | `snapshot:metrics:rank <metric> --level=LEVEL --snapshot=ID` | [Rank saved values](snapshots.md#saved-measurements). Optional `--min=N`; for class declarations choose `--consumers=VIEW` or `--marked=VIEW`.                      |
@@ -1433,25 +1434,25 @@ Combining fixed IDs with live paths or freshness flags exits 3.
 namespace segments. `--view` filters only the query; `check` still evaluates
 all configured views for the selected rules.
 
-| Option                       | Description                                                                                                                                               |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--snapshot=ID`              | Graph and view queries: read this snapshot instead of the current one; no analysis runs. `snapshot:show` and `snapshot:export` take the ID as an argument |
-| `--verify`                   | Hash every file when checking whether the snapshot is current                                                                                             |
-| `--no-refresh`               | Refuse with exit 3 when the snapshot is missing or stale, instead of building it                                                                          |
-| `--path=PATH`                | Analysis path of a live read, for `snapshot:export` and `snapshot:views:assignment` (repeatable)                                                          |
-| `--limit=N`                  | Entries per list, 50 by default                                                                                                                           |
-| `--pin=NAME`                 | `snapshot:create`: keep the snapshot under a label; pruning leaves it                                                                                     |
-| `--depth=N`                  | `deps`, `dependents`: number of hops, 1 by default                                                                                                        |
-| `--kind=KIND`                | `deps`, `dependents`: follow only this kind of dependency, such as `extends`, `new` or `type_hint`; an unknown kind is refused with the full list         |
-| `--group-by=GROUPS`          | `deps`, `dependents`: `namespace:N` or `view:NAME`; `edges`: `namespace:N`                                                                                |
-| `--max-paths=N`              | `path`: number of shortest paths, 1 by default                                                                                                            |
-| `--from=GROUP`, `--to=GROUP` | `edges`: the two groups; name both, or neither for the matrix of all groups. Needs `--view` or `--group-by`                                               |
-| `--view=NAME`                | `edges`, `unreached`, `views:assignment`, `views:explain` (required): the architecture view                                                               |
-| `--level=LEVEL`              | `cycles`: `class` (default), `view:NAME` or `namespace:N`                                                                                                 |
-| `--propose-cut=GROUP`        | `cycles`: [propose links to remove](snapshots.md#cycle-cut) in the group’s component at view or namespace level                                           |
-| `--by=KIND`                  | `consumers`: `entry-point` (default), `class` or `view:NAME`                                                                                              |
-| `--transitive`               | `consumers`: indirect consumers too, also through interfaces                                                                                              |
-| `--max-reach-work=N`         | `consumers`, `unreached`: work limit of this answer                                                                                                       |
+| Option                       | Description                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--snapshot=ID`              | Graph and view queries: read this snapshot instead of the current one; no analysis runs. Metric queries require this option.                      |
+| `--verify`                   | Hash every file when checking whether the snapshot is current                                                                                     |
+| `--no-refresh`               | Refuse with exit 3 when the snapshot is missing or stale, instead of building it                                                                  |
+| `--path=PATH`                | Analysis path of a live read, for `snapshot:export` and `snapshot:views:assignment` (repeatable)                                                  |
+| `--limit=N`                  | Entries per list, 50 by default                                                                                                                   |
+| `--pin=NAME`                 | `snapshot:create`: keep the snapshot under a label; pruning leaves it                                                                             |
+| `--depth=N`                  | `deps`, `dependents`: number of hops, 1 by default                                                                                                |
+| `--kind=KIND`                | `deps`, `dependents`: follow only this kind of dependency, such as `extends`, `new` or `type_hint`; an unknown kind is refused with the full list |
+| `--group-by=GROUPS`          | `deps`, `dependents`: `namespace:N` or `view:NAME`; `edges`: `namespace:N`                                                                        |
+| `--max-paths=N`              | `path`: number of shortest paths, 1 by default                                                                                                    |
+| `--from=GROUP`, `--to=GROUP` | `edges`: the two groups; name both, or neither for the matrix of all groups. Needs `--view` or `--group-by`                                       |
+| `--view=NAME`                | `edges`, `unreached`, `views:assignment`, `views:explain` (required): the architecture view                                                       |
+| `--level=LEVEL`              | `cycles`: `class` (default), `view:NAME` or `namespace:N`                                                                                         |
+| `--propose-cut=GROUP`        | `cycles`: [propose links to remove](snapshots.md#cycle-cut) in the group’s component at view or namespace level                                   |
+| `--by=KIND`                  | `consumers`: `entry-point` (default), `class` or `view:NAME`                                                                                      |
+| `--transitive`               | `consumers`: indirect consumers too, also through interfaces                                                                                      |
+| `--max-reach-work=N`         | `consumers`, `unreached`: work limit of this answer                                                                                               |
 
 #### snapshot:export { #snapshot-export }
 <!-- man: command snapshot:export -->

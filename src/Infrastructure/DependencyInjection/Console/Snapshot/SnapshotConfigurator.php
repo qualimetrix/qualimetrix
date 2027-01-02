@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\DependencyInjection\Console\Snapshot;
 
 use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotBatchCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
@@ -24,6 +25,7 @@ final class SnapshotConfigurator
 
     private static function history(ContainerBuilder $container): void
     {
+        $container->register(SnapshotBatchCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotCreateCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotListCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotPruneCommand::class)->setAutowired(true)->setPublic(true);

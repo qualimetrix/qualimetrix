@@ -105,6 +105,9 @@ everything the tool can do. Check `bin/qmx rules` for registered IDs and the
   and ranking (`snapshot:metrics:show`, `snapshot:metrics:rank`, including distinct
   consumer layers and marked directions), dependency queries,
   group cycle cut proposals, comparison and graph export, HTML and machine-readable reports.
+  Use `snapshot:batch ID` for summaries, direct dependencies and metrics in one
+  offline read. Use `snapshot:validate ID` to check the full payload before
+  relying on fixed query answers.
 
 ## Backward Compatibility Policy
 

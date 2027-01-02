@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
-/** One line per class pair and file: endpoints, then every line with its dependency kind. */
+/** Shared link and neighbor rendering for graph questions and fixed batches. */
 final class LinkText
 {
     /**
@@ -69,5 +69,43 @@ final class LinkText
     {
         return (($row['uncertain'] ?? false) === true ? '  uncertain' : '')
             . (($row['provisional'] ?? false) === true ? '  provisional' : '');
+    }
+
+    /**
+     * Only a grouped answer carries assignment doubts, so their presence tells the two forms apart.
+     *
+     * @param array<string,mixed> $answer
+     * @param 'dependencies'|'dependents' $subject
+     *
+     * @return iterable<string>
+     */
+    public static function neighbors(array $answer, string $subject): iterable
+    {
+        $grouped = \array_key_exists('uncertain', $answer);
+        if ($answer['items'] === []) {
+            yield "No $subject.";
+        }
+        foreach ($answer['items'] as $group) {
+            if ($grouped) {
+                yield PlainText::layer($group['name']);
+            }
+            yield from self::members($group, $grouped ? '  ' : '');
+        }
+        yield from PlainText::truncated($grouped ? 'groups' : 'classes', \count($answer['items']), $answer['omitted']);
+        yield from PlainText::doubts($answer);
+    }
+
+    /**
+     * @param array<string,mixed> $group
+     *
+     * @return iterable<string>
+     */
+    private static function members(array $group, string $indent): iterable
+    {
+        foreach ($group['members'] as $member) {
+            yield from self::lines($member['sites'], $indent, $member['depth'] === 1 ? '' : '  depth ' . $member['depth']);
+            yield from PlainText::truncated('sites', \count($member['sites']), $member['omitted'], $indent . '  ');
+        }
+        yield from PlainText::truncated('classes', \count($group['members']), $group['omitted'], $indent);
     }
 }

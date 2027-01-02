@@ -96,9 +96,15 @@ without views. Old pins stay in history. Read an old ID with the creating
 build or run `snapshot:create` on the original inputs to get a new ID.
 
 QMX checks each candidate in depth before publication, including live
-refreshes. Ordinary reads check identity, build, checksum, schema and the
-records needed for the answer. A contradiction with a recomputed checksum
-can pass an ordinary read. `snapshot:validate` independently checks database
+refreshes. With a fixed ID, `snapshot:show`, graph, view and metric queries
+and `snapshot:batch` copy the held file and check its framing, terminal
+metadata checksum, project, ID, build, exact schema, bounds and records
+needed for the answer. They skip the full payload checksum. Damage to unused
+data or a changed value of the same size that still looks valid can go unnoticed.
+
+Export, `snapshot:diff`, live reuse and `snapshot:validate` also verify the
+full payload checksum. For an independent check, run `snapshot:validate ID`
+before relying on saved evidence. This command checks database
 integrity, recorded inputs, graph, summaries and numeric relationships,
 recomputes layer assignments and entry point matches and checks alternatives.
 A checksum cannot establish who produced the evidence.
@@ -109,6 +115,49 @@ namespaces of recorded classes and callables with their named ancestors.
 It cannot always identify a missing namespace without surviving declarations,
 recover a missing callable, reproduce arbitrary formulas or identify every
 subject behind a count with only sample cases.
+
+## Ask several questions with `snapshot:batch` and `--ask` { #batch }
+<!-- man: command snapshot:batch -->
+
+Use `snapshot:batch` to open one fixed ID once, without reading sources or
+refreshing history. For example, inspect a class and rank it alongside its
+peers. Substitute names and views from your snapshot. Double each backslash
+inside a JSON string.
+
+```bash
+vendor/bin/qmx snapshot:batch "$id" --format=json --limit=10 \
+  --ask='["show"]' \
+  --ask='["deps","App\\Invoice"]' \
+  --ask='["metrics:show","declaration:class:App\\Invoice@src/Invoice.php"]' \
+  --ask='["metrics:rank","complexity.wmc","class","min=30","consumers=default"]' \
+  --ask='["metrics:rank","complexity.wmc","class","marked=namespaces"]'
+```
+
+Supply 1–32 `--ask` values, each a JSON array of nonblank strings up to
+16 KiB **per encoded array**. These are the only forms:
+
+- `["show"]` returns the summary.
+- `["deps","FQN"]` lists direct outgoing dependencies (one hop).
+- `["metrics:show","SUBJECT"]` reads an exact canonical subject.
+- `["metrics:rank","KEY","LEVEL"]` accepts optional strings `min=N` and
+  either `consumers=VIEW` or `marked=VIEW` under the [ranking rules](#saved-measurements).
+  Each option may appear once per question.
+
+Set `--cache-dir`, `--format` and `--limit` on the command. The limit
+applies to each question (default 50 per list). Questions cannot override
+command options, supply analysis paths, run validation or write files.
+
+Text prints the individual answers in order, including repeats. JSON returns
+`meta`, `id`, `complete` and an ordered `answers` array. Each entry is the
+standalone JSON response with its own metadata, status and precision details
+where applicable. `complete` describes collection: an incomplete snapshot
+can still yield answers with a warning (exit 0).
+
+QMX buffers all answers before printing. The sum of their standalone sizes
+in the selected format, including each final LF and excluding the batch
+wrapper, must fit in 16 MiB. Reduce `--limit` or split the request if needed.
+An invalid question (numbered from 1), a size violation or a snapshot read
+failure stops the batch with exit 3 and no partial answers.
 
 ## Saved measurements { #saved-measurements }
 <!-- man: command snapshot:metrics:show -->
@@ -187,7 +236,7 @@ Ranking by consumer layers took 1.51 s and listing marked sources took
 
 These are medians of three interleaved runs on macOS with PHP 8.6.1,
 512 MiB, default workers and JSON output (`--limit=500` for metrics).
-Allow temporary space for a verified copy of each input image, two for
+Allow temporary space for a private copy of each input image, two for
 a comparison. Measure your own project before choosing how often to save.
 
 ## Freshness
@@ -594,7 +643,8 @@ Call `CurrentSnapshot::fixed($files, $id, $build, $limits)` on that instance:
   `SnapshotSession::limits()` from the same QMX installation that created the
   snapshot. A snapshot of another build is refused as incompatible.
 
-The returned `SnapshotSelection` exposes `summary` and `graph()`. Read
+`fixed()` verifies the full payload checksum, including when you only need
+the summary. The returned `SnapshotSelection` exposes `summary` and `graph()`. Read
 `complete`, `failures` and `coverage` from `export()`. For live reuse,
 `CurrentSnapshot::select()` also requires the run configuration, capture
 scope, freshness mode and a separate `Closure(int, int): void` to register
@@ -608,10 +658,28 @@ iterator can each keep the private copy open. Release all references when
 done; no explicit close is required. For independent validation, call
 `CurrentSnapshot::validate($files, $id, $build, $limits)` for a `ValidationSummary`.
 
+For several questions on one private copy, call
+`CurrentSnapshot::questions($files, $id, $build, $limits, $read)` with a
+`Closure` accepting `Analysis\Snapshot\Contract\Storage\FixedQuestions`.
+Use its public `summary` array and these methods inside the callback only:
+
+- `ask(string $question, array $arguments, int $limit): array` for graph and
+  view queries, with the same arguments as `SnapshotSelection::ask()`;
+- `metricShow(string $subject, int $limit): array` for a canonical subject;
+- `metricRank(array $criteria, int $limit): array` with string `key` and
+  `level` and nullable strings `minimum`, `consumers` and `marked`.
+
+Keep the answers. The reader cannot export and closes when the callback
+returns or throws. `questions()` and the individual `CurrentSnapshot` metric
+methods use the [ordinary fixed read checks](#validation).
+
 Storage adapters implement `ProjectFilesInterface` directly. `beginImage()`
 returns a `PendingImageInterface`. `hold()` and `holdPair()` supply one
 opener per input. On a hit `latest()` returns the ID and an opener. Invoke
 each opener once with the expected build after releasing the catalog lock.
+Keep these openers strict. Add `holdForQuery(string $id): Closure` with the
+same lifetime as `hold()` for ordinary questions only. Only this opener may
+skip the full payload checksum.
 
 **See also:**
 

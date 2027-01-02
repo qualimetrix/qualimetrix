@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
 
+use DateTimeImmutable;
+use DateTimeInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotBatchCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\QuestionCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotMetricsRankCommand;
@@ -23,6 +27,7 @@ use Symfony\Component\Filesystem\Filesystem;
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(QuestionCommand::class)]
+#[CoversClass(SnapshotBatchCommand::class)]
 #[CoversClass(SnapshotMetricsRankCommand::class)]
 #[CoversClass(SnapshotMetricsShowCommand::class)]
 #[CoversClass(SnapshotDiffCommand::class)]
@@ -82,6 +87,136 @@ final class SnapshotQueriesTest extends TestCase
             self::assertSame(3, $code, $tester->getDisplay());
             self::assertStringContainsString('Invalid ' . $name . ' value of type null', $tester->getDisplay());
             self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+        }
+    }
+
+    #[Test]
+    public function itAnswersInOrderLikeSeparateOfflineCommandsAcrossViewsAndRepeatedQuestions(): void
+    {
+        file_put_contents($this->project . '/qmx.yaml', <<<'YAML'
+
+                  allow:
+                    requests: [readers]
+                    readers: [other]
+                    other: [{target: requests, allow_cycle: true}]
+                whole:
+                  layers: [{name: app, patterns: ['App\**']}]
+            YAML, \FILE_APPEND);
+        $id = $this->json(0, 'create', '--workers=0')['id'];
+        (new Filesystem())->remove([$this->project . '/src', $this->project . '/qmx.yaml', $this->project . '/composer.json']);
+        $fixed = '--snapshot=' . $id;
+        $subject = 'declaration:class:App\Reader@src/A.php';
+        $rank = ['metrics:rank', 'complexity.wmc', 'class', 'min=1'];
+        $cli = ['metrics:rank', 'complexity.wmc', '--level=class', '--min=1', $fixed];
+        $cases = [
+            [['show'], ['show', $id]],
+            [['deps', 'App\Request'], ['graph:deps', 'App\Request', $fixed]],
+            [['metrics:show', $subject], ['metrics:show', $subject, $fixed]],
+            [[...$rank, 'consumers=modules'], [...$cli, '--consumers=modules']],
+            [[...$rank, 'consumers=whole'], [...$cli, '--consumers=whole']],
+            [[...$rank, 'marked=modules'], [...$cli, '--marked=modules']],
+        ];
+        $asks = $expected = [];
+        foreach ($cases as [$question, $arguments]) {
+            $asks[] = '--ask=' . json_encode($question, \JSON_THROW_ON_ERROR);
+            $expected[] = self::stableAnswer($this->json(0, ...[...$arguments, '--limit=1']));
+        }
+        self::assertSame(['App\Reader'], array_column($expected[1]['items'], 'name'));
+        self::assertSame(2, $expected[3]['rows']['items'][0]['join']['count']);
+        self::assertSame(1, $expected[5]['join']['directions']['total']);
+        $batch = $this->json(0, 'batch', $id, '--limit=1', ...[...$asks, $asks[3]]);
+        self::assertSame($id, $batch['id']);
+        self::assertTrue($batch['complete']);
+        self::assertSame(ProductIdentity::meta($batch['meta']['timestamp']), $batch['meta']);
+        self::assertSame([...$expected, $expected[3]], array_map(self::stableAnswer(...), $batch['answers']));
+
+        $text = $this->runCli('batch', $id, $asks[0], $asks[1], $asks[0]);
+        self::assertSame(0, $text['exitCode'], $text['stderr']);
+        $show = $this->runCli('show', $id)['stdout'];
+        $deps = $this->runCli('graph:deps', 'App\Request', $fixed)['stdout'];
+        $age = '/^(\S+  )\d+s ago  /m';
+        self::assertSame(preg_replace($age, '$1', $show . $deps . $show), preg_replace($age, '$1', $text['stdout']));
+    }
+
+    /**
+     * @param array<string,mixed> $answer
+     *
+     * @return array<string,mixed>
+     */
+    private static function stableAnswer(array $answer): array
+    {
+        self::assertSame('fixed snapshot', $answer['status']);
+        self::assertNotFalse(DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $answer['meta']['timestamp']));
+        self::assertIsInt($answer['ageSeconds']);
+        self::assertGreaterThanOrEqual(0, $answer['ageSeconds']);
+        unset($answer['meta']['timestamp'], $answer['ageSeconds']);
+
+        return $answer;
+    }
+
+    #[Test]
+    public function itWarnsAboutIncompleteCoverageAndPreservesItInEachAnswer(): void
+    {
+        file_put_contents($this->project . '/src/Bad.php', '<?php class {');
+        $id = $this->json(0, 'create', '--workers=0')['id'];
+        $result = $this->runCli('batch', $id, '--ask=["show"]', '--ask=["deps","App\\\\Request"]', '--ask=["metrics:rank","complexity.wmc","class"]', '--format=json');
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertStringContainsString('incomplete analysis', $result['stderr']);
+        $batch = json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertFalse($batch['complete']);
+        self::assertSame([false, false, false], array_column($batch['answers'], 'complete'));
+    }
+
+    #[Test]
+    public function itPublishesOnlyTheFirstRefusalWhenAMetricFailsMidway(): void
+    {
+        $id = $this->json(0, 'create', '--workers=0')['id'];
+        $args = ['batch', $id, '--ask=["show"]', '--ask=["metrics:rank","unknown.key","class"]', '--ask=["deps","Missing"]'];
+        $failure = $this->json(3, ...$args);
+        self::assertStringContainsString('Question 2:', $failure['error']);
+        self::assertStringContainsString('Unknown metric', $failure['error']);
+        self::assertArrayNotHasKey('answers', $failure);
+        $text = $this->runCli(...$args);
+        self::assertSame(3, $text['exitCode']);
+        self::assertSame('', $text['stdout']);
+        self::assertStringContainsString('Question 2:', $text['stderr']);
+    }
+
+    #[Test]
+    public function itBoundsTheBatchAndRefusesMalformedOrUnsupportedQuestions(): void
+    {
+        $id = $this->json(0, 'create', '--workers=0')['id'];
+        $show = '["show"]';
+        $maximum = str_pad($show, 16_384);
+        $answers = $this->json(0, 'batch', $id, '--ask=' . $maximum, ...array_fill(0, 31, '--ask=' . $show));
+        self::assertCount(32, $answers['answers']);
+        $this->json(3, 'batch', $id);
+        $this->json(3, 'batch', $id, ...array_fill(0, 33, '--ask=' . $show));
+        foreach (['--verify', '--no-refresh', '--limit=0', 'src'] as $extra) {
+            $this->json(3, 'batch', $id, '--ask=' . $show, $extra);
+        }
+        $app = Application::forProduct(
+            static fn(ConsoleDiagnostics $diagnostics) => (new ContainerFactory())->create($diagnostics),
+            OutOfMemoryHint::register(),
+        );
+        $app->setAutoExit(false);
+        $tester = new ApplicationTester($app);
+        foreach ([
+            '[', '[]', '{"0":"show"}', '["deps",1]', '["deps"," "]', '["show","src"]',
+            '["batch"]', '["validate"]', '["export"]', '["metrics:show"]', $maximum . ' ',
+            '["metrics:rank","complexity.wmc","class","min=1","min=2"]',
+            '["metrics:rank","complexity.wmc","class","consumers=modules","marked=modules"]',
+            '["metrics:rank","complexity.wmc","class","limit=5"]',
+            '["metrics:rank","complexity.wmc","class","consumers= "]',
+        ] as $invalid) {
+            $code = $tester->run([
+                'command' => 'snapshot:batch', 'id' => $id, '--ask' => [$show, $invalid],
+                '--format' => 'json', '--working-dir' => $this->project, '--cache-dir' => '../cache',
+            ], ['capture_stderr_separately' => true]);
+            self::assertSame(3, $code, $tester->getDisplay());
+            $failure = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertStringContainsString('Question 2:', $failure['error'], trim($invalid));
+            self::assertArrayNotHasKey('answers', $failure);
         }
     }
 

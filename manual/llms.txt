@@ -34,6 +34,7 @@ It reads source code and never runs or edits it. It does not check types, track 
 | Keep internal types out of a module's public contract | `encapsulation` on a layer with `exposes` | [Contract leaks](https://qualimetrix.dev/rules/architecture/dependencies.md#contract-leak) |
 | Save the same run as a configured check | `check --snapshot` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
 | Revalidate saved evidence offline, independently of collection completeness | `snapshot:validate ID` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
+| Read a summary, direct dependencies and metrics together from one fixed ID | `snapshot:batch ID` | [Batch queries](https://qualimetrix.dev/usage/snapshots.md#batch) |
 | Read measurements for an exact subject, or rank one metric in a saved analysis | `snapshot:metrics:show`, `snapshot:metrics:rank` | [Saved measurements](https://qualimetrix.dev/usage/snapshots.md#saved-measurements) |
 | Rank class declarations by distinct other consumer layers or inspect their marked outgoing sites | `snapshot:metrics:rank` with `--consumers=VIEW` or `--marked=VIEW` | [Saved measurements](https://qualimetrix.dev/usage/snapshots.md#saved-measurements) |
 | Ask who uses a class, what it depends on, by what path | `snapshot:graph:*` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
@@ -78,6 +79,7 @@ vendor/bin/qmx architecture:test-policy <files>...  # check what the architectur
 vendor/bin/qmx snapshot:create [paths] [--pin=name]  # save an immutable analysis and print its ID
 vendor/bin/qmx snapshot:show [id] [--format=json]  # current by default; exact ID reads offline
 vendor/bin/qmx snapshot:validate <id> [--format=json]  # deep semantic check; never refreshes
+vendor/bin/qmx snapshot:batch <id> --ask=JSON  # repeat --ask for ordered offline answers
 vendor/bin/qmx snapshot:metrics:show <subject> --snapshot=ID  # exact canonical subject
 vendor/bin/qmx snapshot:metrics:rank <metric> --level=LEVEL --snapshot=ID [--min=N] [--consumers=VIEW|--marked=VIEW]
 vendor/bin/qmx snapshot:list [--limit=50]  # newest publications in this project

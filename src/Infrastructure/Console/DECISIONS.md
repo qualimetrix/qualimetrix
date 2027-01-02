@@ -49,6 +49,11 @@ breach can change: withhold severity, disposition and next threshold.
 
 ## One answer per stream
 
+**Buffer a snapshot batch as rendered answers.** Publishing each answer as
+it arrives would leave a partial result on a late failure. Keeping every
+decoded result would retain large PHP arrays and re-encoding the combined
+document could round metric values under the caller's precision settings.
+
 **A structured answer stays alone on its stream.** For a JSON format the error
 replaces the answer on stdout, but only while nothing was written there. A later
 failure may go to stderr only. If both streams lead to the same file or pipe,

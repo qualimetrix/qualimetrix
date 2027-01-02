@@ -214,7 +214,10 @@ Console/
 │   ├── SnapshotRuntime.php
 │   ├── SnapshotSession.php
 │   └── History/
+│       ├── BatchAnswers.php
+│       ├── BatchInput.php
 │       ├── HistoryInput.php
+│       ├── SnapshotBatchCommand.php
 │       ├── SnapshotCommand.php
 │       ├── SnapshotCreateCommand.php
 │       ├── SnapshotListCommand.php
@@ -796,7 +799,8 @@ Conflicting live inputs are refused before selection; fixed reads never refresh.
 
 `Snapshot/Query/QuestionCommand` declares live paths after the subject arguments
 and accepts `--snapshot=ID` for a fixed answer. `QueryArguments` validates the
-question before selection. `SnapshotSelection::ask()` resolves names against
+question before selection. Fixed questions use `SnapshotSession::questions()`;
+live questions use `SnapshotSelection::ask()`. Both resolve names against
 observed evidence. Unknown names exit 3 with bounded suggestions.
 
 - `snapshot:graph:deps` and `snapshot:graph:dependents` take a class, `--depth`
@@ -828,6 +832,15 @@ observed evidence. Unknown names exit 3 with bounded suggestions.
 ID. Use the fixed history options and `SnapshotSession` metric methods so
 omitting the ID cannot trigger a live analysis. Keep measurement availability
 separate from the snapshot status and preserve floating-point precision.
+
+`snapshot:batch ID` shares the history entry and presentation of `snapshot:show`.
+It accepts 1–32 repeated `--ask` JSON arrays of strings.
+`BatchInput` checks the grammar and the 16384-byte limit per option.
+`BatchAnswers` runs show, direct dependencies and metric questions inside one
+`SnapshotSession::questions()` callback. It counts each standalone answer
+including its final LF toward 16 MiB and excludes the outer JSON envelope.
+`QueryAnswer::rendered()` carries the result to `SnapshotCommand` for the
+same interruption check, incomplete warning and protected write as a single read.
 
 `QueryAnswer` renders text or JSON with stable list order and explicit omissions.
 Each command supplies the text lines of its own answer from the class beside it

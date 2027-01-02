@@ -7,47 +7,9 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\LinkText;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\PlainText;
 
-/** Recorded dependencies: neighbours, paths, links and cycles. */
+/** Recorded dependencies: paths, links and cycles. */
 final class GraphText
 {
-    /**
-     * Only a grouped answer carries assignment doubts, so their presence tells the two forms apart.
-     *
-     * @param array<string,mixed> $answer
-     * @param 'dependencies'|'dependents' $subject
-     *
-     * @return iterable<string>
-     */
-    public static function neighbors(array $answer, string $subject): iterable
-    {
-        $grouped = \array_key_exists('uncertain', $answer);
-        if ($answer['items'] === []) {
-            yield "No $subject.";
-        }
-        foreach ($answer['items'] as $group) {
-            if ($grouped) {
-                yield PlainText::layer($group['name']);
-            }
-            yield from self::members($group, $grouped ? '  ' : '');
-        }
-        yield from PlainText::truncated($grouped ? 'groups' : 'classes', \count($answer['items']), $answer['omitted']);
-        yield from PlainText::doubts($answer);
-    }
-
-    /**
-     * @param array<string,mixed> $group
-     *
-     * @return iterable<string>
-     */
-    private static function members(array $group, string $indent): iterable
-    {
-        foreach ($group['members'] as $member) {
-            yield from LinkText::lines($member['sites'], $indent, $member['depth'] === 1 ? '' : '  depth ' . $member['depth']);
-            yield from PlainText::truncated('sites', \count($member['sites']), $member['omitted'], $indent . '  ');
-        }
-        yield from PlainText::truncated('classes', \count($group['members']), $group['omitted'], $indent);
-    }
-
     /**
      * @param array<string,mixed> $answer
      *
