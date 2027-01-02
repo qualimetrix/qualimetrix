@@ -13,6 +13,7 @@ use UnexpectedValueException;
 final class OwnerReader
 {
     private int $bytes = 0;
+    private int $remaining;
 
     /**
      * @param Closure(int,int,Closure(list<mixed>,int):void):void $range
@@ -34,6 +35,7 @@ final class OwnerReader
     public function read(string $view, array $views, array $observedNames): array
     {
         $this->bytes = 0;
+        $this->remaining = $this->maxEntries;
         $size = \count($observedNames);
         $directory = new ViewDirectory($views, $size, $view, $this->maxEntries);
         $this->consume(1, \count($views) + 1, $directory->accept(...));
@@ -54,9 +56,10 @@ final class OwnerReader
     /** @param Closure(list<mixed>,int):void $accept */
     private function consume(int $first, int $count, Closure $accept): void
     {
-        if ($count > $this->maxEntries) {
+        if ($count > $this->remaining) {
             throw new UnexpectedValueException('Too many owner records.');
         }
+        $this->remaining -= $count;
         $position = 0;
         ($this->range)($first, $count, function (array $row, int $length) use ($accept, $count, &$position): void {
             $this->bytes += $length;

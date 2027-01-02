@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
+use Generator;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
@@ -39,7 +40,12 @@ final readonly class ObservationReplay
     ): array {
         $cursor = new RecordCursor($session, $expected);
         [$scope, $roster, $schedule, $install, $closed, $graph] = $this->prefix($cursor, $projectKey);
-        self::verifyOutgoing($graph, $session, $expected);
+        self::verifyProjection(
+            GraphRecords::outgoingIndex($graph, $session->checkpoint(...)),
+            RecordCursor::tuples($session, 'outgoing', $expected),
+            'Outgoing index contradicts the graph.',
+            'Incomplete outgoing index.',
+        );
         $entries = $this->limits->maxEntries;
         $bytes = $this->limits->maxBytes;
         $checkpoint = $cursor->checkpoint;
@@ -51,7 +57,12 @@ final readonly class ObservationReplay
         $publication = $cursor->publication();
         $projection = RecordCursor::tuples($session, 'owners', $expected);
         if ($owners !== null) {
-            $owners->verify($views, $projection);
+            self::verifyProjection(
+                $owners->rows($views),
+                $projection,
+                'Owner projection contradicts assignments.',
+                'Incomplete owner projection.',
+            );
             unset($owners);
         } else {
             // verifyCandidate proves the assignment stream that produced this transfer digest.
@@ -87,18 +98,20 @@ final readonly class ObservationReplay
         return [$loaded, $names, RecordCursor::tuples($session, 'summary', $expected), RecordCursor::tuples($session, 'measurement', $expected)];
     }
 
-    /** @param array<string,string>|null $expected */
-    private static function verifyOutgoing(GraphObservation $graph, ImageSessionInterface $session, ?array $expected): void
+    /**
+     * @param Generator<int,list<mixed>> $rows
+     * @param iterable<list<mixed>> $stored
+     */
+    private static function verifyProjection(Generator $rows, iterable $stored, string $mismatch, string $incomplete): void
     {
-        $rows = GraphRecords::outgoingIndex($graph, $session->checkpoint(...));
-        RecordCursor::consume(RecordCursor::tuples($session, 'outgoing', $expected), static function (array $row) use ($rows): void {
+        RecordCursor::consume($stored, static function (array $row) use ($rows, $mismatch): void {
             if ($rows->current() !== $row) {
-                throw new UnexpectedValueException('Outgoing index contradicts the graph.');
+                throw new UnexpectedValueException($mismatch);
             }
             $rows->next();
         });
         if ($rows->valid()) {
-            throw new UnexpectedValueException('Incomplete outgoing index.');
+            throw new UnexpectedValueException($incomplete);
         }
     }
 

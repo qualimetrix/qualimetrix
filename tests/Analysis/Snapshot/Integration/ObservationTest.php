@@ -690,6 +690,43 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    public function itUnwindsOwnerRecordsWhileTheMismatchIsStillRetained(): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        [$reader, $files, $id] = $this->recordSnapshot(self::limits());
+        $source = $files->hold($id)(hash('sha256', 'test-build'));
+        $session = self::createStub(ImageSessionInterface::class);
+        $session->method('terminal')->willReturn($source->terminal());
+        $closed = false;
+        $session->method('records')->willReturnCallback(static function (string $section) use ($source, &$closed): iterable {
+            if ($section !== 'owners') {
+                yield from $source->records($section);
+
+                return;
+            }
+            try {
+                yield RecordLine::encode(['owners', -1, 0]);
+            } finally {
+                $closed = true;
+            }
+        });
+        $previous = ini_set('zend.exception_ignore_args', '0');
+        self::assertIsString($previous);
+        try {
+            $reader->image($session, $files->projectKey(), $id);
+            self::fail('Accepted an inconsistent projection.');
+        } catch (UnexpectedValueException $error) {
+            self::assertStringContainsString('Owner projection contradicts', $error->getMessage());
+            self::assertTrue($closed);
+        } finally {
+            ini_set('zend.exception_ignore_args', $previous);
+            $source->release();
+        }
+    }
+
+    #[Test]
     #[TestWith(['owner-code'])]
     #[TestWith(['owners'])]
     #[TestWith(['owner-short'])]

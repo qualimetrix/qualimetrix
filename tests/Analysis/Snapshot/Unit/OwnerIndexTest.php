@@ -29,6 +29,26 @@ use UnexpectedValueException;
 final class OwnerIndexTest extends TestCase
 {
     #[Test]
+    public function itDoesNotMaterializeObservedNamesWithoutViews(): void
+    {
+        $facts = self::createMock(AssignmentRead::class);
+        $facts->expects(self::once())->method('viewNames')->willReturn([]);
+        $facts->expects(self::never())->method('observedNames');
+        $index = new OwnerIndex(self::checkpoint(...));
+        self::assertSame([['owners', 0, 0]], iterator_to_array($index->rows($facts)));
+    }
+
+    #[Test]
+    public function itSharesTheEntryLimitAcrossTheDirectoryAndTheBlock(): void
+    {
+        $rows = [['owners', 1, 0], ['directory', 'one', 3, 2], ['view', 'one', false, 1], ['layer', 2, 'unused']];
+        self::assertSame([], self::reader($rows, 4)->read('one', ['one'], [])['owners']);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Too many owner records.');
+        self::reader($rows, 3)->read('one', ['one'], []);
+    }
+
+    #[Test]
     public function itRequiresAViewNameBeforeIndexingItByString(): void
     {
         self::assertSame('v1', ViewDirectory::summaryName(['view', 'v1'], [], null));
@@ -58,7 +78,7 @@ final class OwnerIndexTest extends TestCase
         }
         $facts = self::facts($names);
         $rows = iterator_to_array($index->rows($facts), false);
-        $index->verify($facts, $rows);
+        self::assertSame($rows, iterator_to_array($index->rows($facts), false));
         $split = self::reader($rows)->read('split', $facts->viewNames(), $names);
         $reverse = self::reader($rows)->read('reverse', $facts->viewNames(), $names);
         self::assertSame($expected, $split['owners']);
@@ -126,7 +146,7 @@ final class OwnerIndexTest extends TestCase
     }
 
     /** @param list<list<mixed>> $rows */
-    private static function reader(array $rows): OwnerReader
+    private static function reader(array $rows, int $entries = 100_000): OwnerReader
     {
         $range = static function (int $first, int $count, Closure $accept) use ($rows): void {
             self::assertGreaterThan(0, $count);
@@ -136,7 +156,7 @@ final class OwnerIndexTest extends TestCase
             }
         };
 
-        return new OwnerReader($range, self::checkpoint(...), 100_000, 10_000_000);
+        return new OwnerReader($range, self::checkpoint(...), $entries, 10_000_000);
     }
 
     /** @param list<string> $names */
