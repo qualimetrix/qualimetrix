@@ -14,7 +14,9 @@ use UnexpectedValueException;
 /**
  * Drop the borrowed graph as soon as the stored answers have been admitted.
  *
- * @phpstan-type Observer Closure(array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>}):void
+ * @phpstan-import-type AssignmentRow from AssignmentRead
+ *
+ * @phpstan-type Observer Closure(AssignmentRow):void
  */
 final class StoredViews implements AssignmentRead
 {
@@ -89,7 +91,7 @@ final class StoredViews implements AssignmentRead
         return self::rows($facts);
     }
 
-    /** @return iterable<array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>}> */
+    /** @return iterable<AssignmentRow> */
     private static function rows(AssignmentRead $facts): iterable
     {
         try {

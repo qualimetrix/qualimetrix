@@ -11,6 +11,7 @@ use UnexpectedValueException;
  * Exact names have been resolved by the caller. The verified matrix is ordered
  * by observed name, then view declaration; only its requested prefix is read.
  *
+ * @phpstan-import-type AssignmentRow from AssignmentRead
  * @phpstan-import-type Assignment from AssignmentSummary
  * @phpstan-import-type Layer from LayerDetails
  * @phpstan-import-type Names from EvidenceLimit
@@ -80,7 +81,7 @@ final class ViewQuery
         }
     }
 
-    /** @return iterable<array<string,mixed>> */
+    /** @return iterable<AssignmentRow> */
     private static function selected(AssignmentRead $facts, ?string $class, ?string $view): iterable
     {
         foreach ($facts->assignments() as $row) {

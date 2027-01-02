@@ -51,16 +51,6 @@ final class Grouping
         return array_values($names);
     }
 
-    /** @return iterable<string,Membership> */
-    public function assignments(): iterable
-    {
-        if ($this->view === null) {
-            throw new InvalidArgumentException('Expected an architecture view.');
-        }
-
-        return (new ViewQuery())->groupings($this->facts, $this->view);
-    }
-
     /** @return callable(string,string,string):bool */
     public function returnMarks(): callable
     {

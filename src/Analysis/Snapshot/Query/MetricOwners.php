@@ -12,6 +12,7 @@ use UnexpectedValueException;
 /**
  * A definite layer name, true for uncertain, false for unassigned.
  *
+ * @phpstan-import-type AssignmentRow from AssignmentRead
  * @phpstan-import-type Owners from \Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\JoinPopulation
  */
 final class MetricOwners
@@ -24,7 +25,7 @@ final class MetricOwners
     public static function collect(AssignmentRead $facts, string $view, Closure $checkpoint): array
     {
         $owners = [];
-        $observe = static function (array $row) use ($view, $checkpoint, &$owners): void {
+        self::visit($facts, static function (array $row) use ($view, $checkpoint, &$owners): void {
             if ($row['viewName'] !== $view) {
                 return;
             }
@@ -35,15 +36,20 @@ final class MetricOwners
             }
             // As in ViewQuery::groupings(), even a single contender can be uncertain.
             $owners[$name] = $row['undecided'] !== [] ? true : ($row['matches'][0]['layerName'] ?? false);
-        };
+        });
+
+        return $owners;
+    }
+
+    /** @param Closure(AssignmentRow):void $observe */
+    private static function visit(AssignmentRead $facts, Closure $observe): void
+    {
         if ($facts instanceof StoredViews && $facts->observeAdmission($observe)) {
-            return $owners;
+            return;
         }
         foreach ($facts->assignments() as $row) {
             $observe($row);
             unset($row);
         }
-
-        return $owners;
     }
 }

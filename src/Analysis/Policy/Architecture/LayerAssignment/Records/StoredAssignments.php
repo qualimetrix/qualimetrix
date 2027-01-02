@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
 use Throwable;
 use UnexpectedValueException;
 
+/** @phpstan-import-type AssignmentRow from AssignmentRead */
 final readonly class StoredAssignments implements AssignmentRead
 {
     use AssignmentProjection;
@@ -78,7 +79,7 @@ final readonly class StoredAssignments implements AssignmentRead
         }
     }
 
-    /** @return iterable<array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>}> */
+    /** @return iterable<AssignmentRow> */
     public function rows(AssignmentInput $input): iterable
     {
         $decoders = [];

@@ -24,6 +24,7 @@ use Throwable;
 use UnexpectedValueException;
 use ValueError;
 
+/** @phpstan-import-type AssignmentRow from AssignmentRead */
 final class AssignmentStream implements AssignmentRecordsInterface
 {
     public function hydrate(
@@ -64,7 +65,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
         }
     }
 
-    /** @param (Closure(array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>}):void)|null $observe */
+    /** @param (Closure(AssignmentRow):void)|null $observe */
     private static function admitRows(StoredAssignments $stored, AssignmentInput $input, ?Closure $observe): void
     {
         if ($observe === null) {

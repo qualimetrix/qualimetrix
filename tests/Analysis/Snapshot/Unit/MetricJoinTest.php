@@ -26,6 +26,7 @@ use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\SiteCounts;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricJoin;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricRanking;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\RankCriteria;
+use Qualimetrix\Analysis\Snapshot\Query\Views\ViewQuery;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -35,7 +36,10 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use RuntimeException;
 use UnexpectedValueException;
 
-/** @phpstan-import-type JoinInput from JoinPopulation */
+/**
+ * @phpstan-import-type AssignmentRow from AssignmentRead
+ * @phpstan-import-type JoinInput from JoinPopulation
+ */
 #[CoversClass(MetricJoin::class)]
 #[CoversClass(MetricOwners::class)]
 #[CoversClass(JoinPopulation::class)]
@@ -215,6 +219,24 @@ final class MetricJoinTest extends TestCase
     }
 
     #[Test]
+    public function itUsesTheSameCertaintyAsGraphGroupingEvenForASingleContender(): void
+    {
+        $facts = self::createStub(AssignmentRead::class);
+        $facts->method('assignments')->willReturnCallback(static fn() => self::assignments());
+        $facts->method('metadata')->willReturn([
+            'hasDeclaredEntries' => true, 'emptyTemplates' => [], 'absorbedBindings' => [],
+            'layers' => ['a', 'b', 'z', 'lib'], 'provisional' => true,
+        ]);
+        $groups = iterator_to_array((new ViewQuery())->groupings($facts, 'view'));
+        self::assertSame(['groups' => ['z'], 'uncertain' => true, 'provisional' => true], $groups['Maybe']);
+        $owners = MetricOwners::collect($facts, 'view', self::checkpoint());
+        self::assertSame(array_keys($groups), array_keys($owners));
+        foreach ($groups as $name => $membership) {
+            self::assertSame($membership['uncertain'] ? true : ($membership['groups'][0] ?? false), $owners[$name]);
+        }
+    }
+
+    #[Test]
     public function itRejectsADuplicateAssignmentFromAStream(): void
     {
         $facts = self::createStub(AssignmentRead::class);
@@ -302,17 +324,25 @@ final class MetricJoinTest extends TestCase
         return $graph;
     }
 
-    /** @return iterable<array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>}> */
+    /** @return iterable<AssignmentRow> */
     private static function assignments(?string $skip = null): iterable
     {
         foreach (self::OWNERS as $name => $owner) {
             if ($name !== $skip) {
+                $matches = $owner === null ? [] : [['layerName' => $owner, 'matchedCriteria' => [], 'ownsItsPatterns' => true]];
+                $undecided = $name === 'Maybe' ? ['z'] : [];
                 yield [
                     'viewName' => 'view',
                     'observedName' => $name,
                     'edgeEndOnly' => $name === 'Iterator',
-                    'matches' => $owner === null ? [] : [['layerName' => $owner]],
-                    'undecided' => $name === 'Maybe' ? ['z'] : [],
+                    'matches' => $matches,
+                    'established' => $undecided === [] ? $matches : [],
+                    'shadowVerdicts' => [],
+                    'excluded' => [],
+                    'undecided' => $undecided,
+                    'unansweredExcludes' => $undecided,
+                    'contenders' => $undecided,
+                    'chainStopsAt' => [],
                 ];
             }
         }

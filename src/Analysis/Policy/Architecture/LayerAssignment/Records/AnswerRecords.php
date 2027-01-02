@@ -8,7 +8,12 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentAnswers;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use UnexpectedValueException;
 
-/** Check relations within one sparse answer without testing membership. */
+/**
+ * Check relations within one sparse answer without testing membership.
+ *
+ * @phpstan-import-type AssignmentAnswer from \Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead
+ * @phpstan-import-type AssignmentMatch from \Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead
+ */
 final readonly class AnswerRecords
 {
     /** @var array<string,int> */
@@ -20,7 +25,7 @@ final readonly class AnswerRecords
         $this->positions = array_flip($view->metadata['layers']);
     }
 
-    /** @return array<string,mixed> */
+    /** @return AssignmentAnswer */
     public function read(ContextRecords $context): array
     {
         $matches = $this->matches('matches');
@@ -87,17 +92,18 @@ final readonly class AnswerRecords
         return $names;
     }
 
-    /** @return array<string,array<string,mixed>> */
+    /** @return array<string,AssignmentMatch> */
     private function matches(string $tag): array
     {
         $result = [];
         $index = -1;
         while ($this->input->at($tag)) {
-            [, $name, $ownsItsPatterns] = $this->input->read($tag, 2);
+            [, $name, $storedOwnership] = $this->input->read($tag, 2);
             $layerName = $this->input->text($name);
             $index = $this->position($layerName, $index);
             $spec = $this->view->layers[$index]->membership;
-            AssignmentInput::same($ownsItsPatterns, $spec->ownsItsPatterns());
+            $ownsItsPatterns = $spec->ownsItsPatterns();
+            AssignmentInput::same($storedOwnership, $ownsItsPatterns);
             $matchedCriteria = MembershipRecords::matched($this->input, $spec);
             $this->input->work->growing(\count($result));
             $result[$layerName] = compact('layerName', 'matchedCriteria', 'ownsItsPatterns');

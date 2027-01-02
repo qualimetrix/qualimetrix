@@ -8,19 +8,24 @@ use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use UnexpectedValueException;
 
-/** Positional owner records. Framing and byte encoding belong to the caller. */
+/**
+ * Positional owner records. Framing and byte encoding belong to the caller.
+ *
+ * @phpstan-import-type AssignmentRow from AssignmentRead
+ */
 interface AssignmentRecordsInterface
 {
     /**
      * Each call opens a fresh cursor over the same immutable records.
      * The graph and schedule are borrowed only during admission.
-     * The observer receives each assignment during admission only.
+     * During admission the observer receives the same complete rows, in the
+     * same order, as AssignmentRead::assignments() on the returned reader.
      * Discard its results if hydration fails.
      *
      * @param Closure():iterable<list<mixed>> $records
      * @param array{bool,bool,list<string>|null} $schedule
      * @param Closure(int):void $checkpoint
-     * @param (Closure(array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>}):void)|null $observe
+     * @param (Closure(AssignmentRow):void)|null $observe
      */
     public function hydrate(
         Closure $records,

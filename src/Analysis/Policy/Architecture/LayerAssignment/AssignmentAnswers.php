@@ -15,13 +15,18 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterion;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ShadowExemption;
 
-/** Strip private match and explanation types at the observation boundary. */
+/**
+ * Strip private match and explanation types at the observation boundary.
+ *
+ * @phpstan-import-type AssignmentAnswer from \Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead
+ * @phpstan-import-type AssignmentMatch from \Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead
+ */
 final class AssignmentAnswers
 {
     /**
      * @param (Closure(int):void)|null $checkpoint
      *
-     * @return array<string,mixed>
+     * @return AssignmentAnswer
      */
     public static function row(AssignmentView $view, ClassContext $context, ?Closure $checkpoint = null): array
     {
@@ -50,7 +55,7 @@ final class AssignmentAnswers
      * @param list<LayerMatch> $matches
      * @param (Closure(int):void)|null $checkpoint
      *
-     * @return list<array<string,mixed>>
+     * @return list<AssignmentMatch>
      */
     private static function matches(array $matches, ?Closure $checkpoint): array
     {
@@ -63,7 +68,7 @@ final class AssignmentAnswers
         return $result;
     }
 
-    /** @return array<string,mixed> */
+    /** @return AssignmentMatch */
     private static function match(LayerMatch $match): array
     {
         return [
