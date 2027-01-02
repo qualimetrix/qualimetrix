@@ -87,6 +87,8 @@ final class GraphRecordsTest extends TestCase
 
     #[Test]
     #[TestWith(['graph', 0, 1, \PHP_INT_MAX])]
+    #[TestWith(['graph', 0, 4, 0])]
+    #[TestWith(['graph', 0, 4, 2])]
     #[TestWith(['graph', 1, 1, 'Wrong'])]
     #[TestWith(['graph', 2, 1, 1])]
     #[TestWith(['graph', 2, 2, 'Unknown'])]

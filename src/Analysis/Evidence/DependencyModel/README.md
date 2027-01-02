@@ -60,6 +60,8 @@ DependencyModel/
 │   ├── GraphRecord.php           # typed positional fields
 │   ├── GraphRecordStream.php     # bounded record consumption, nodes and spelling calls
 │   ├── OccurrenceRecord.php      # original dependency kinds and sites
+│   ├── OutgoingIndex.php         # source directory and runs of physical occurrences
+│   ├── OutgoingReader.php        # selected declaration and edge ranges for one source
 │   ├── ReplayBudget.php           # preflight for canonicalization and graph indexing
 │   └── SpellingReplay.php         # exact ordered answers for one pass
 ├── Projection/

@@ -73,7 +73,7 @@ final class SpellingReplay implements ExternalClassSpellingInterface
      * @param array<string,string> $names
      * @param array<string,string> $statuses
      */
-    public static function checkCatalog(array $names, array $statuses, int $declarations, int $edges): void
+    public static function checkCatalog(array $names, array $statuses, int $declarations, int $lookups): void
     {
         $declared = $position = 0;
         foreach ($names as $fold => $name) {
@@ -87,9 +87,15 @@ final class SpellingReplay implements ExternalClassSpellingInterface
                 throw new UnexpectedValueException('Misplaced declared graph node.');
             }
         }
-        if ($declared === 0 || $declared > $declarations || $position - $declared > $edges) {
+        if ($declared === 0 || $declared > $declarations || !self::validLookupCount($position - $declared, $lookups)) {
             throw new UnexpectedValueException('Graph nodes contradict graph counts.');
         }
+    }
+
+    private static function validLookupCount(int $externalGroups, int $lookups): bool
+    {
+        // Every external spelling group needs at least one lookup, declared groups need none.
+        return $externalGroups === 0 ? $lookups === 0 : $lookups >= $externalGroups;
     }
 
     private static function validStatus(string $name, string $status): bool

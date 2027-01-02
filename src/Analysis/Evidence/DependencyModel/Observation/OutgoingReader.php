@@ -35,14 +35,15 @@ final readonly class OutgoingReader
         $this->declarations = $counts->number(1);
         $this->edges = $counts->number(2);
         $nodes = $counts->number(3);
+        $lookups = $counts->number(4);
         $remaining = min($maxEntries, \PHP_INT_MAX - 2);
-        foreach ([$this->declarations, $this->edges, $nodes, $counts->number(4)] as $size) {
+        foreach ([$this->declarations, $this->edges, $nodes, $lookups] as $size) {
             if ($size > $remaining) {
                 throw new UnexpectedValueException('Invalid graph counts.');
             }
             $remaining -= $size;
         }
-        [$this->names, $this->statuses] = $this->catalog($nodes);
+        [$this->names, $this->statuses] = $this->catalog($nodes, $lookups);
     }
 
     /** @param Closure(array<string,string>,array<string,string>,int,int):string $resolve */
@@ -56,10 +57,10 @@ final readonly class OutgoingReader
     }
 
     /** @return array{array<string,string>,array<string,string>} */
-    private function catalog(int $nodes): array
+    private function catalog(int $nodes, int $lookups): array
     {
         if ($nodes === 0) {
-            if ($this->declarations !== 0 || $this->edges !== 0) {
+            if ($this->declarations !== 0 || $this->edges !== 0 || $lookups !== 0) {
                 throw new UnexpectedValueException('Missing graph nodes.');
             }
 
@@ -68,7 +69,10 @@ final readonly class OutgoingReader
         $stream = $this->slice('graph', 2 + $this->declarations + $this->edges, $nodes);
         [$names, $statuses] = $stream->nodes($nodes);
         $stream->finish();
-        SpellingReplay::checkCatalog($names, $statuses, $this->declarations, $this->edges);
+        SpellingReplay::checkCatalog($names, $statuses, $this->declarations, $lookups);
+        if ($lookups > $this->edges) {
+            throw new UnexpectedValueException('More graph spelling lookups than occurrences.');
+        }
 
         return [$names, $statuses];
     }
