@@ -80,6 +80,22 @@ final class ImageDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesASecondIdentityHitAndNonClassRowsInTheClassScan(): void
+    {
+        $lookup = DatabaseRecords::subjectDecoder('X');
+        $first = [3, 'X', 'class', 1, 'data'];
+        self::assertSame($first, $lookup($first));
+        try {
+            $lookup([4, 'X', 'class', 1, 'data']);
+            self::fail('Accepted a duplicate canonical subject.');
+        } catch (UnexpectedValueException $failure) {
+            self::assertSame('Invalid snapshot subject lookup.', $failure->getMessage());
+        }
+        $this->expectException(UnexpectedValueException::class);
+        DatabaseRecords::subjectDecoder(null)([1, 'file', 'file', null, 'data']);
+    }
+
+    #[Test]
     #[TestWith([0, 1])]
     #[TestWith([1, 0])]
     #[TestWith([1, 2])]

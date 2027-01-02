@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Relation;
-use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\ValueLookup;
 use SQLite3;
 use SQLite3Result;
@@ -174,8 +173,9 @@ final class ImageDatabase
         $name = Relation::tryFrom($relation) ?? throw new DatabaseFailure('Unknown snapshot measurement relation.');
 
         return new DatabaseSection(function () use ($name): Traversable {
+            $this->assertReadable();
             $decode = DatabaseRecords::measurementDecoder($name);
-            foreach ($this->rows($this->prepare($name->select())) as $row) {
+            foreach ($this->rows(DatabaseRecords::prepare($this->db, $name->select())) as $row) {
                 yield $decode($row);
             }
         });
@@ -185,7 +185,8 @@ final class ImageDatabase
     public function values(ValueLookup $lookup, int $id): Traversable
     {
         $decode = DatabaseRecords::valueDecoder($lookup, $id);
-        foreach ($this->rows($this->prepare($lookup->select()), $id) as $row) {
+        $this->assertReadable();
+        foreach ($this->rows(DatabaseRecords::prepare($this->db, $lookup->select()), $id) as $row) {
             yield $decode($row);
         }
     }
@@ -193,34 +194,12 @@ final class ImageDatabase
     /** @return Traversable<int,array{int,string,string,?int,string}> */
     public function subjects(int|string|null $key): Traversable
     {
-        $where = match (true) {
-            \is_string($key) => 'canonical = ?',
-            \is_int($key) => 'id = ?',
-            default => "kind IN (CAST('class' AS BLOB), CAST('logical' AS BLOB))",
-        };
-        $statement = $this->prepare(Relation::subjectProjection() . ' WHERE ' . $where . ' ORDER BY id');
-        $sequence = new Sequence();
-        $found = false;
-        foreach ($this->rows($statement, $key) as $row) {
-            $subject = $sequence->subject($row, sparse: true);
-            if ($subject === null || ($key !== null && ($found || $subject[\is_int($key) ? 0 : 1] !== $key))
-                || ($key === null && !\in_array($subject[2], ['class', 'logical'], true))) {
-                throw new UnexpectedValueException('Invalid snapshot subject lookup.');
-            }
-            $found = true;
-            yield $subject;
-        }
-    }
-
-    private function prepare(string $sql): SQLite3Stmt
-    {
         $this->assertReadable();
-        $statement = DatabaseFailure::checked(fn() => $this->db->prepare($sql));
-        if ($statement === false) {
-            throw new DatabaseFailure('Cannot read snapshot measurements.');
+        $statement = DatabaseRecords::prepare($this->db, Relation::selectSubjects($key));
+        $decode = DatabaseRecords::subjectDecoder($key);
+        foreach ($this->rows($statement, $key) as $row) {
+            yield $decode($row);
         }
-
-        return $statement;
     }
 
     public function verify(): void

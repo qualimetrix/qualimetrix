@@ -30,7 +30,18 @@ enum Relation: string
         };
     }
 
-    public static function subjectProjection(): string
+    public static function selectSubjects(int|string|null $key): string
+    {
+        $where = match (true) {
+            \is_string($key) => 'canonical = ?',
+            \is_int($key) => 'id = ?',
+            default => "kind IN (CAST('class' AS BLOB), CAST('logical' AS BLOB))",
+        };
+
+        return self::subjectProjection() . ' WHERE ' . $where . ' ORDER BY id';
+    }
+
+    private static function subjectProjection(): string
     {
         return 'SELECT id, ' . self::blob('canonical') . ', ' . self::blob('kind')
             . ", CASE WHEN typeof(logical_id) IN ('integer','null') THEN logical_id ELSE -1 END, "

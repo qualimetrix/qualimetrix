@@ -20,7 +20,7 @@ final class Sequence
 
         return match ($relation) {
             Relation::Definitions => $this->definition($row),
-            Relation::Subjects => $this->subject($row),
+            Relation::Subjects => ($row[0] ?? null) === $this->subject + 1 ? $this->subject($row) : null,
             Relation::Values => $this->value($row),
         };
     }
@@ -45,26 +45,25 @@ final class Sequence
      *
      * @return array{int,string,string,?int,string}|null
      */
-    public function subject(array $row, bool $sparse = false): ?array
+    public function subject(array $row): ?array
     {
         if (\count($row) !== 5 || !array_is_list($row) || !\is_int($row[0]) || $row[0] <= $this->subject
-            || (!$sparse && $row[0] !== $this->subject + 1)
             || !self::bytes($row[1]) || !self::bytes($row[2]) || !self::bytes($row[4])) {
             return null;
         }
         $this->subject = $row[0];
         $logical = $row[3];
-        if ($logical !== null && !$this->earlier($logical)) {
+        if (!$this->validOverlay($logical)) {
             return null;
         }
 
         return [$this->subject, $row[1], $row[2], $logical, $row[4]];
     }
 
-    /** @phpstan-assert-if-true int $logical */
-    private function earlier(mixed $logical): bool
+    /** @phpstan-assert-if-true int|null $logical */
+    private function validOverlay(mixed $logical): bool
     {
-        return \is_int($logical) && $logical >= 1 && $logical < $this->subject;
+        return $logical === null || (\is_int($logical) && $logical >= 1 && $logical < $this->subject);
     }
 
     /** @phpstan-assert-if-true string $value */
