@@ -5,18 +5,55 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation;
 
 use Closure;
+use Generator;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
+use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\GraphGrowth;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\DeclarationRecord;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphRecordStream;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\OccurrenceRecord;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\OutgoingIndex;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\OutgoingReader;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\ReplayBudget;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Reachability;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Traversal;
 use RuntimeException;
 use UnexpectedValueException;
 
 /** Positional graph facts in encounter order, before canonicalization and projection. */
 final class GraphRecords
 {
+    /**
+     * @param Closure(int):void $checkpoint
+     *
+     * @return Generator<int,list<mixed>>
+     */
+    public static function outgoingIndex(GraphObservation $graph, Closure $checkpoint): iterable
+    {
+        return OutgoingIndex::rows($graph->input, new GraphGrowth($checkpoint));
+    }
+
+    /**
+     * @param Closure(string,int,int):iterable<mixed> $range One-based exact ranges in graph or outgoing.
+     * @param Closure(array<string,string>,array<string,string>,int,int):string $resolve Names, statuses, declaration and edge counts.
+     * @param Closure(int):void $checkpoint
+     *
+     * @return array<string,mixed>
+     */
+    public static function direct(Closure $range, Closure $resolve, int $limit, int $maxEntries, int $maxBytes, Closure $checkpoint): array
+    {
+        $growth = new GraphGrowth($checkpoint);
+        $input = (new OutgoingReader($range, $maxEntries, $maxBytes, $growth))->read($resolve);
+        $ordinary = DependencyGraphBuilder::facts($input, $growth)->getAllDependencies();
+        $walk = Traversal::direct($ordinary, $growth);
+        $growth->check(112 * \count($ordinary));
+        $answer = (new Reachability($walk))->preview($limit, null);
+        $growth->check();
+
+        return $answer;
+    }
+
     /** @return iterable<list<mixed>> */
     public static function encode(GraphObservation $graph): iterable
     {
@@ -54,7 +91,7 @@ final class GraphRecords
         ?Closure $checkpoint = null,
     ): GraphObservation {
         $growth = $checkpoint === null ? null : new GraphGrowth($checkpoint);
-        $stream = new GraphRecordStream($records, $maxEntries, $maxBytes, $growth);
+        $stream = new GraphRecordStream($records, new ReplayBudget($maxEntries, $maxBytes), $growth);
         [$input, $statuses] = self::readInput($stream);
         $graph = GraphObservation::capture($input, self::storedAnswers($closed), $maxEntries, $maxBytes, $checkpoint);
         $growth?->check();

@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
 use Qualimetrix\Analysis\Evidence\DependencyModel\GraphGrowth;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
+use UnexpectedValueException;
 
 /** One canonicalization pass. Only admitted answers may reach the canonicalizer. */
 final class SpellingReplay implements ExternalClassSpellingInterface
@@ -63,5 +64,46 @@ final class SpellingReplay implements ExternalClassSpellingInterface
     public function exhausted(): bool
     {
         return $this->consistent && $this->position === \count($this->lookups);
+    }
+
+    /**
+     * The canonicalizer emits all declared groups before resolving external spellings.
+     * Only full replay can check the individual installed answers.
+     *
+     * @param array<string,string> $names
+     * @param array<string,string> $statuses
+     */
+    public static function checkCatalog(array $names, array $statuses, int $declarations, int $edges): void
+    {
+        $declared = $position = 0;
+        foreach ($names as $fold => $name) {
+            GraphRecord::endpoint($name);
+            $status = $statuses[$fold];
+            if (ClassNameSpelling::fold($name) !== $fold || !self::validStatus($name, $status)) {
+                throw new UnexpectedValueException('Invalid graph node spelling or status.');
+            }
+            ++$position;
+            if ($status === 'declared' && ++$declared !== $position) {
+                throw new UnexpectedValueException('Misplaced declared graph node.');
+            }
+        }
+        if ($declared === 0 || $declared > $declarations || $position - $declared > $edges) {
+            throw new UnexpectedValueException('Graph nodes contradict graph counts.');
+        }
+    }
+
+    private static function validStatus(string $name, string $status): bool
+    {
+        return match ($status) {
+            'declared', 'external' => true,
+            'unresolved' => !PhpBuiltinClassRegistry::isBuiltin($name),
+            default => false,
+        };
+    }
+
+    /** @param array<string,string> $names */
+    public static function endpoint(array $names, string $spelling): string
+    {
+        return $names[ClassNameSpelling::fold($spelling)] ?? throw new UnexpectedValueException('Unknown graph endpoint.');
     }
 }

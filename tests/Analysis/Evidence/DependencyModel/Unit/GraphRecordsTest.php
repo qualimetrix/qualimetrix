@@ -14,7 +14,9 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphQueries;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
@@ -23,6 +25,8 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\DeclarationRecord;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphRecord;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphRecordStream;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\OccurrenceRecord;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\OutgoingIndex;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\OutgoingReader;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
@@ -37,8 +41,115 @@ use WeakReference;
 #[CoversClass(GraphRecordStream::class)]
 #[CoversClass(DeclarationRecord::class)]
 #[CoversClass(OccurrenceRecord::class)]
+#[CoversClass(OutgoingIndex::class)]
+#[CoversClass(OutgoingReader::class)]
 final class GraphRecordsTest extends TestCase
 {
+    #[Test]
+    public function itIndexesDistinctObjectsRepresentingTheSameDeclarationAsOneRun(): void
+    {
+        $rows = self::records();
+        $left = GraphRecords::decode($rows, self::resolver(), 1000, 10000)->input;
+        $right = GraphRecords::decode($rows, self::resolver(), 1000, 10000)->input;
+        self::assertNotSame($left->dependencies[0]->source, $right->dependencies[0]->source);
+        $input = new GraphInputEvidence([...$left->dependencies, ...$right->dependencies], $left->declarations, $left->canonicalByFold, $left->lookups);
+        $graph = GraphObservation::capture($input, self::resolver(), 10000, 100000);
+        self::assertNotNull($graph);
+        $index = iterator_to_array(GraphRecords::outgoingIndex($graph, static function (): void {}));
+        self::assertSame([['source', 1, 3, 1], ['source', 2, 4, 0], ['run', 0, 0, 2]], $index);
+        $selection = self::direct(iterator_to_array(GraphRecords::encode($graph)), $index, 'App\A', 1);
+        self::assertSame((new GraphQueries($graph))->neighbors('App\A', 'deps', 1, null, 1), $selection);
+    }
+
+    #[Test]
+    public function itMatchesFullPreviewsAcrossDisjointPhysicalRunsAndDuplicateSites(): void
+    {
+        $original = self::observe(<<<'PHP'
+            <?php
+            namespace App;
+            class A extends a { function f() { new Thing(); new Thing(); new \Closure(); } }
+            class B { function f() { new a(); } }
+            if (false) { class a { function g() { new THING(); new Other(); } } }
+            PHP);
+        $rows = iterator_to_array(GraphRecords::encode($original));
+        [$rows[7], $rows[8]] = [$rows[8], $rows[7]];
+        $graph = GraphRecords::decode($rows, self::resolver(), 100000, 1000000);
+        $index = iterator_to_array(GraphRecords::outgoingIndex($graph, static function (): void {}));
+        self::assertSame(['source', 1, 6, 3], $index[0]);
+        self::assertSame([['run', 0, 0, 3], ['run', 0, 4, 1], ['run', 2, 5, 2]], \array_slice($index, 5, 3));
+        $queries = new GraphQueries($graph);
+        foreach ($graph->input->canonicalByFold as $name) {
+            foreach ([1, 50] as $limit) {
+                self::assertSame($queries->neighbors($name, 'deps', 1, null, $limit), self::direct($rows, $index, $name, $limit));
+            }
+        }
+    }
+
+    #[Test]
+    #[TestWith(['graph', 0, 1, \PHP_INT_MAX])]
+    #[TestWith(['graph', 1, 1, 'Wrong'])]
+    #[TestWith(['graph', 2, 1, 1])]
+    #[TestWith(['graph', 2, 2, 'Unknown'])]
+    #[TestWith(['graph', 2, 4, 0])]
+    #[TestWith(['graph', 3, 3, 'external'])]
+    #[TestWith(['graph', 4, 2, 'Different'])]
+    #[TestWith(['graph', 4, 3, 'invalid'])]
+    #[TestWith(['outgoing', 0, 1, 2])]
+    #[TestWith(['outgoing', 0, 2, 2])]
+    #[TestWith(['outgoing', 0, 3, \PHP_INT_MAX])]
+    #[TestWith(['outgoing', 2, 1, 1])]
+    #[TestWith(['outgoing', 2, 2, \PHP_INT_MAX])]
+    #[TestWith(['outgoing', 2, 3, 0])]
+    #[TestWith(['outgoing', 2, 3, '1'])]
+    public function itRejectsDamagedOutgoingEvidence(string $section, int $row, int $column, mixed $value): void
+    {
+        $rows = self::records();
+        $graph = GraphRecords::decode($rows, self::resolver(), 100000, 1000000);
+        $sections = ['graph' => $rows, 'outgoing' => iterator_to_array(GraphRecords::outgoingIndex($graph, static function (): void {}))];
+        $sections[$section][$row][$column] = $value;
+        $this->expectException(UnexpectedValueException::class);
+        self::direct($sections['graph'], $sections['outgoing'], 'App\A', 1);
+    }
+
+    #[Test]
+    public function itRejectsOverlappingRunsAndShortReadsAndChargesSlicesTogether(): void
+    {
+        $graph = self::observe('<?php class A { function f() { new B(); new B(); } }');
+        $rows = iterator_to_array(GraphRecords::encode($graph));
+        $index = iterator_to_array(GraphRecords::outgoingIndex($graph, static function (): void {}));
+        $overlap = [['source', 1, 3, 2], $index[1], ['run', 0, 0, 1], ['run', 0, 0, 1]];
+        foreach ([[$overlap, 1000], [\array_slice($index, 0, -1), 1000], [$index, 250]] as [$input, $budget]) {
+            try {
+                self::direct($rows, $input, 'A', 1, $budget);
+                self::fail('Accepted invalid slices.');
+            } catch (UnexpectedValueException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    /**
+     * @param array<array<mixed>> $graph
+     * @param array<array<mixed>> $index
+     *
+     * @return array<string,mixed>
+     */
+    private static function direct(array $graph, array $index, string $name, int $limit, int $entries = 100000): array
+    {
+        return GraphRecords::direct(
+            static function (string $section, int $first, int $count) use ($graph, $index): array {
+                self::assertGreaterThan(0, $count);
+
+                return \array_slice($section === 'graph' ? $graph : $index, $first - 1, $count);
+            },
+            static fn(): string => $name,
+            $limit,
+            $entries,
+            1000000,
+            static function (): void {},
+        );
+    }
+
     #[Test]
     #[TestWith(['rows'])]
     #[TestWith(['admission'])]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
@@ -55,6 +56,16 @@ final readonly class ObservationReader
 
             [$loaded, $names, $summary, $measurements] = $this->replay->restore($session, $project, $id, $publication->suffix(), $accepted, $expected);
             SnapshotSummary::verify($loaded, $summary);
+            $rows = GraphRecords::outgoingIndex($loaded->graph, $session->checkpoint(...));
+            RecordCursor::consume(RecordCursor::tuples($session, 'outgoing', $expected), static function (array $row) use ($rows): void {
+                if ($rows->current() !== $row) {
+                    throw new UnexpectedValueException('Outgoing index contradicts the graph.');
+                }
+                $rows->next();
+            });
+            if ($rows->valid()) {
+                throw new UnexpectedValueException('Incomplete outgoing index.');
+            }
             $reader = new MeasurementReader($session);
             $reader->verify($loaded, $measurements, $names);
             $session->checkpoint(0);

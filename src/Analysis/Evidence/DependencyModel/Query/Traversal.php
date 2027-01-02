@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Query;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\GraphGrowth;
 
 /** Minimum distances in discovery order and every occurrence crossing the final level. */
 final readonly class Traversal
@@ -16,6 +17,24 @@ final readonly class Traversal
      * @param array<string, list<Dependency>> $last
      */
     private function __construct(public array $distance, public array $last) {}
+
+    /** @param array<Dependency> $ordinary Canonical outgoing edges after ordinary projection. */
+    public static function direct(array $ordinary, GraphGrowth $growth): self
+    {
+        $distance = $last = [];
+        foreach ($ordinary as $edge) {
+            $name = self::neighbor($edge, 'deps');
+            if (!isset($distance[$name])) {
+                $growth->index(\count($distance));
+                $distance[$name] = 1;
+                $growth->index(\count($last));
+            }
+            $growth->append(\count($last[$name] ?? []));
+            $last[$name][] = $edge;
+        }
+
+        return new self($distance, $last);
+    }
 
     /** @param 'deps'|'dependents' $direction */
     public static function from(

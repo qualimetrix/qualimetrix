@@ -99,6 +99,11 @@ final class ImageCandidate
             $cancel();
             $this->image->append($name, $this->encode($name, $records));
         }
+        $checkpoint = function (int $bytes) use ($cancel): void {
+            $cancel();
+            $this->image->checkpoint($bytes);
+        };
+        $this->image->append('outgoing', $this->encode('outgoing', GraphRecords::outgoingIndex($observation->graph, $checkpoint)));
         $receipt = $this->image->seal(
             $publication->suffix(),
             $publication->terminal(...),

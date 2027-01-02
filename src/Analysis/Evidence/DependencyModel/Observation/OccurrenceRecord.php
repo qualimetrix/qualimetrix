@@ -26,7 +26,7 @@ final class OccurrenceRecord
         ];
     }
 
-    /** @param list<ClassLikeDeclaration> $declarations */
+    /** @param array<int,ClassLikeDeclaration> $declarations */
     public static function read(GraphRecordStream $stream, array $declarations): Dependency
     {
         $row = $stream->take('edge', 10, 100);

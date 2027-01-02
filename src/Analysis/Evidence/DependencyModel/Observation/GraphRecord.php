@@ -48,7 +48,11 @@ final readonly class GraphRecord
 
     public function symbol(int $index): SymbolPath
     {
-        $name = $this->text($index);
+        return self::endpoint($this->text($index));
+    }
+
+    public static function endpoint(string $name): SymbolPath
+    {
         $symbol = SymbolPath::fromClassFqn($name);
         // Integer array keys cannot represent spelling groups in the canonicalizer.
         if ($symbol->toString() !== $name || $symbol->type === '' || (string) (int) $name === $name
