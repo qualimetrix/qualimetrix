@@ -41,16 +41,18 @@ final class Sequence
     }
 
     /**
-     * @param list<mixed> $row
+     * @param array<int,mixed> $row
      *
      * @return array{int,string,string,?int,string}|null
      */
-    private function subject(array $row): ?array
+    public function subject(array $row, bool $sparse = false): ?array
     {
-        if (\count($row) !== 5 || $row[0] !== ++$this->subject
+        if (\count($row) !== 5 || !array_is_list($row) || !\is_int($row[0]) || $row[0] <= $this->subject
+            || (!$sparse && $row[0] !== $this->subject + 1)
             || !self::bytes($row[1]) || !self::bytes($row[2]) || !self::bytes($row[4])) {
             return null;
         }
+        $this->subject = $row[0];
         $logical = $row[3];
         if ($logical !== null && !$this->earlier($logical)) {
             return null;

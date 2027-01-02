@@ -8,6 +8,9 @@ use Closure;
 
 interface PendingImageInterface
 {
+    /** Reserve headroom for the next allocation during a post-analysis transfer. */
+    public function checkpoint(int $bytes): void;
+
     /** @param iterable<string> $records */
     public function append(string $section, iterable $records): void;
 

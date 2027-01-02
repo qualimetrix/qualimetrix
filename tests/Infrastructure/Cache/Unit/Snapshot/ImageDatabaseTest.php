@@ -61,6 +61,41 @@ final class ImageDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function itReadsExactRangesAndSparseClassSubjects(): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $writer->append('owners', ['one', 'two', 'three']);
+        $writer->append('outgoing', ['other']);
+        $logical = [1, "X\0", 'logical', null, 'x'];
+        $class = [3, "X\0c", 'class', 1, 'c'];
+        $writer->appendMeasurements('subjects', [$logical, [2, 'file', 'file', null, 'f'], $class]);
+        $writer->seal();
+        $reader = ImageDatabase::open($this->image);
+        self::assertSame(['two', 'three'], iterator_to_array($reader->cursor('owners', 2, 2)));
+        self::assertSame([$logical, $class], iterator_to_array($reader->subjects(null)));
+        self::assertSame([$class], iterator_to_array($reader->subjects("X\0c")));
+        self::assertSame([$logical], iterator_to_array($reader->subjects(1)));
+        self::assertSame([], iterator_to_array($reader->subjects('X')));
+        $reader->verify();
+    }
+
+    #[Test]
+    #[TestWith([0, 1])]
+    #[TestWith([1, 0])]
+    #[TestWith([1, 2])]
+    #[TestWith([64_000_000, 2])]
+    #[TestWith([\PHP_INT_MAX, \PHP_INT_MAX])]
+    public function itRejectsShortOrInvalidRanges(int $first, int $count): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $writer->append('graph', ['one']);
+        $writer->seal();
+        $reader = ImageDatabase::open($this->image);
+        $this->expectException(UnexpectedValueException::class);
+        iterator_to_array($reader->cursor('graph', $first, $count));
+    }
+
+    #[Test]
     public function itReadsOneClassAndItsWmc(): void
     {
         $relations = [

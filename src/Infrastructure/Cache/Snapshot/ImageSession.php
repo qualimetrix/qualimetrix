@@ -55,6 +55,38 @@ final readonly class ImageSession implements ImageSessionInterface
         });
     }
 
+    public function recordRange(string $section, int $first, int $count): iterable
+    {
+        return new DatabaseSection(function () use ($section, $first, $count): Traversable {
+            $this->workspace->path();
+            yield from $this->database->cursor($section, $first, $count);
+        });
+    }
+
+    public function subjectByCanonical(string $canonical): iterable
+    {
+        return $this->subjects($canonical);
+    }
+
+    public function subjectById(int $id): iterable
+    {
+        return $this->subjects($id);
+    }
+
+    public function classSubjects(): iterable
+    {
+        return $this->subjects(null);
+    }
+
+    /** @return iterable<array{int,string,string,?int,string}> */
+    private function subjects(int|string|null $key): iterable
+    {
+        return new DatabaseSection(function () use ($key): Traversable {
+            $this->workspace->path();
+            yield from $this->database->subjects($key);
+        });
+    }
+
     public function measurements(string $relation): iterable
     {
         return new DatabaseSection(function () use ($relation): Traversable {

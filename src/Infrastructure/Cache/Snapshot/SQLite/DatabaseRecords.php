@@ -16,6 +16,7 @@ final class DatabaseRecords
 {
     private const array SECTIONS = [
         'sources', 'scope', 'schedule', 'roster', 'install', 'graph', 'views', 'summary', 'measurement',
+        'outgoing', 'owners',
     ];
 
     // Disjoint rowid ranges give each section an ordered seek without
@@ -139,8 +140,12 @@ final class DatabaseRecords
         return $index * self::RANGE;
     }
 
-    public static function select(SQLite3 $db, int $base): SQLite3Stmt
+    public static function select(SQLite3 $db, int $base, int $first = 1, ?int $count = null): SQLite3Stmt
     {
+        $count ??= self::RANGE;
+        if ($first < 1 || $count < 1 || $first - 1 > self::RANGE - $count) {
+            throw new UnexpectedValueException('Invalid snapshot section range.');
+        }
         // CASE prevents oversized values crossing the PHP boundary, including
         // when a caller reads only one section without full verification.
         $statement = DatabaseFailure::checked(static fn() => $db->prepare(
@@ -149,8 +154,8 @@ final class DatabaseRecords
         if ($statement === false) {
             throw new DatabaseFailure('Cannot prepare snapshot read.');
         }
-        DatabaseFailure::checked(static fn() => $statement->bindValue(1, $base + 1, \SQLITE3_INTEGER)
-            && $statement->bindValue(2, $base + self::RANGE, \SQLITE3_INTEGER));
+        DatabaseFailure::checked(static fn() => $statement->bindValue(1, $base + $first, \SQLITE3_INTEGER)
+            && $statement->bindValue(2, $base + $first - 1 + $count, \SQLITE3_INTEGER));
 
         return $statement;
     }

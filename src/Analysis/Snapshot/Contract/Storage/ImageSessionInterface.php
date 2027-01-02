@@ -18,6 +18,22 @@ interface ImageSessionInterface
     public function records(string $section): iterable;
 
     /**
+     * Exactly count contiguous records, starting at a one-based position within the section.
+     *
+     * @return iterable<string>
+     */
+    public function recordRange(string $section, int $first, int $count): iterable;
+
+    /** @return iterable<array{int,string,string,?int,string}> At most one exact byte match. */
+    public function subjectByCanonical(string $canonical): iterable;
+
+    /** @return iterable<array{int,string,string,?int,string}> At most one row. */
+    public function subjectById(int $id): iterable;
+
+    /** @return iterable<array{int,string,string,?int,string}> Logical and declaration subjects in ID order. */
+    public function classSubjects(): iterable;
+
+    /**
      * @param 'definitions'|'subjects'|'values' $relation
      *
      * @return ($relation is 'definitions' ? iterable<array{int,string,string,string}> :

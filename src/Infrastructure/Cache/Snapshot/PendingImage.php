@@ -49,6 +49,15 @@ final class PendingImage implements PendingImageInterface
         $this->writer = ImageDatabase::create($workspace->path());
     }
 
+    public function checkpoint(int $bytes): void
+    {
+        try {
+            ($this->writer ?? throw new LogicException('Snapshot writer already closed.'))->checkpoint($bytes);
+        } catch (DatabaseFailure $failure) {
+            throw new ImageWriteFailure($failure->getMessage(), previous: $failure);
+        }
+    }
+
     public function append(string $section, iterable $records): void
     {
         try {
