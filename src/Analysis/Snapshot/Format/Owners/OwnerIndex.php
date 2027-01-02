@@ -51,6 +51,11 @@ final class OwnerIndex
         }
     }
 
+    public function directoryBytes(): int
+    {
+        return 4096 + 32 * (\count($this->codes) + \count($this->names));
+    }
+
     /**
      * @param list<string> $views
      * @param list<string> $names
@@ -61,7 +66,6 @@ final class OwnerIndex
      */
     public function rows(array $views, array $names, Closure $metadata, Closure $policy): Generator
     {
-        ($this->checkpoint)(4096 + 32 * (\count($this->codes) + \count($this->names)));
         if ($this->codes !== [] && (array_keys($this->codes) !== $views || $this->names !== $names)) {
             throw new UnexpectedValueException('Inconsistent assignment population.');
         }
@@ -127,23 +131,6 @@ final class OwnerIndex
         for ($offset = 0; $offset < \strlen($codes); $offset += 4 * self::CHUNK) {
             ($this->checkpoint)(131072);
             yield ['codes', intdiv($offset, 4), base64_encode(substr($codes, $offset, 4 * self::CHUNK))];
-        }
-    }
-
-    /**
-     * @param Generator<int,list<mixed>> $expected
-     * @param iterable<list<mixed>> $stored
-     */
-    public static function verify(Generator $expected, iterable $stored): void
-    {
-        foreach ($stored as $row) {
-            if ($row !== $expected->current()) {
-                throw new UnexpectedValueException('Owner projection contradicts assignments.');
-            }
-            $expected->next();
-        }
-        if ($expected->valid()) {
-            throw new UnexpectedValueException('Incomplete owner projection.');
         }
     }
 }

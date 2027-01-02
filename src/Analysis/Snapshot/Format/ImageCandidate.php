@@ -17,7 +17,6 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
-use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use RuntimeException;
 use UnexpectedValueException;
@@ -164,10 +163,10 @@ final class ImageCandidate
             $this->image->checkpoint($bytes);
         };
         yield 'outgoing' => GraphRecords::outgoingIndex($observation->graph, $checkpoint);
-        $owners = new OwnerIndex($checkpoint);
+        $owners = new AssignmentIndex($checkpoint);
         $facts = $observation->assignments;
         yield 'views' => $this->assignments->encode($facts, $owners->observe(...));
-        yield 'owners' => $owners->rows($facts->viewNames(), $facts->observedNames(), $facts->metadata(...), $facts->policy(...));
+        yield 'owners' => $owners->rows($facts);
     }
 
     /** @return iterable<list<mixed>> */

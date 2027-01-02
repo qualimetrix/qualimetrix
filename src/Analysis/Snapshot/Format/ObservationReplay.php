@@ -14,7 +14,6 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
-use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use UnexpectedValueException;
 
 /** @phpstan-import-type Projection from RosterRecords as Roster */
@@ -44,15 +43,14 @@ final readonly class ObservationReplay
         $bytes = $this->limits->maxBytes;
         $checkpoint = $cursor->checkpoint;
         $records = $cursor->section('views');
-        $owners = $accepted === null ? new OwnerIndex($checkpoint) : null;
+        $owners = $accepted === null ? new AssignmentIndex($checkpoint) : null;
         $views = $accepted === null
             ? $this->assignments->decode($records, $entries, $bytes, $checkpoint, $owners->observe(...))
             : $this->assignments->verifyCandidate($records, $accepted->assignments, $schedule, $entries, $bytes, $checkpoint);
         $publication = $cursor->publication();
         $projection = RecordCursor::tuples($session, 'owners', $expected);
         if ($owners !== null) {
-            $rows = $owners->rows($views->viewNames(), $views->observedNames(), $views->metadata(...), $views->policy(...));
-            OwnerIndex::verify($rows, $projection);
+            $owners->verify($views, $projection);
             unset($owners);
         } else {
             // verifyCandidate proves the assignment stream that produced this transfer digest.

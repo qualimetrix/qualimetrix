@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format\Owners;
 
 use Closure;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use UnexpectedValueException;
 
 /**
@@ -16,11 +15,12 @@ final class OwnerReader
     private int $bytes = 0;
 
     /**
-     * @param Closure(iterable<string>,Closure(list<mixed>,int):void):void $decode
+     * @param Closure(int,int,Closure(list<mixed>,int):void):void $range
+     * @param Closure(int):void $checkpoint
      */
     public function __construct(
-        private readonly ImageSessionInterface $session,
-        private readonly Closure $decode,
+        private readonly Closure $range,
+        private readonly Closure $checkpoint,
         private readonly int $maxEntries,
         private readonly int $maxBytes,
     ) {}
@@ -45,7 +45,7 @@ final class OwnerReader
                 }
             });
         }
-        $block = new OwnerBlock($view, $observedNames, $count, $this->session->checkpoint(...));
+        $block = new OwnerBlock($view, $observedNames, $count, $this->checkpoint);
         $this->consume($first, $count, $block->accept(...));
 
         return $block->projection();
@@ -58,8 +58,7 @@ final class OwnerReader
             throw new UnexpectedValueException('Too many owner records.');
         }
         $position = 0;
-        $rows = $this->session->recordRange('owners', $first, $count);
-        ($this->decode)($rows, function (array $row, int $length) use ($accept, $count, &$position): void {
+        ($this->range)($first, $count, function (array $row, int $length) use ($accept, $count, &$position): void {
             $this->bytes += $length;
             if ($this->bytes > $this->maxBytes) {
                 throw new UnexpectedValueException('Owner projection exceeds its byte limit.');

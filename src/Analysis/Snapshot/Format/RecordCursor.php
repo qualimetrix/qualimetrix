@@ -127,17 +127,6 @@ final readonly class RecordCursor
     }
 
     /**
-     * @param iterable<string> $rows
-     * @param Closure(list<mixed>,int):void $accept
-     */
-    public static function lines(iterable $rows, Closure $accept): void
-    {
-        self::consume($rows, static function (string $line) use ($accept): void {
-            $accept(RecordLine::decode($line), \strlen($line));
-        });
-    }
-
-    /**
      * @param iterable<array{int,string,string,string}> $rows
      * @param Closure(array{int,string,string,list<mixed>}):void $accept
      */

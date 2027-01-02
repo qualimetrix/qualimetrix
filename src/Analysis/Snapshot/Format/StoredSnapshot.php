@@ -59,13 +59,21 @@ final class StoredSnapshot
     public function joinView(string $view): array
     {
         try {
-            $reader = new OwnerReader($this->session, RecordCursor::lines(...), $this->limits->maxEntries, $this->limits->maxBytes);
+            $reader = new OwnerReader($this->ownerRange(...), $this->session->checkpoint(...), $this->limits->maxEntries, $this->limits->maxBytes);
 
             return $reader->read($view, $this->summary['views'], $this->graph()->assignments->observedNames());
         } catch (RuntimeException $error) {
             $this->session->release();
             throw SnapshotReadFailure::during('owners', $error);
         }
+    }
+
+    /** @param Closure(list<mixed>,int):void $accept */
+    private function ownerRange(int $first, int $count, Closure $accept): void
+    {
+        RecordCursor::consume($this->session->recordRange('owners', $first, $count), static function (string $line) use ($accept): void {
+            $accept(RecordLine::decode($line), \strlen($line));
+        });
     }
 
     public function reserveMetricAnswer(int $bytes): void

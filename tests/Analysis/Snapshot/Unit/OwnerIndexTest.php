@@ -4,24 +4,25 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Snapshot\Unit;
 
+use Closure;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
+use Qualimetrix\Analysis\Snapshot\Format\AssignmentIndex;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\MarkRecords;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerBlock;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerReader;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\ViewDirectory;
-use Qualimetrix\Analysis\Snapshot\Format\RecordCursor;
 use Qualimetrix\Analysis\Snapshot\Format\RecordLine;
 use Qualimetrix\Analysis\Snapshot\Query\Views\CycleMarks;
 use UnexpectedValueException;
 
 /** @phpstan-import-type AssignmentRow from AssignmentRead */
 #[CoversClass(OwnerIndex::class)]
+#[CoversClass(AssignmentIndex::class)]
 #[CoversClass(OwnerReader::class)]
 #[CoversClass(MarkRecords::class)]
 #[CoversClass(ViewDirectory::class)]
@@ -43,7 +44,7 @@ final class OwnerIndexTest extends TestCase
     #[TestWith([8193])]
     public function itIndexesEachViewInEncounterOrderIncludingEmptyAndPartialChunks(int $count): void
     {
-        $index = new OwnerIndex(self::checkpoint(...));
+        $index = new AssignmentIndex(self::checkpoint(...));
         $names = $expected = [];
         for ($i = 0; $i < $count; ++$i) {
             $names[] = $name = 'C' . $i;
@@ -58,8 +59,8 @@ final class OwnerIndexTest extends TestCase
             $index->observe(self::row('reverse', $name, $owner === 'second' ? 'first' : 'second'));
         }
         $facts = self::facts($names);
-        $rows = iterator_to_array($index->rows($facts->viewNames(), $names, $facts->metadata(...), $facts->policy(...)), false);
-        OwnerIndex::verify($index->rows($facts->viewNames(), $names, $facts->metadata(...), $facts->policy(...)), $rows);
+        $rows = iterator_to_array($index->rows($facts), false);
+        $index->verify($facts, $rows);
         $split = self::reader($rows)->read('split', $facts->viewNames(), $names);
         $reverse = self::reader($rows)->read('reverse', $facts->viewNames(), $names);
         self::assertSame($expected, $split['owners']);
@@ -98,11 +99,11 @@ final class OwnerIndexTest extends TestCase
     #[TestWith(['codes', ['codes', 0, '%%%%']])]
     public function itRejectsDamagedSupportingRecords(string $tag, array $replacement): void
     {
-        $index = new OwnerIndex(self::checkpoint(...));
+        $index = new AssignmentIndex(self::checkpoint(...));
         $index->observe(self::row('split', 'A', 'second'));
         $index->observe(self::row('reverse', 'A', 'first'));
         $facts = self::facts(['A']);
-        $rows = iterator_to_array($index->rows($facts->viewNames(), ['A'], $facts->metadata(...), $facts->policy(...)), false);
+        $rows = iterator_to_array($index->rows($facts), false);
         $position = array_search($tag, array_column($rows, 0), true);
         self::assertIsInt($position);
         $rows[$position] = $replacement;
@@ -116,32 +117,28 @@ final class OwnerIndexTest extends TestCase
     #[TestWith(['short'])]
     public function itRejectsContradictionsAfterObservingTheMatrix(string $fault): void
     {
-        $index = new OwnerIndex(self::checkpoint(...));
+        $index = new AssignmentIndex(self::checkpoint(...));
         $index->observe(self::row('split', 'A', $fault === 'unknown' ? 'absent-instance' : 'second'));
         $index->observe(self::row('reverse', 'A', 'first'));
         if ($fault === 'duplicate') {
             $index->observe(self::row('split', 'A', 'second'));
         }
         $this->expectException(UnexpectedValueException::class);
-        $facts = self::facts($fault === 'short' ? ['A', 'B'] : ['A']);
-        iterator_count($index->rows($facts->viewNames(), $facts->observedNames(), $facts->metadata(...), $facts->policy(...)));
+        iterator_count($index->rows(self::facts($fault === 'short' ? ['A', 'B'] : ['A'])));
     }
 
     /** @param list<list<mixed>> $rows */
     private static function reader(array $rows): OwnerReader
     {
-        $range = static function (string $section, int $first, int $count) use ($rows): iterable {
-            self::assertSame('owners', $section);
+        $range = static function (int $first, int $count, Closure $accept) use ($rows): void {
             self::assertGreaterThan(0, $count);
             foreach (\array_slice($rows, $first - 1, $count) as $row) {
-                yield RecordLine::encode($row);
+                $line = RecordLine::encode($row);
+                $accept(RecordLine::decode($line), \strlen($line));
             }
         };
 
-        $session = self::createStub(ImageSessionInterface::class);
-        $session->method('recordRange')->willReturnCallback($range);
-
-        return new OwnerReader($session, RecordCursor::lines(...), 100_000, 10_000_000);
+        return new OwnerReader($range, self::checkpoint(...), 100_000, 10_000_000);
     }
 
     /** @param list<string> $names */
