@@ -22,6 +22,9 @@ interface ProjectFilesInterface
     /** @return Closure(string): ImageSessionInterface Open once with the expected build after releasing the catalog lock. */
     public function hold(string $id): Closure;
 
+    /** @return Closure(string): ImageSessionInterface Open once for fixed questions only, without checking the payload digest. */
+    public function holdForQuery(string $id): Closure;
+
     /** @return array{Closure(string): ImageSessionInterface, Closure(string): ImageSessionInterface} */
     public function holdPair(string $left, string $right): array;
 

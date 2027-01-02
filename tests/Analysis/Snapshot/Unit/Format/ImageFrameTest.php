@@ -67,6 +67,7 @@ final class ImageFrameTest extends TestCase
         iterator_to_array($this->sealed->publish([$other]));
     }
 
+    /** @param 'strict'|'query' $mode */
     #[Test]
     #[TestWith(['header'])]
     #[TestWith(['length'])]
@@ -77,7 +78,16 @@ final class ImageFrameTest extends TestCase
     #[TestWith(['project'])]
     #[TestWith(['id'])]
     #[TestWith(['build'])]
-    public function itRefusesDamagedOrMisplacedImages(string $part): void
+    #[TestWith(['header', 'query'])]
+    #[TestWith(['length', 'query'])]
+    #[TestWith(['separator', 'query'])]
+    #[TestWith(['checksum', 'query'])]
+    #[TestWith(['tail', 'query'])]
+    #[TestWith(['extra', 'query'])]
+    #[TestWith(['project', 'query'])]
+    #[TestWith(['id', 'query'])]
+    #[TestWith(['build', 'query'])]
+    public function itRefusesDamagedOrMisplacedImages(string $part, string $mode = 'strict'): void
     {
         $chunks = iterator_to_array($this->sealed->publish([self::IMAGE]));
         $bytes = implode('', $chunks);
@@ -86,6 +96,7 @@ final class ImageFrameTest extends TestCase
             'length' => ImageFrame::header(1) . $chunks[1] . $chunks[2],
             'payload' => $chunks[0] . strrev(self::IMAGE) . $chunks[2],
             'separator' => $chunks[0] . self::IMAGE . '!' . $this->sealed->terminal,
+            'checksum' => str_replace('"pin"', '"new"', $bytes),
             'tail' => substr($bytes, 0, -1),
             'extra' => $bytes . "\n",
             default => $bytes,
@@ -100,6 +111,7 @@ final class ImageFrameTest extends TestCase
             static function (iterable $image): void {
                 iterator_to_array($image);
             },
+            $mode,
         );
     }
 
