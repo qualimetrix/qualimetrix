@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Snapshot\Integration;
 
 use Closure;
+use Generator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
@@ -43,6 +45,8 @@ final class MetricLookupTest extends TestCase
     private ImageSessionInterface $source;
     /** @var list<int> */
     private array $bags = [];
+    /** @var list<string> */
+    private array $subjects = [];
     private int $viewPasses = 0;
     /** @var list<int> */
     private array $definitions = [];
@@ -102,6 +106,7 @@ final class MetricLookupTest extends TestCase
         self::assertCount(1, $this->definitions);
         self::assertSame([], $this->bags);
         $show = $reader->show(self::LAST, 500, $this->limits);
+        self::assertSame(['classes', self::LAST, 'overlay'], $this->subjects);
         self::assertCount(2, $this->bags);
         self::assertSame('available', $show['measurement']['status']);
         self::assertSame(3, $show['line']);
@@ -113,6 +118,7 @@ final class MetricLookupTest extends TestCase
         self::assertSame(4, $metrics['computed.cost']['absenceGroup']['noValueCount']);
         self::assertSame(3, $metrics['computed.cost']['absenceGroup']['samples']['total']);
         $logical = $reader->show('class:E', 1, $this->limits);
+        self::assertSame('all', end($this->subjects));
         self::assertSame(self::LAST, $logical['declarations']['items'][0]['subject']);
         self::assertSame('logical', $logical['metrics']['items'][0]['storage']);
         self::assertGreaterThan(0, $logical['metrics']['omitted']);
@@ -234,6 +240,8 @@ final class MetricLookupTest extends TestCase
         self::assertSame('none', $answer['measurement']['mode']);
         self::assertNotEmpty($answer['measurement']['reason']);
         self::assertSame($answer, $reader->show('missing', 1, $this->limits));
+        self::assertSame($answer, $reader->show(self::LAST, 1, $this->limits));
+        self::assertSame(['all', 'all', 'all'], $this->subjects);
         self::assertSame([], $this->bags);
         self::assertSame([], $this->definitions);
     }
@@ -251,7 +259,8 @@ final class MetricLookupTest extends TestCase
     public function itRejectsDamagedConsumedEvidenceEvenBeyondThePreview(): void
     {
         $this->capture();
-        foreach (['subjects', 'definitions', 'scope', 'samples', 'exhausted', 'missing', 'inflated'] as $fault) {
+        foreach (['bound', 'definitions', 'scope', 'samples', 'exhausted', 'missing', 'inflated', 'unknown-formula',
+            'no-overlay', 'wrong-overlay', 'line', 'self-link', 'duplicate-subject'] as $fault) {
             try {
                 $this->reader($fault)->show(self::LAST, 1, $this->limits);
                 self::fail('Accepted ' . $fault);
@@ -267,7 +276,8 @@ final class MetricLookupTest extends TestCase
         $this->capture();
         $rows = $this->reader()->rank('computed.cost', 'class', 1, $this->limits, null)['rows'];
         self::assertSame(4, array_count_values(array_column($rows, 'status'))['missing']);
-        foreach (['exhausted', 'missing', 'inflated', 'dangling', 'duplicate'] as $fault) {
+        foreach (['exhausted', 'missing', 'inflated', 'dangling', 'duplicate', 'samples', 'unknown-formula',
+            'bound', 'omitted-class', 'duplicate-subject'] as $fault) {
             try {
                 $this->reader($fault)->rank('computed.cost', 'class', 1, $this->limits, null);
                 self::fail('Accepted ' . $fault);
@@ -275,6 +285,137 @@ final class MetricLookupTest extends TestCase
                 self::assertNotEmpty($error->getMessage());
             }
         }
+    }
+
+    #[Test]
+    public function itMatchesTheCompleteLookupForRepeatedClassDeclarations(): void
+    {
+        file_put_contents($this->root . '/src/A.php', '<?php class A { function work() {} } class A {} class a {}');
+        $this->capture();
+        $reader = $this->reader();
+        $rows = $reader->rank('complexity.wmc', 'class', 1, $this->limits, null)['rows'];
+        self::assertCount(3, $rows);
+        $logical = $reader->rank('coupling.cbo', 'class', 1, $this->limits, null)['rows'];
+        self::assertCount(1, $logical);
+        self::assertSame(3, $logical[0]['declarations']['total']);
+        foreach ($rows as $row) {
+            $subject = $row['subject'];
+            self::assertSame(
+                $this->reader('index-miss')->show($subject, 500, $this->limits),
+                $reader->show($subject, 500, $this->limits),
+            );
+        }
+    }
+
+    #[Test]
+    public function itChecksNeighboringAbsencesWithoutReadingTheirValues(): void
+    {
+        file_put_contents($this->root . '/src/A.php', '<?php class A { function work() {} } class B {} class E {}');
+        $this->capture();
+        $reader = $this->reader();
+        $show = $reader->show(self::LAST, 500, $this->limits);
+        $metrics = array_column($show['metrics']['items'], null, 'key');
+        self::assertSame(['declaration:class:B@src/A.php', self::LAST], $metrics['computed.cost']['absenceGroup']['samples']['items']);
+        self::assertCount(2, $this->bags);
+        self::assertSame($show, $this->reader('unrelated-level')->show(self::LAST, 500, $this->limits));
+        self::assertSame(
+            $reader->rank('computed.cost', 'class', 1, $this->limits, null),
+            $this->reader('unrelated-level')->rank('computed.cost', 'class', 1, $this->limits, null),
+        );
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Unmatched class absence sample.');
+        $this->reader('neighbor')->show(self::LAST, 1, $this->limits);
+    }
+
+    #[Test]
+    public function itRejectsAnAbsenceContradictingTheSelectedBag(): void
+    {
+        $this->capture();
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Value contradicts computed absence.');
+        $this->reader('contradiction')->show('declaration:class:A@src/A.php', 1, $this->limits);
+    }
+
+    #[Test]
+    public function itFallsBackToTheCompleteStreamOnAnExactMiss(): void
+    {
+        $this->capture();
+        $missing = self::LAST . '#2';
+        try {
+            $this->reader()->show($missing, 1, $this->limits);
+            self::fail('Accepted unknown declaration.');
+        } catch (InvalidArgumentException $error) {
+            self::assertStringContainsString('Unknown metric subject', $error->getMessage());
+        }
+        self::assertSame([$missing, 'all'], $this->subjects);
+        self::assertSame([], $this->bags);
+        $this->expectException(UnexpectedValueException::class);
+        $this->reader('subjects')->show($missing, 1, $this->limits);
+    }
+
+    #[Test]
+    public function itLeavesUnvisitedSubjectDamageToFullVerification(): void
+    {
+        [$files, $build, $id] = $this->capture();
+        $session = self::createStub(ImageSessionInterface::class);
+        $session->method('terminal')->willReturn($this->source->terminal());
+        $session->method('records')->willReturnCallback($this->source->records(...));
+        $session->method('checkpoint')->willReturnCallback($this->source->checkpoint(...));
+        $session->method('valuesForDefinition')->willReturnCallback($this->source->valuesForDefinition(...));
+        $session->method('valuesForSubject')->willReturnCallback($this->source->valuesForSubject(...));
+        $this->indexedSubjects($session, '');
+        $session->method('measurements')->willReturnCallback(function (string $relation): iterable {
+            self::assertContains($relation, ['definitions', 'subjects', 'values']);
+            foreach ($this->source->measurements($relation) as $row) {
+                if ($relation === 'subjects' && $row[2] === 'function') {
+                    $row[1] .= 'x';
+                }
+                yield $row;
+            }
+        });
+        $reader = new MeasurementReader($session);
+        self::assertSame($this->reader()->show(self::LAST, 500, $this->limits), $reader->show(self::LAST, 500, $this->limits));
+        self::assertSame(
+            $this->reader()->rank('complexity.wmc', 'class', 1, $this->limits, null),
+            $reader->rank('complexity.wmc', 'class', 1, $this->limits, null),
+        );
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Inconsistent metric identity.');
+        (new ObservationReader($this->limits, $build, new AssignmentStream()))->image($session, $files->projectKey(), $id);
+    }
+
+    #[Test]
+    public function itClosesBothIndexedCursorsOnAnInvalidLogicalRecord(): void
+    {
+        $this->capture();
+        $session = self::createStub(ImageSessionInterface::class);
+        $session->method('terminal')->willReturn($this->source->terminal());
+        $session->method('records')->willReturnCallback($this->source->records(...));
+        $session->method('measurements')->willReturnCallback($this->source->measurements(...));
+        $declaration = (function (): Generator {
+            yield from $this->source->subjectByCanonical(self::LAST);
+        })();
+        $overlay = (static function (): Generator {
+            yield [1, 'class:E', 'logical', null, RecordLine::encode([])];
+        })();
+        $session->method('subjectByCanonical')->willReturn($declaration);
+        $session->method('subjectById')->willReturn($overlay);
+        try {
+            (new MeasurementReader($session))->show(self::LAST, 1, $this->limits);
+            self::fail('Accepted a malformed logical record.');
+        } catch (UnexpectedValueException) {
+            self::assertFalse($declaration->valid());
+            self::assertFalse($overlay->valid());
+        }
+    }
+
+    #[Test]
+    public function itKeepsNonFiniteNumbersInTheClassPopulation(): void
+    {
+        $this->capture();
+        $rows = $this->reader('nonfinite')->rank('complexity.wmc', 'class', 1, $this->limits, null)['rows'];
+        self::assertSame(['positive-infinity'], array_unique(array_column($rows, 'status')));
+        self::assertCount(5, $rows);
     }
 
     #[Test]
@@ -307,7 +448,13 @@ final class MetricLookupTest extends TestCase
                 if ($row[0] === 'measurements' && \in_array($fault, ['definitions', 'subjects'], true)) {
                     ++$row[$fault === 'definitions' ? 3 : 4][0];
                 }
+                if ($row[0] === 'measurements' && $fault === 'bound') {
+                    $row[4][0] = 1;
+                }
                 if ($row[0] === 'absence') {
+                    if ($fault === 'unknown-formula') {
+                        $row[2] .= 'x';
+                    }
                     if ($fault === 'missing') {
                         return;
                     }
@@ -320,11 +467,26 @@ final class MetricLookupTest extends TestCase
                 if ($row[0] === 'sample' && $fault === 'samples') {
                     $row[1] .= 'x';
                 }
+                if ($row === ['sample', 'declaration:class:B@src/A.php']) {
+                    $row[1] = match ($fault) {
+                        'neighbor' => 'declaration:class:B@src/B.php',
+                        'contradiction' => 'declaration:class:A@src/A.php',
+                        default => $row[1],
+                    };
+                }
                 yield RecordLine::encode(array_values($row));
             }
+            if ($section === 'measurement' && $fault === 'unrelated-level') {
+                yield RecordLine::encode(['absence', 'namespace', 'computed.other', 0, 1]);
+                yield RecordLine::encode(['sample', 'namespace:Other']);
+            }
         });
+        $this->indexedSubjects($session, $fault);
         $session->method('measurements')->willReturnCallback(function (string $relation): iterable {
             self::assertContains($relation, ['definitions', 'subjects']);
+            if ($relation === 'subjects') {
+                $this->subjects[] = 'all';
+            }
 
             return $this->source->measurements($relation);
         });
@@ -339,6 +501,9 @@ final class MetricLookupTest extends TestCase
                 return;
             }
             foreach ($this->source->valuesForDefinition($id) as $row) {
+                if ($fault === 'nonfinite') {
+                    $row = [$row[0], $row[1], 3, null, null, 0];
+                }
                 if ($fault === 'complexity.npath') {
                     foreach ($this->source->measurements('subjects') as [$subject, , $kind]) {
                         if ($subject === $row[0] && $kind === 'function') {
@@ -357,6 +522,54 @@ final class MetricLookupTest extends TestCase
         });
 
         return new MeasurementReader($session);
+    }
+
+    private function indexedSubjects(ImageSessionInterface&Stub $session, string $fault): void
+    {
+        $session->method('subjectByCanonical')->willReturnCallback(function (string $subject) use ($fault): iterable {
+            $this->subjects[] = $subject;
+            if ($fault === 'index-miss') {
+                return;
+            }
+            foreach ($this->source->subjectByCanonical($subject) as $row) {
+                if ($fault === 'line') {
+                    $metadata = RecordLine::decode($row[4]);
+                    ++$metadata[4];
+                    $row[4] = RecordLine::encode(array_values($metadata));
+                } elseif ($fault === 'self-link') {
+                    $row[3] = $row[0];
+                }
+                yield $row;
+                if ($fault === 'duplicate-subject') {
+                    yield $row;
+                }
+            }
+        });
+        $session->method('subjectById')->willReturnCallback(function (int $id) use ($fault): iterable {
+            $this->subjects[] = 'overlay';
+            if ($fault === 'no-overlay') {
+                return;
+            }
+            foreach ($this->source->subjectById($id) as $row) {
+                if ($fault === 'wrong-overlay') {
+                    $row[1] = 'class:Z';
+                    $row[4] = RecordLine::encode(['', 'Z', null, null, null, null, null, null, false]);
+                }
+                yield $row;
+            }
+        });
+        $session->method('classSubjects')->willReturnCallback(function () use ($fault): iterable {
+            $this->subjects[] = 'classes';
+            foreach ($this->source->classSubjects() as $row) {
+                if ($fault === 'omitted-class' && \in_array($row[1], ['class:E', self::LAST], true)) {
+                    continue;
+                }
+                yield $row;
+                if ($fault === 'duplicate-subject') {
+                    yield $row;
+                }
+            }
+        });
     }
 
     /** @return array{ProjectFiles,string,string} */

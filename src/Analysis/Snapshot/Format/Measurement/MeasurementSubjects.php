@@ -121,12 +121,23 @@ final class MeasurementSubjects
 
     public function finish(): void
     {
-        if ($this->callables->declarations() !== \count($this->roster['declarationLines'])) {
-            throw new UnexpectedValueException('Incomplete measured declaration set.');
-        }
+        $this->checkDeclarations(true);
         if ($this->missingFiles !== []) {
             throw new UnexpectedValueException('Incomplete measured file set.');
         }
         $this->overlays->finish();
+    }
+
+    public function finishClasses(bool $all): void
+    {
+        $this->checkDeclarations($all);
+        $this->overlays->finish();
+    }
+
+    private function checkDeclarations(bool $all): void
+    {
+        if ($this->callables->declarations() !== ($all ? \count($this->roster['declarationLines']) : 1)) {
+            throw new UnexpectedValueException('Incomplete measured declaration set.');
+        }
     }
 }

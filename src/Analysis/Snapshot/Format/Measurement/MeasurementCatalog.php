@@ -30,7 +30,7 @@ final class MeasurementCatalog
      * @param array<string,string>|null $names
      * @param array<string,string>|null $canonicalByFold
      */
-    public function __construct(private readonly Closure $checkpoint, array $roster, ?array $names, ?array $canonicalByFold = null)
+    public function __construct(private readonly Closure $checkpoint, private readonly array $roster, ?array $names, ?array $canonicalByFold = null)
     {
         $this->subjects = new MeasurementSubjects($checkpoint, $roster, $names, $canonicalByFold);
         $this->hasFiles = $roster['measuredFiles'] !== [];
@@ -114,6 +114,16 @@ final class MeasurementCatalog
     {
         $this->finishPopulation();
         $this->absences->checkGroups();
+        if ($definition !== null) {
+            $this->absences->reconcile($definition);
+        }
+    }
+
+    public function finishClassLookup(?int $definition): void
+    {
+        $this->quality->finishSubject();
+        $this->subjects->finishClasses($definition !== null);
+        $this->absences->checkClasses($definition === null ? $this->roster['declarationLines'] : []);
         if ($definition !== null) {
             $this->absences->reconcile($definition);
         }
