@@ -99,11 +99,11 @@ final class MeasurementSubjects
 
     private function site(string $kind, string $canonical, ?int $line): void
     {
-        if ($kind === 'logical' && $line !== null && $line < 1) {
-            throw new UnexpectedValueException('Invalid logical class line.');
-        }
-        if (\in_array($kind, ['method', 'function', 'class'], true) && ($line === null || $line < 1)) {
+        if ($line === null && \in_array($kind, ['method', 'function', 'class'], true)) {
             throw new UnexpectedValueException('Missing measured declaration line.');
+        }
+        if ($line !== null && $line < 1 && \in_array($kind, ['method', 'function', 'class', 'logical'], true)) {
+            throw new UnexpectedValueException('Invalid measured declaration line.');
         }
         if ($kind === 'class' && ($this->roster['declarationLines'][$canonical] ?? null) !== $line) {
             throw new UnexpectedValueException('Class measurement contradicts its declaration site.');
