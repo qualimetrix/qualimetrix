@@ -36,9 +36,9 @@ final class ImageDatabase
         return DatabaseSchema::create($path, static fn(SQLite3 $db): self => new self($db, new DatabaseRecords($db)));
     }
 
-    public static function open(string $path, ?int $ceiling = null): self
+    public static function open(string $path, ?int $ceiling = null, ?int $payloadLength = null): self
     {
-        return DatabaseSchema::open($path, static fn(SQLite3 $db): self => new self($db, readCeiling: $ceiling));
+        return DatabaseSchema::open($path, static fn(SQLite3 $db): self => new self($db, readCeiling: $ceiling), $payloadLength);
     }
 
     /** @param iterable<string> $records */

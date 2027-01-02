@@ -73,30 +73,7 @@ final readonly class WorkspaceFile
 
     public function checkContents(?self $journal): void
     {
-        $path = $this->directory->path->value();
-        [$entries, $warning] = NativeCall::attempt(static function () use ($path) {
-            $directory = opendir($path);
-            if ($directory === false) {
-                return false;
-            }
-            try {
-                $entries = [];
-                while (($entry = readdir($directory)) !== false) {
-                    $entries[] = $entry;
-                    if (\count($entries) > 4) {
-                        return false;
-                    }
-                }
-
-                return $entries;
-            } finally {
-                closedir($directory);
-            }
-        });
-        if ($entries === false || $warning !== null) {
-            throw new RuntimeException('Cannot inspect snapshot workspace.');
-        }
-        $other = array_diff($entries, ['.', '..', basename($this->path->value())]);
+        $other = $this->directory->otherEntries(basename($this->path->value()));
         if ($other === []) {
             return;
         }

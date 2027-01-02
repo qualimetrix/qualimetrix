@@ -121,12 +121,12 @@ final readonly class Catalog
         return $id === null ? $miss : [$id, self::select($entries, $id)];
     }
 
-    /** @return array{string, resource} */
-    public function openImage(): array
+    /** @return array{string, resource, ?string} */
+    public function openImage(bool $query = false): array
     {
         [$path, $identity] = $this->selected();
 
-        return [explode('-', basename($path), 2)[1], SnapshotInput::hold($path, $identity)];
+        return [explode('-', basename($path), 2)[1], SnapshotInput::hold($path, $identity), $query ? $path : null];
     }
 
     /** @return array{string, FileIdentity} */

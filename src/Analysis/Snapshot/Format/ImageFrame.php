@@ -12,20 +12,21 @@ use UnexpectedValueException;
 final class ImageFrame
 {
     public const int MAX_BYTES = 536_870_912;
-    private const string MAGIC = "QMX-SQLITE\x03";
+    private const string MAGIC = "QMX-SQLITE\x04";
+    public const int TAIL_BYTES = RecordLine::MAX_BYTES + 16;
 
-    public static function header(int $length): string
+    public static function footer(int $length): string
     {
         if ($length < 1 || $length > self::MAX_BYTES - \strlen(self::MAGIC) - 5) {
             throw new UnexpectedValueException('Invalid snapshot image length.');
         }
 
-        return self::MAGIC . pack('N', $length);
+        return self::MAGIC . pack('N', $length) . "\n";
     }
 
     public static function checkSize(int $length, string $terminal): void
     {
-        if ($length + \strlen(self::header($length)) + 1 + \strlen($terminal) > self::MAX_BYTES) {
+        if (\strlen($terminal) > RecordLine::MAX_BYTES || $length + \strlen(self::footer($length)) + \strlen($terminal) > self::MAX_BYTES) {
             throw new UnexpectedValueException('Snapshot exceeds the byte limit.');
         }
     }
@@ -41,30 +42,28 @@ final class ImageFrame
     public static function extract(iterable $chunks, string $mode = 'strict'): Generator
     {
         $hash = $mode === 'query' ? null : hash_init('sha256');
-        $size = \strlen(self::MAGIC) + 4;
-        $remaining = null;
+        $size = 0;
         $buffer = '';
         foreach (self::bounded($chunks) as $chunk) {
             $buffer .= $chunk;
-            if ($remaining === null && \strlen($buffer) >= $size) {
-                $header = substr($buffer, 0, $size);
-                $remaining = self::length($header);
-                self::updateDigest($hash, $header);
-                $buffer = substr($buffer, $size);
-            }
-            if ($remaining !== null && $remaining > 0 && $buffer !== '') {
-                $piece = substr($buffer, 0, $remaining);
-                $remaining -= \strlen($piece);
-                $buffer = substr($buffer, \strlen($piece));
+            $size += \strlen($chunk);
+            if (\strlen($buffer) >= 2 * self::TAIL_BYTES) {
+                $piece = substr($buffer, 0, -self::TAIL_BYTES);
+                $buffer = substr($buffer, -self::TAIL_BYTES);
                 self::updateDigest($hash, $piece);
                 yield $piece;
             }
-            if (\strlen($buffer) > RecordLine::MAX_BYTES + 1) {
-                throw new UnexpectedValueException('Oversized snapshot terminal.');
-            }
         }
 
-        return self::terminal($remaining, $buffer, $hash);
+        [$terminal, $length] = self::inspect($size, substr($buffer, -self::TAIL_BYTES));
+        $piece = substr($buffer, 0, $length - $size + \strlen($buffer));
+        self::updateDigest($hash, $piece . self::footer($length));
+        Publication::read($terminal, $hash === null ? null : hash_final($hash));
+        if ($piece !== '') {
+            yield $piece;
+        }
+
+        return $terminal;
     }
 
     private static function updateDigest(?HashContext $hash, string $bytes): void
@@ -74,26 +73,22 @@ final class ImageFrame
         }
     }
 
-    private static function terminal(?int $remaining, string $buffer, ?HashContext $hash): string
+    /** @return array{string, int} */
+    public static function inspect(int $size, string $tail): array
     {
-        if ($remaining !== 0 || !str_starts_with($buffer, "\n")) {
+        $lf = strrpos(substr($tail, 0, -1), "\n");
+        $width = \strlen(self::MAGIC) + 5;
+        if ($lf === false || $lf + 1 < $width || \strlen($tail) > min($size, self::TAIL_BYTES)) {
             throw new UnexpectedValueException('Incomplete snapshot image.');
         }
-        $terminal = substr($buffer, 1);
-        self::updateDigest($hash, "\n");
-        Publication::read($terminal, $hash === null ? null : hash_final($hash));
-
-        return $terminal;
-    }
-
-    private static function length(string $header): int
-    {
-        $length = unpack('Nlength', $header, \strlen(self::MAGIC));
-        if ($length === false || self::header($length['length']) !== $header) {
-            throw new UnexpectedValueException('Unsupported snapshot image header.');
+        $terminal = substr($tail, $lf + 1);
+        $length = $size - $width - \strlen($terminal);
+        self::checkSize($length, $terminal);
+        if (substr($tail, $lf + 1 - $width, $width) !== self::footer($length)) {
+            throw new UnexpectedValueException('Invalid snapshot image footer.');
         }
 
-        return $length['length'];
+        return [$terminal, $length];
     }
 
     /**

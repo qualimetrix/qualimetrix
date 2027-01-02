@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSection;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\LinkedWorkspace;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\ValueLookup;
 use Throwable;
 use Traversable;
@@ -17,12 +18,14 @@ final readonly class ImageSession implements ImageSessionInterface
 {
     private ImageDatabase $database;
 
-    private function __construct(private ImageWorkspace $workspace, private string $terminal, private bool $ownsCopy)
+    private function __construct(private ImageWorkspace|LinkedWorkspace $workspace, private string $terminal, private bool $ownsCopy)
     {
-        $this->database = ImageDatabase::open($workspace->path(), $workspace->ceiling);
+        $this->database = $workspace instanceof LinkedWorkspace
+            ? $workspace->open()
+            : ImageDatabase::open($workspace->path(), $workspace->ceiling);
     }
 
-    public static function extracted(ImageWorkspace $workspace, string $terminal): self
+    public static function extracted(ImageWorkspace|LinkedWorkspace $workspace, string $terminal): self
     {
         return new self($workspace, $terminal, true);
     }

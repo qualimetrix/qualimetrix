@@ -132,7 +132,7 @@ final readonly class ProjectFiles implements ProjectFilesInterface
      */
     private function held(Catalog $catalog, string $id, ?int $ceiling = null, string $mode = 'strict'): Closure
     {
-        $input = new HeldImage($catalog->openImage(), $this->projectRoot->value(), $id, $this->registerExhaustion, $ceiling, $mode);
+        $input = new HeldImage($catalog->openImage($mode === 'query'), $this->projectRoot->value(), $id, $this->registerExhaustion, $ceiling, $mode);
 
         return $input->open(...);
     }

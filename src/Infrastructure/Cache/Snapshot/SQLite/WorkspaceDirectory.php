@@ -113,6 +113,36 @@ final readonly class WorkspaceDirectory
         }
     }
 
+    /** @return array<int, string> */
+    public function otherEntries(string $image): array
+    {
+        $path = $this->path->value();
+        [$entries, $warning] = NativeCall::attempt(static function () use ($path) {
+            $directory = opendir($path);
+            if ($directory === false) {
+                return false;
+            }
+            try {
+                $entries = [];
+                while (($entry = readdir($directory)) !== false) {
+                    $entries[] = $entry;
+                    if (\count($entries) > 4) {
+                        return false;
+                    }
+                }
+
+                return $entries;
+            } finally {
+                closedir($directory);
+            }
+        });
+        if ($entries === false || $warning !== null || !\in_array($image, $entries, true)) {
+            throw new RuntimeException('Cannot inspect snapshot workspace.');
+        }
+
+        return array_diff($entries, ['.', '..', $image]);
+    }
+
     public function remove(): void
     {
         $this->check();

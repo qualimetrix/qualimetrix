@@ -28,6 +28,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\PendingImage;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\LinkedWorkspace;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Subprocess\ChildProcess;
 use ReflectionProperty;
@@ -43,6 +44,7 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 #[CoversClass(PendingImage::class)]
 #[CoversClass(HeldImage::class)]
 #[CoversClass(ImageSession::class)]
+#[CoversClass(LinkedWorkspace::class)]
 #[RequiresPhpExtension('sqlite3')]
 final class ImagePublicationTest extends TestCase
 {
@@ -335,6 +337,7 @@ final class ImagePublicationTest extends TestCase
     #[Test]
     #[TestWith(['write'])]
     #[TestWith(['validate'])]
+    #[TestWith(['query'])]
     public function itCleansFrameLocalScratchAfterRealExhaustion(string $phase): void
     {
         $scratch = $this->base . '/scratch';
@@ -359,15 +362,26 @@ final class ImagePublicationTest extends TestCase
             registerExhaustion: OutOfMemoryHint::register()->onExhaustion(...),
         );
         $candidate = $files->beginImage();
-        $candidate->append('sources', self::sources());
         $exhaust = static function () use ($phase): void {
             echo $phase;
             echo \strlen(str_repeat('x', 128 * 1024 * 1024));
         };
+        if ($phase !== 'query') {
+            $candidate->append('sources', self::sources());
+        }
         if ($phase === 'write') {
             $exhaust();
         }
         $publication = self::publication($files);
+        if ($phase === 'query') {
+            $candidate->publish(self::seal($candidate, $publication, '1'), static function (): void {});
+            $candidate->discard();
+            $session = $files->holdForQuery($publication->id)($publication->build);
+            $exhaust();
+            $session->release();
+
+            return;
+        }
         $candidate->seal($publication->suffix(), $publication->terminal(...), $exhaust, static function (): void {});
     }
 
@@ -528,6 +542,181 @@ final class ImagePublicationTest extends TestCase
     }
 
     #[Test]
+    public function itHoldsAPrivateReadOnlyLinkAcrossHistoryClearAndReplacement(): void
+    {
+        $publication = $this->publish('17');
+        $path = $this->directory . '/1-' . $publication->suffix();
+        $fallback = $this->files->holdForQuery($publication->id);
+        foreach (['-journal', '-shm', '-wal'] as $sidecar) {
+            file_put_contents($path . $sidecar, 'untouched');
+        }
+        chmod($path, 0400);
+        chmod($this->directory, 0500);
+        try {
+            $session = $this->files->holdForQuery($publication->id)($publication->build);
+            self::assertLinks($path, 2);
+            self::assertSame(0400, fileperms($path) & 0777);
+        } finally {
+            chmod($this->directory, 0700);
+        }
+        self::assertSame(1, (new SnapshotHistory($this->files))->clear($publication->created)['removed']);
+        self::assertFileDoesNotExist($path);
+        $copy = $fallback($publication->build);
+        file_put_contents($path, 'replacement');
+        self::assertSame(self::sources(), iterator_to_array($session->records('sources')));
+        self::assertSame(['summary:17'], iterator_to_array($session->records('summary')));
+        self::assertSame(iterator_to_array($copy->records('summary')), iterator_to_array($session->records('summary')));
+        self::assertSame(iterator_to_array($copy->records('measurement')), iterator_to_array($session->records('measurement')));
+        $copy->release();
+        $session->release();
+        self::assertSame('replacement', file_get_contents($path));
+        foreach (['-journal', '-shm', '-wal'] as $sidecar) {
+            self::assertSame('untouched', file_get_contents($path . $sidecar));
+        }
+    }
+
+    #[Test]
+    #[TestWith(['replacement'])]
+    #[TestWith(['-wal'])]
+    public function itRefusesChangedPrivateNamesWithoutRemovingForeignFiles(string $change): void
+    {
+        $publication = $this->publish('17');
+        $path = $this->directory . '/1-' . $publication->suffix();
+        $session = $this->files->holdForQuery($publication->id)($publication->build);
+        $workspace = new ReflectionProperty(ImageSession::class, 'workspace')->getValue($session);
+        self::assertInstanceOf(LinkedWorkspace::class, $workspace);
+        $link = $workspace->path();
+        $foreign = $link . $change;
+        if ($change === 'replacement') {
+            unlink($link);
+            $foreign = $link;
+        }
+        file_put_contents($foreign, 'foreign');
+        try {
+            try {
+                iterator_to_array($session->records('summary'));
+                self::fail('Read from a changed workspace.');
+            } catch (RuntimeException $error) {
+                self::assertStringContainsString($change === 'replacement' ? 'image changed' : 'workspace contents', $error->getMessage());
+            }
+            $session->release();
+            self::assertSame('foreign', file_get_contents($foreign));
+            self::assertLinks($path, 1);
+        } finally {
+            unlink($foreign);
+            rmdir(\dirname($link));
+        }
+    }
+
+    #[Test]
+    #[TestWith(['disabled'])]
+    #[TestWith(['refused'])]
+    #[TestWith(['race'])]
+    #[TestWith(['interrupt'])]
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    public function itCleansFailedAndInterruptedQueryLinks(string $fault): void
+    {
+        $publication = $this->publish('17');
+        $path = $this->directory . '/1-' . $publication->suffix();
+        $scratch = $this->base . '/scratch';
+        mkdir($scratch, 0700);
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
+            function link($source, $destination) {
+                echo 'attempt;';
+                if ($GLOBALS['fault'] === 'refused') {
+                    return false;
+                }
+                if ($GLOBALS['fault'] === 'race') {
+                    rename($source, $source . '.old');
+                    file_put_contents($source, 'replacement');
+                }
+                $ok = \link($source, $destination);
+                if ($GLOBALS['fault'] === 'interrupt') {
+                    posix_kill(getmypid(), SIGTERM);
+                }
+                return $ok;
+            }
+            require $argv[1];
+            $fault = $argv[5];
+            pcntl_async_signals(true);
+            pcntl_signal(SIGTERM, static fn() => throw new \RuntimeException('interrupted'));
+            try {
+                $argv[2]::readQuery($argv[3], $argv[4], $argv[6]);
+            } catch (\RuntimeException $error) {
+                echo $error->getMessage();
+            }
+            PHP;
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'sys_temp_dir=' . $scratch, '-d', 'disable_functions=' . ($fault === 'disabled' ? 'link' : ''),
+            '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', self::class, $this->base, $publication->id, $fault, $publication->build,
+        ]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('', $result['stderr']);
+        self::assertSame(($fault === 'disabled' ? '' : 'attempt;') . ($fault === 'interrupt' ? 'interrupted' : '17'), $result['stdout']);
+        self::assertSame(['.', '..'], scandir($scratch));
+        self::assertLinks($path, 1);
+        if ($fault === 'race') {
+            self::assertSame('replacement', file_get_contents($path));
+        }
+    }
+
+    private static function assertLinks(string $path, int $expected): void
+    {
+        clearstatcache();
+        $stat = stat($path);
+        self::assertIsArray($stat);
+        self::assertSame($expected, $stat['nlink']);
+    }
+
+    public static function readQuery(string $base, string $id, string $build): void
+    {
+        $session = self::storage($base)->holdForQuery($id)($build);
+        echo implode('', iterator_to_array($session->records('measurement')));
+        $session->release();
+    }
+
+    #[Test]
+    #[TestWith([18, "\x02\x02"])]
+    #[TestWith([28, "\x00\x00\x00\x01"])]
+    #[TestWith([92, "\xff\xff\xff\xff"])]
+    #[TestWith([100, "\x05"])]
+    #[TestWith([110, "\x00\x00"])]
+    #[TestWith([-1, '!'])]
+    public function itRefusesDamagedNativeQueriesAndDropsTheLink(int $offset, string $damage): void
+    {
+        $publication = $this->publish('17');
+        $path = $this->directory . '/1-' . $publication->suffix();
+        $bytes = file_get_contents($path);
+        self::assertIsString($bytes);
+        file_put_contents($path, substr_replace($bytes, $damage, $offset, \strlen($damage)));
+        try {
+            $this->files->holdForQuery($publication->id)($publication->build);
+            self::fail('Accepted damaged native snapshot.');
+        } catch (UnexpectedValueException) {
+            self::assertLinks($path, 1);
+            self::assertFileDoesNotExist($path . '-wal');
+            self::assertFileDoesNotExist($path . '-shm');
+        }
+    }
+
+    #[Test]
+    public function itKeepsOldPinsButRejectsTheBuildBeforeParsingTheBody(): void
+    {
+        $pin = $this->publish('17', 'old');
+        $path = $this->directory . '/1-' . $pin->suffix();
+        $body = "QMX-SQLITE\x03" . pack('N', 3) . "old\n";
+        file_put_contents($path, $body . $pin->terminal(hash('sha256', $body)));
+        $history = new SnapshotHistory($this->files);
+        self::assertSame('old', $history->listing(1)['snapshots'][0]['pin']);
+        self::assertSame(0, $history->clear($pin->created)['removed']);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Incompatible snapshot');
+        $this->files->holdForQuery($pin->id)('new');
+    }
+
+    #[Test]
     public function itReadsTheHeldQueryImageAfterPathReplacementAndInvalidatesItOnRelease(): void
     {
         $publication = $this->publish('17');
@@ -588,7 +777,7 @@ final class ImagePublicationTest extends TestCase
         fwrite($handle, substr($bytes, 0, -1));
         rewind($handle);
         $input = new HeldImage(
-            [$publication->suffix(), $handle],
+            [$publication->suffix(), $handle, null],
             $base . '/project',
             $publication->id,
             static fn(): Closure => static fn() => throw new RuntimeException('Cleanup failed.'),
@@ -690,6 +879,7 @@ final class ImagePublicationTest extends TestCase
     private static function seal(PendingImageInterface $candidate, Publication $publication, string $scalar): ImageEnvelope
     {
         $candidate->append('sources', self::sources());
+        $candidate->append('summary', ['summary:' . $scalar]);
         $candidate->append('measurement', [$scalar]);
 
         return $candidate->seal(

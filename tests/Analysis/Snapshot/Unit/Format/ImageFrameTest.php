@@ -50,6 +50,26 @@ final class ImageFrameTest extends TestCase
         self::assertSame(self::IMAGE, implode('', iterator_to_array($payload)));
         self::assertEquals($this->pin, Publication::read($payload->getReturn(), null));
         self::assertStringEndsWith("\n" . $this->sealed->terminal, $bytes);
+        self::assertSame(self::IMAGE . "QMX-SQLITE\x04" . pack('N', \strlen(self::IMAGE)) . "\n" . $this->sealed->terminal, $bytes);
+        self::assertSame([$this->sealed->terminal, \strlen(self::IMAGE)], $this->inspect($bytes));
+    }
+
+    /** @return array{string, int} */
+    private function inspect(string $bytes): array
+    {
+        return ImageEnvelope::inspect($this->pin->suffix(), $this->pin->project, $this->pin->id, $this->pin->build, \strlen($bytes), substr($bytes, -ImageEnvelope::TAIL_BYTES));
+    }
+
+    #[Test]
+    public function itStreamsThePayloadBeforeReadingTheLastChunks(): void
+    {
+        $image = str_repeat(self::IMAGE, 30_000);
+        $sealed = ImageEnvelope::seal($this->pin->suffix(), \strlen($image), [$image], $this->pin->terminal(...));
+        $bytes = implode('', iterator_to_array($sealed->publish([$image])));
+        self::assertSame([$sealed->terminal, \strlen($image)], $this->inspect($bytes));
+        $payload = ImageFrame::extract(str_split($bytes, 32_767));
+        self::assertSame($image, implode('', iterator_to_array($payload)));
+        self::assertSame($this->pin->terminal(hash('sha256', substr($bytes, 0, -\strlen($sealed->terminal)))), $payload->getReturn());
     }
 
     #[Test]
@@ -69,7 +89,7 @@ final class ImageFrameTest extends TestCase
 
     /** @param 'strict'|'query' $mode */
     #[Test]
-    #[TestWith(['header'])]
+    #[TestWith(['footer'])]
     #[TestWith(['length'])]
     #[TestWith(['payload'])]
     #[TestWith(['separator'])]
@@ -78,7 +98,7 @@ final class ImageFrameTest extends TestCase
     #[TestWith(['project'])]
     #[TestWith(['id'])]
     #[TestWith(['build'])]
-    #[TestWith(['header', 'query'])]
+    #[TestWith(['footer', 'query'])]
     #[TestWith(['length', 'query'])]
     #[TestWith(['separator', 'query'])]
     #[TestWith(['checksum', 'query'])]
@@ -92,10 +112,10 @@ final class ImageFrameTest extends TestCase
         $chunks = iterator_to_array($this->sealed->publish([self::IMAGE]));
         $bytes = implode('', $chunks);
         $bytes = match ($part) {
-            'header' => '!' . substr($bytes, 1),
-            'length' => ImageFrame::header(1) . $chunks[1] . $chunks[2],
-            'payload' => $chunks[0] . strrev(self::IMAGE) . $chunks[2],
-            'separator' => $chunks[0] . self::IMAGE . '!' . $this->sealed->terminal,
+            'footer' => self::IMAGE . '!' . substr($chunks[1], 1),
+            'length' => self::IMAGE . ImageFrame::footer(1) . $this->sealed->terminal,
+            'payload' => strrev(self::IMAGE) . $chunks[1],
+            'separator' => self::IMAGE . substr(ImageFrame::footer(\strlen(self::IMAGE)), 0, -1) . '!' . $this->sealed->terminal,
             'checksum' => str_replace('"pin"', '"new"', $bytes),
             'tail' => substr($bytes, 0, -1),
             'extra' => $bytes . "\n",
@@ -118,7 +138,7 @@ final class ImageFrameTest extends TestCase
     #[Test]
     public function itChargesTheEntirePublicationIncludingTheTerminal(): void
     {
-        $length = ImageFrame::MAX_BYTES - \strlen(ImageFrame::header(1)) - \strlen($this->sealed->terminal) - 1;
+        $length = ImageFrame::MAX_BYTES - \strlen(ImageFrame::footer(1)) - \strlen($this->sealed->terminal);
         ImageFrame::checkSize($length, $this->sealed->terminal);
         $this->expectException(UnexpectedValueException::class);
         ImageFrame::checkSize($length + 1, $this->sealed->terminal);
