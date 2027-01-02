@@ -16,7 +16,6 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\MeasurementTransfer;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
@@ -28,13 +27,14 @@ final class ImageCandidate
 {
     /** @var array<string, string> */
     private array $expected = [];
-    private readonly PendingImageInterface $image;
-
     private readonly HashContext $roster;
-    public function __construct(ProjectFilesInterface $files, private readonly AssignmentRecordsInterface $assignments, private readonly ObservationReader $reader)
-    {
+
+    public function __construct(
+        private readonly PendingImageInterface $image,
+        private readonly AssignmentRecordsInterface $assignments,
+        private readonly ObservationReader $reader,
+    ) {
         $this->roster = hash_init('sha256');
-        $this->image = $files->beginImage();
     }
 
     /** @return 'pending'|'attempting'|'committed' */

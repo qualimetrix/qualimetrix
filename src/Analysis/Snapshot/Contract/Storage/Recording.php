@@ -44,7 +44,8 @@ final class Recording
         AssignmentRecordsInterface $assignments,
         InstallLimits $imageLimits,
     ) {
-        $this->pending = new ImageCandidate($files, $assignments, new ObservationReader($imageLimits, $build, $assignments));
+        $reader = new ObservationReader($imageLimits, $build, $assignments);
+        $this->pending = new ImageCandidate($files->beginImage(), $assignments, $reader);
     }
 
     /** @param list<SourceOutcome> $outcomes */
