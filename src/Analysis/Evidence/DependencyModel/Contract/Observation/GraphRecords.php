@@ -8,7 +8,6 @@ use Closure;
 use Generator;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
-use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\GraphGrowth;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\DeclarationRecord;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphRecordStream;
@@ -17,7 +16,6 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\OutgoingIndex;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\OutgoingReader;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\ReplayBudget;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Reachability;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Traversal;
 use RuntimeException;
 use UnexpectedValueException;
 
@@ -45,13 +43,8 @@ final class GraphRecords
     {
         $growth = new GraphGrowth($checkpoint);
         $input = (new OutgoingReader($range, $maxEntries, $maxBytes, $growth))->read($resolve);
-        $ordinary = DependencyGraphBuilder::facts($input, $growth)->getAllDependencies();
-        $walk = Traversal::direct($ordinary, $growth);
-        $growth->check(112 * \count($ordinary));
-        $answer = (new Reachability($walk))->preview($limit, null);
-        $growth->check();
-
-        return $answer;
+        $ordinary = GraphObservation::project($input, $growth)->getAllDependencies();
+        return Reachability::direct($ordinary, $limit, $growth);
     }
 
     /** @return iterable<list<mixed>> */

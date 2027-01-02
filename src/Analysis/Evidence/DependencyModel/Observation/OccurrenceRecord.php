@@ -4,14 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Observation;
 
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
-use Qualimetrix\Core\Symbol\ClassType;
-use Qualimetrix\Core\Symbol\LogicalClassPath;
 use UnexpectedValueException;
 
 final class OccurrenceRecord
@@ -32,12 +27,7 @@ final class OccurrenceRecord
         $row = $stream->take('edge', 10, 100);
         $index = $row->number(1);
         $fact = $declarations[$index] ?? throw new UnexpectedValueException('Unknown graph source.');
-        $line = $row->number(4);
-        if ($line === 0) {
-            throw new UnexpectedValueException('Invalid occurrence line.');
-        }
-        $type = $row->choice(3, DependencyType::class);
-        $edge = self::restore($row, $fact, $type, new DependencyLocation($fact->declaration->file, $line));
+        $edge = self::restore($row, $fact);
         // A factory must not silently drop a foreign shape, site or declaration flag.
         if (self::encode($edge, $index) !== $row->fields) {
             throw new UnexpectedValueException('Inconsistent occurrence facts.');
@@ -46,23 +36,21 @@ final class OccurrenceRecord
         return $edge;
     }
 
-    private static function restore(
-        GraphRecord $row,
-        ClassLikeDeclaration $fact,
-        DependencyType $type,
-        DependencyLocation $site,
-    ): Dependency {
+    private static function restore(GraphRecord $row, ClassLikeDeclaration $fact): Dependency
+    {
         $source = $fact->declaration;
-        $target = new LogicalClassPath($row->symbol(2));
+        $site = $row->location(4, $source->file);
+        $type = $row->choice(3, DependencyType::class);
+        $target = $row->logical(2);
 
         return match ($type) {
-            DependencyType::Attribute => Dependency::ofAttribute($source, $target, $site, $row->choice(6, AttributeSite::class), $row->flag(7)),
+            DependencyType::Attribute => Dependency::ofAttribute($source, $target, $site, $row->attributeSite(6), $row->flag(7)),
             DependencyType::TypeHint, DependencyType::PropertyType, DependencyType::ConstantType => Dependency::ofType(
                 $source,
                 $target,
                 $type,
                 $site,
-                $row->choice(5, TypeShape::class),
+                $row->shape(5),
                 isSignature: $row->flag(9),
             ),
             DependencyType::Extends, DependencyType::Implements, DependencyType::TraitUse => Dependency::ofClassLike(
@@ -71,24 +59,9 @@ final class OccurrenceRecord
                 $type,
                 $site,
                 $row->flag(7),
-                self::interfaceParent($row, $type, $fact->type),
+                !$row->flag(7) && DeclarationRecord::interfaceParent($type, $fact->type),
             ),
             default => Dependency::ofKind($source, $target, $type, $site),
         };
-    }
-
-    private static function interfaceParent(GraphRecord $row, DependencyType $type, ClassType $owner): bool
-    {
-        if ($row->flag(7)) {
-            return false;
-        }
-        if ($type === DependencyType::Extends && !\in_array($owner, [ClassType::Class_, ClassType::Interface_], true)) {
-            throw new UnexpectedValueException('Invalid graph parent.');
-        }
-        if ($type === DependencyType::Implements && !\in_array($owner, [ClassType::Class_, ClassType::Enum_], true)) {
-            throw new UnexpectedValueException('Invalid interface implementation.');
-        }
-
-        return $type === DependencyType::Extends && $owner === ClassType::Interface_;
     }
 }

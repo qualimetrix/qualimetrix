@@ -178,9 +178,14 @@ It receives bytes for an upcoming table allocation or zero to check current use.
 Keep the same ceiling through admission, spelling replay and projection, including
 work after the last row. Checkpoint failures propagate unchanged. Only a failure
 from the closed spelling source becomes an unavailable spelling during decode.
-Snapshot owns framing, byte transport and record length limits. On a fixed
-read, `Snapshot/Format/ObservationReader` joins graph declarations to the
+Snapshot owns framing, byte transport and record length limits. On full
+replay, `Snapshot/Format/ObservationReader` joins graph declarations to the
 independent declaration sites supplied by Run.
+
+`GraphRecords` indexes consecutive runs of original occurrences by source
+for direct dependency questions. Resolve names against the saved node
+catalog and apply the ordinary projection to the selected runs. Keep
+physical declaration identity and duplicate occurrences when grouping.
 
 `Observation/` owns admission and replay. `GraphObservation` checks the shared
 `DependencyIdentityCanonicalizer::spellings()` result and requires all lookups
