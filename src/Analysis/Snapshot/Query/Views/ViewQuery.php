@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Query\Views;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
-use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use UnexpectedValueException;
 
 /**
@@ -62,6 +61,12 @@ final class ViewQuery
         ];
     }
 
+    /** @param AssignmentRow $row */
+    public static function owner(array $row): string|bool
+    {
+        return $row['undecided'] !== [] ? true : ($row['matches'][0]['layerName'] ?? false);
+    }
+
     /**
      * Even one possible owner may be uncertain. Keep that fact independent of
      * both the group count and uncertainty in the view's template expansion.
@@ -72,7 +77,7 @@ final class ViewQuery
     {
         $provisional = $facts->metadata($view)['provisional'];
         foreach (self::selected($facts, null, $view) as $row) {
-            $assigned = OwnerIndex::owner($row);
+            $assigned = self::owner($row);
             $uncertain = $assigned === true;
             yield $row['observedName'] => [
                 'groups' => $uncertain ? $row['contenders'] : (\is_string($assigned) ? [$assigned] : []),

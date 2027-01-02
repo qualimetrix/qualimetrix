@@ -39,18 +39,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
         try {
             $work = new AssignmentWork($maxEntries, $maxBytes, $checkpoint);
             $input = new AssignmentInput($records(), $work, stored: true);
-            [$contexts, $ends, $views, $entries] = $this->metadata($input);
-            $checkpoint(32 * \count($contexts));
-            DetachedAssignments::bindUniverse(
-                $graph,
-                $schedule,
-                \count($views),
-                array_keys($contexts),
-                $ends,
-                AssignmentWork::forGraphVerification($maxEntries, $maxBytes, $checkpoint),
-            );
-            $cursor = static fn(): AssignmentInput => new AssignmentInput($records(), new AssignmentWork($maxEntries, $maxBytes, $checkpoint), stored: true);
-            $stored = new StoredAssignments($contexts, $ends, $views, $entries, $cursor, $input->position, $checkpoint);
+            $stored = $this->bindStored($input, $records, $graph, $schedule, $maxEntries, $maxBytes, $checkpoint);
             self::admitRows($stored, $input, $observe);
 
             return $stored;
@@ -63,6 +52,35 @@ final class AssignmentStream implements AssignmentRecordsInterface
             }
             throw $failure;
         }
+    }
+
+    /**
+     * @param Closure():iterable<list<mixed>> $records
+     * @param array{bool,bool,list<string>|null} $schedule
+     * @param Closure(int):void $checkpoint
+     */
+    private function bindStored(
+        AssignmentInput $input,
+        Closure $records,
+        DependencyFactsInterface $graph,
+        array $schedule,
+        int $maxEntries,
+        int $maxBytes,
+        Closure $checkpoint,
+    ): StoredAssignments {
+        [$contexts, $ends, $views, $entries] = $this->metadata($input);
+        $checkpoint(32 * \count($contexts));
+        DetachedAssignments::bindUniverse(
+            $graph,
+            $schedule,
+            \count($views),
+            array_keys($contexts),
+            $ends,
+            AssignmentWork::forGraphVerification($maxEntries, $maxBytes, $checkpoint),
+        );
+        $cursor = static fn(): AssignmentInput => new AssignmentInput($records(), new AssignmentWork($maxEntries, $maxBytes, $checkpoint), stored: true);
+
+        return new StoredAssignments($contexts, $ends, $views, $entries, $cursor, $input->position, $checkpoint);
     }
 
     /** @param (Closure(AssignmentRow):void)|null $observe */

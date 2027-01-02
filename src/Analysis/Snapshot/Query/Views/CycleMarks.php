@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Snapshot\Format\Owners;
+namespace Qualimetrix\Analysis\Snapshot\Query\Views;
 
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 
 final class CycleMarks
@@ -23,12 +24,21 @@ final class CycleMarks
         }
     }
 
-    /** @param list<string>|null $relations */
-    public function add(string $from, string $to, ?array $relations): void
+    public function add(string $from, string $to, ?DependencyType $relation): void
     {
-        foreach ($relations ?? ['*'] as $kind) {
-            $this->marks[$from][$to][$kind] = true;
+        $this->marks[$from][$to][$relation->value ?? '*'] = true;
+    }
+
+    public static function forView(AssignmentRead $facts, string $view): self
+    {
+        $marks = new self();
+        foreach (self::directions($facts, $view) as [$source, $target, $relations]) {
+            foreach ($relations ?? [null] as $kind) {
+                $marks->add($source, $target, $kind === null ? null : DependencyType::from($kind));
+            }
         }
+
+        return $marks;
     }
 
     public function allows(string $from, string $to, string $kind): bool

@@ -17,7 +17,6 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
-use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\ConsumerTargets;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\JoinPopulation;
@@ -41,7 +40,7 @@ use UnexpectedValueException;
  * @phpstan-import-type JoinInput from JoinPopulation
  */
 #[CoversClass(MetricJoin::class)]
-#[CoversClass(OwnerIndex::class)]
+#[CoversClass(ViewQuery::class)]
 #[CoversClass(JoinPopulation::class)]
 #[CoversClass(ConsumerTargets::class)]
 #[CoversClass(MarkedSources::class)]
@@ -242,7 +241,7 @@ final class MetricJoinTest extends TestCase
         $owners = [];
         foreach ($facts->assignments() as $row) {
             if ($row['viewName'] === 'view') {
-                $owners[$row['observedName']] = OwnerIndex::owner($row);
+                $owners[$row['observedName']] = ViewQuery::owner($row);
             }
         }
 

@@ -10,21 +10,32 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
-use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
-use Qualimetrix\Analysis\Snapshot\Format\Owners\CycleMarks;
+use Qualimetrix\Analysis\Snapshot\Format\Owners\MarkRecords;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerBlock;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerReader;
+use Qualimetrix\Analysis\Snapshot\Format\Owners\ViewDirectory;
 use Qualimetrix\Analysis\Snapshot\Format\RecordLine;
+use Qualimetrix\Analysis\Snapshot\Query\Views\CycleMarks;
 use UnexpectedValueException;
 
 /** @phpstan-import-type AssignmentRow from AssignmentRead */
 #[CoversClass(OwnerIndex::class)]
 #[CoversClass(OwnerReader::class)]
+#[CoversClass(MarkRecords::class)]
+#[CoversClass(ViewDirectory::class)]
 #[CoversClass(OwnerBlock::class)]
 #[CoversClass(CycleMarks::class)]
 final class OwnerIndexTest extends TestCase
 {
+    #[Test]
+    public function itRequiresAViewNameBeforeIndexingItByString(): void
+    {
+        self::assertSame('v1', ViewDirectory::summaryName(['view', 'v1'], [], null));
+        $this->expectException(UnexpectedValueException::class);
+        ViewDirectory::summaryName(['view', '123'], [], null);
+    }
+
     #[Test]
     #[TestWith([0])]
     #[TestWith([8192])]
@@ -72,6 +83,11 @@ final class OwnerIndexTest extends TestCase
     #[TestWith(['owners', ['owners', 2, 0]])]
     #[TestWith(['name', ['name', 'B']])]
     #[TestWith(['view', ['view', 'split', 1, 3]])]
+    #[TestWith(['view', ['view', '123', false, 3]])]
+    #[TestWith(['directory', ['directory', '123', 5, 17]])]
+    #[TestWith(['layer', ['layer', 2, '123']])]
+    #[TestWith(['layer', ['layer', 2, 123]])]
+    #[TestWith(['to', ['to', '123']])]
     #[TestWith(['from', ['from', '*']])]
     #[TestWith(['relations', ['relations', ['unknown']]])]
     #[TestWith(['relations', ['relations', ['new', 'new']]])]
@@ -120,7 +136,7 @@ final class OwnerIndexTest extends TestCase
             }
         };
 
-        return new OwnerReader($range, self::checkpoint(...), new InstallLimits(100_000, 10_000_000, 1_000_000));
+        return new OwnerReader($range, self::checkpoint(...), 100_000, 10_000_000);
     }
 
     /** @param list<string> $names */

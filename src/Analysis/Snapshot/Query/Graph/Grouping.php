@@ -6,7 +6,7 @@ namespace Qualimetrix\Analysis\Snapshot\Query\Graph;
 
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
-use Qualimetrix\Analysis\Snapshot\Format\Owners\CycleMarks;
+use Qualimetrix\Analysis\Snapshot\Query\Views\CycleMarks;
 use Qualimetrix\Analysis\Snapshot\Query\Views\ViewQuery;
 
 /** @phpstan-type Membership array{groups:list<string>,uncertain:bool,provisional:bool} */
@@ -55,12 +55,7 @@ final class Grouping
     /** @return callable(string,string,string):bool */
     public function returnMarks(): callable
     {
-        $marks = new CycleMarks();
-        if ($this->view !== null) {
-            foreach (CycleMarks::directions($this->facts, $this->view) as [$source, $target, $relations]) {
-                $marks->add($source, $target, $relations);
-            }
-        }
+        $marks = $this->view === null ? new CycleMarks() : CycleMarks::forView($this->facts, $this->view);
 
         return $marks->allows(...);
     }

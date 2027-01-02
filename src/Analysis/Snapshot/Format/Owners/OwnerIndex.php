@@ -7,6 +7,8 @@ namespace Qualimetrix\Analysis\Snapshot\Format\Owners;
 use Closure;
 use Generator;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
+use Qualimetrix\Analysis\Snapshot\Query\Views\CycleMarks;
+use Qualimetrix\Analysis\Snapshot\Query\Views\ViewQuery;
 use UnexpectedValueException;
 
 /** @phpstan-import-type AssignmentRow from AssignmentRead */
@@ -25,30 +27,28 @@ final class OwnerIndex
     public function __construct(private readonly Closure $checkpoint) {}
 
     /** @param AssignmentRow $row */
-    public static function owner(array $row): string|bool
-    {
-        return $row['undecided'] !== [] ? true : ($row['matches'][0]['layerName'] ?? false);
-    }
-
-    /** @param AssignmentRow $row */
     public function observe(array $row): void
     {
         $view = $row['viewName'];
         $bytes = \strlen($this->codes[$view] ?? '');
         ($this->checkpoint)(4096 + $bytes + 160 * \count($this->codes) + 32 * \count($this->names) + 80 * \count($this->layers[$view] ?? []));
-        $position = intdiv($bytes, 4);
-        if ($position === \count($this->names)) {
-            $this->names[] = $row['observedName'];
-        } elseif (($this->names[$position] ?? null) !== $row['observedName']) {
-            throw new UnexpectedValueException('Inconsistent owner order.');
-        }
+        $this->checkName(intdiv($bytes, 4), $row['observedName']);
         $this->layers[$view] ??= [];
-        $owner = self::owner($row);
+        $owner = ViewQuery::owner($row);
         $code = \is_string($owner)
             ? ($this->layers[$view][$owner] ??= 2 + \count($this->layers[$view]))
             : (int) $owner;
         $this->codes[$view] ??= '';
         $this->codes[$view] .= pack('N', $code);
+    }
+
+    private function checkName(int $position, string $name): void
+    {
+        if ($position === \count($this->names)) {
+            $this->names[] = $name;
+        } elseif (($this->names[$position] ?? null) !== $name) {
+            throw new UnexpectedValueException('Inconsistent owner order.');
+        }
     }
 
     /** @return Generator<int,list<mixed>> */

@@ -59,7 +59,7 @@ final class StoredSnapshot
     public function joinView(string $view): array
     {
         try {
-            $reader = new OwnerReader($this->ownerRange(...), $this->session->checkpoint(...), $this->limits);
+            $reader = new OwnerReader($this->ownerRange(...), $this->session->checkpoint(...), $this->limits->maxEntries, $this->limits->maxBytes);
 
             return $reader->read($view, $this->summary['views'], $this->graph()->assignments->observedNames());
         } catch (RuntimeException $error) {

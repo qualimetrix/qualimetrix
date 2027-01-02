@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format\Owners;
 
 use Closure;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use UnexpectedValueException;
 
 /** @phpstan-import-type Projection from OwnerReader */
@@ -20,9 +19,7 @@ final class OwnerBlock
     private array $seen = [];
     /** @var array<string,string|bool> */
     private array $owners = [];
-    private string $source;
-    private string $target;
-    private readonly CycleMarks $marks;
+    private readonly MarkRecords $directions;
 
     /**
      * @param list<string> $names
@@ -35,7 +32,7 @@ final class OwnerBlock
         private readonly Closure $checkpoint,
     ) {
         $this->codesStart = $count - (int) ceil(\count($names) / OwnerIndex::CHUNK);
-        $this->marks = new CycleMarks();
+        $this->directions = new MarkRecords();
     }
 
     /** @param list<mixed> $row */
@@ -46,7 +43,8 @@ final class OwnerBlock
         } elseif ($position <= $this->layerCount) {
             $this->layer($row, $position);
         } elseif ($position < $this->codesStart) {
-            $this->mark($row, $position - $this->layerCount - 1);
+            ($this->checkpoint)(4096 + 80 * $position);
+            $this->directions->accept($row, $position - $this->layerCount - 1);
         } else {
             $this->codes($row);
         }
@@ -76,51 +74,6 @@ final class OwnerBlock
     }
 
     /** @param list<mixed> $row */
-    private function mark(array $row, int $position): void
-    {
-        $tag = ['from', 'to', 'relations'][$position % 3];
-        if (\count($row) !== 2 || $row[0] !== $tag) {
-            throw new UnexpectedValueException('Invalid owner mark.');
-        }
-        if ($tag === 'relations') {
-            self::relations($row[1]);
-            ($this->checkpoint)(4096 + 80 * $position);
-            $this->marks->add($this->source, $this->target, $row[1]);
-        } elseif (!\is_string($row[1]) || !self::exactEndpoint($row[1])) {
-            throw new UnexpectedValueException('Invalid marked endpoint.');
-        } elseif ($tag === 'from') {
-            $this->source = $row[1];
-        } else {
-            $this->target = $row[1];
-        }
-    }
-
-    private static function exactEndpoint(string $name): bool
-    {
-        // A missing instance has only been checked as an exact selector against a template.
-        return preg_match('/\A[A-Za-z]/', $name) === 1 && strpbrk($name, '*?') === false
-            && strpbrk(str_replace(['\\\\', '\\{', '\\}', '\\['], '', $name), '{}[') === false;
-    }
-
-    /** @phpstan-assert list<string>|null $relations */
-    private static function relations(mixed $relations): void
-    {
-        if ($relations === null) {
-            return;
-        }
-        if (!\is_array($relations) || $relations === [] || \count($relations) > \count(DependencyType::cases())) {
-            throw new UnexpectedValueException('Invalid mark relations.');
-        }
-        $seen = [];
-        foreach ($relations as $kind) {
-            if (!\is_string($kind) || DependencyType::tryFrom($kind) === null || isset($seen[$kind])) {
-                throw new UnexpectedValueException('Invalid mark relation.');
-            }
-            $seen[$kind] = true;
-        }
-    }
-
-    /** @param list<mixed> $row */
     private function codes(array $row): void
     {
         $offset = \count($this->owners);
@@ -129,19 +82,31 @@ final class OwnerBlock
             throw new UnexpectedValueException('Invalid owner chunk.');
         }
         ($this->checkpoint)(131072 + 32 * $length + 80 * ($offset + $length));
-        $bytes = base64_decode($row[2], true);
-        if ($bytes === false || \strlen($bytes) !== 4 * $length || base64_encode($bytes) !== $row[2]) {
+        foreach (self::unpack($row[2], $length) as $code) {
+            $this->owners[$this->names[$offset++]] = $this->resolve($code);
+        }
+    }
+
+    private function resolve(int $code): string|bool
+    {
+        return match ($code) {
+            0 => false,
+            1 => true,
+            default => $this->layers[$code - 2] ?? throw new UnexpectedValueException('Unknown owner code.'),
+        };
+    }
+
+    /** @return array<int,int> */
+    private static function unpack(string $encoded, int $length): array
+    {
+        $bytes = base64_decode($encoded, true);
+        if ($bytes === false || \strlen($bytes) !== 4 * $length || base64_encode($bytes) !== $encoded) {
             throw new UnexpectedValueException('Invalid packed owners.');
         }
         $codes = unpack('N*', $bytes);
         \assert($codes !== false);
-        foreach ($codes as $code) {
-            $this->owners[$this->names[$offset++]] = match ($code) {
-                0 => false,
-                1 => true,
-                default => $this->layers[$code - 2] ?? throw new UnexpectedValueException('Unknown owner code.'),
-            };
-        }
+
+        return $codes;
     }
 
     /** @return Projection */
@@ -155,7 +120,7 @@ final class OwnerBlock
             'owners' => $this->owners,
             'observedNames' => $this->names,
             'provisional' => $this->provisional,
-            'marks' => $this->marks->allows(...),
+            'marks' => $this->directions->marks->allows(...),
         ];
     }
 }

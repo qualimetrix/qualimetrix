@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format\Owners;
 
 use Closure;
-use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use UnexpectedValueException;
 
 /**
@@ -22,7 +21,8 @@ final class OwnerReader
     public function __construct(
         private readonly Closure $range,
         private readonly Closure $checkpoint,
-        private readonly InstallLimits $limits,
+        private readonly int $maxEntries,
+        private readonly int $maxBytes,
     ) {}
 
     /**
@@ -33,8 +33,11 @@ final class OwnerReader
      */
     public function read(string $view, array $views, array $observedNames): array
     {
+        $this->bytes = 0;
         $size = \count($observedNames);
-        [$first, $count] = $this->directory($view, $views, $size);
+        $directory = new ViewDirectory($views, $size, $view, $this->maxEntries);
+        $this->consume(1, \count($views) + 1, $directory->accept(...));
+        [$first, $count] = $directory->selected();
         if ($size > 0) {
             $this->consume(2 + \count($views), $size, static function (array $row, int $i) use ($observedNames): void {
                 if ($row !== ['name', $observedNames[$i]]) {
@@ -48,48 +51,16 @@ final class OwnerReader
         return $block->projection();
     }
 
-    /**
-     * @param list<string> $views
-     *
-     * @return array{int,int}
-     */
-    private function directory(string $view, array $views, int $size): array
-    {
-        $selected = null;
-        $first = 2 + \count($views) + $size;
-        $minimum = 1 + (int) ceil($size / OwnerIndex::CHUNK);
-        $this->consume(1, 1 + \count($views), function (array $row, int $i) use ($views, $view, $size, $minimum, &$first, &$selected): void {
-            if ($i === 0) {
-                if ($row !== ['owners', \count($views), $size]) {
-                    throw new UnexpectedValueException('Invalid owner index header.');
-                }
-
-                return;
-            }
-            $count = $row[3] ?? null;
-            if (!\is_int($count) || $count < $minimum || $count > $this->limits->maxEntries || $count > \PHP_INT_MAX - $first
-                || $row !== ['directory', $views[$i - 1] ?? null, $first, $count]) {
-                throw new UnexpectedValueException('Invalid owner directory.');
-            }
-            if ($row[1] === $view) {
-                $selected = [$first, $count];
-            }
-            $first += $count;
-        });
-
-        return $selected ?? throw new UnexpectedValueException('Missing owner block.');
-    }
-
     /** @param Closure(list<mixed>,int):void $accept */
     private function consume(int $first, int $count, Closure $accept): void
     {
-        if ($count > $this->limits->maxEntries) {
+        if ($count > $this->maxEntries) {
             throw new UnexpectedValueException('Too many owner records.');
         }
         $position = 0;
         ($this->range)($first, $count, function (array $row, int $length) use ($accept, $count, &$position): void {
             $this->bytes += $length;
-            if ($this->bytes > $this->limits->maxBytes) {
+            if ($this->bytes > $this->maxBytes) {
                 throw new UnexpectedValueException('Owner projection exceeds its byte limit.');
             }
             if ($position >= $count) {
