@@ -18,7 +18,7 @@ use Throwable;
 final class HeldImage
 {
     /**
-     * @param array{string, resource, ?string} $input
+     * @param array{string, resource, string} $input
      * @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion
      * @param 'strict'|'query' $mode
      */
@@ -47,7 +47,7 @@ final class HeldImage
             $project = hash('sha256', $this->root);
             $ceiling = $this->ceiling ?? ImageBudget::ceiling();
             // QMX never edits a publication in place. A private link survives history removal.
-            if ($this->mode === 'query' && $path !== null && \function_exists('link')) {
+            if ($this->mode === 'query' && \function_exists('link')) {
                 ImageBudget::check($ceiling);
                 [$size, $tail] = self::tail($handle);
                 [$terminal, $length] = ImageEnvelope::inspect($suffix, $project, $this->id, $build, $size, $tail);

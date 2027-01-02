@@ -122,7 +122,7 @@ final class MeasurementCatalog
     public function finishClassLookup(?int $definition): void
     {
         $this->quality->finishSubject();
-        $this->subjects->finishClasses($definition !== null);
+        $this->subjects->finishClasses($definition === null ? 1 : \count($this->roster['declarationLines']));
         $this->absences->checkClasses($definition === null ? $this->roster['declarationLines'] : []);
         if ($definition !== null) {
             $this->absences->reconcile($definition);

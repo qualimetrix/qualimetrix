@@ -777,7 +777,7 @@ final class ImagePublicationTest extends TestCase
         fwrite($handle, substr($bytes, 0, -1));
         rewind($handle);
         $input = new HeldImage(
-            [$publication->suffix(), $handle, null],
+            [$publication->suffix(), $handle, $base . '/missing'],
             $base . '/project',
             $publication->id,
             static fn(): Closure => static fn() => throw new RuntimeException('Cleanup failed.'),

@@ -179,14 +179,21 @@ final class DatabaseSchema
         if ($page === false || \strlen($page) !== 4096) {
             throw new DatabaseFailure('Cannot read snapshot image header.');
         }
-        // SQLite ignores the page count when these counters differ and could read the footer as pages.
+        self::checkPageCount($page, $size);
         if (!str_starts_with($page, "SQLite format 3\0\x10\0\x01\x01\0")
-            || substr($page, 24, 4) !== substr($page, 92, 4)
-            || substr($page, 28, 4) !== pack('N', intdiv($size, 4096))
             || substr($page, 56, 4) !== pack('N', 1)) {
             throw new UnexpectedValueException('Invalid snapshot image header.');
         }
         self::checkSchemaPage($page);
+    }
+
+    private static function checkPageCount(string $page, int $size): void
+    {
+        // SQLite ignores the page count when these counters differ and could read the footer as pages.
+        if (substr($page, 24, 4) !== substr($page, 92, 4)
+            || substr($page, 28, 4) !== pack('N', intdiv($size, 4096))) {
+            throw new UnexpectedValueException('Invalid snapshot image header.');
+        }
     }
 
     private static function checkSchemaPage(string $page): void
