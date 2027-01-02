@@ -10,7 +10,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
-use Qualimetrix\Analysis\Snapshot\Format\AssignmentIndex;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\MarkRecords;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerBlock;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
@@ -22,7 +21,6 @@ use UnexpectedValueException;
 
 /** @phpstan-import-type AssignmentRow from AssignmentRead */
 #[CoversClass(OwnerIndex::class)]
-#[CoversClass(AssignmentIndex::class)]
 #[CoversClass(OwnerReader::class)]
 #[CoversClass(MarkRecords::class)]
 #[CoversClass(ViewDirectory::class)]
@@ -44,7 +42,7 @@ final class OwnerIndexTest extends TestCase
     #[TestWith([8193])]
     public function itIndexesEachViewInEncounterOrderIncludingEmptyAndPartialChunks(int $count): void
     {
-        $index = new AssignmentIndex(self::checkpoint(...));
+        $index = new OwnerIndex(self::checkpoint(...));
         $names = $expected = [];
         for ($i = 0; $i < $count; ++$i) {
             $names[] = $name = 'C' . $i;
@@ -99,7 +97,7 @@ final class OwnerIndexTest extends TestCase
     #[TestWith(['codes', ['codes', 0, '%%%%']])]
     public function itRejectsDamagedSupportingRecords(string $tag, array $replacement): void
     {
-        $index = new AssignmentIndex(self::checkpoint(...));
+        $index = new OwnerIndex(self::checkpoint(...));
         $index->observe(self::row('split', 'A', 'second'));
         $index->observe(self::row('reverse', 'A', 'first'));
         $facts = self::facts(['A']);
@@ -117,7 +115,7 @@ final class OwnerIndexTest extends TestCase
     #[TestWith(['short'])]
     public function itRejectsContradictionsAfterObservingTheMatrix(string $fault): void
     {
-        $index = new AssignmentIndex(self::checkpoint(...));
+        $index = new OwnerIndex(self::checkpoint(...));
         $index->observe(self::row('split', 'A', $fault === 'unknown' ? 'absent-instance' : 'second'));
         $index->observe(self::row('reverse', 'A', 'first'));
         if ($fault === 'duplicate') {
