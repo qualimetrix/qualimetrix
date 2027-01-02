@@ -12,10 +12,14 @@ final class CycleMarks
     /** @var array<string,array<string,array<string,true>>> */
     private array $marks = [];
 
-    /** @return iterable<array{string,string,list<string>|null}> */
-    public static function directions(AssignmentRead $facts, string $view): iterable
+    /**
+     * @param array<string,mixed> $policy
+     *
+     * @return iterable<array{string,string,list<string>|null}>
+     */
+    public static function directions(array $policy): iterable
     {
-        foreach ($facts->policy($view)['allow'] as $entry) {
+        foreach ($policy['allow'] as $entry) {
             foreach ($entry['targets'] as $target) {
                 if ($target['allowCycle'] === true) {
                     yield [$entry['source'], $target['target'], $target['relations']];
@@ -32,7 +36,7 @@ final class CycleMarks
     public static function forView(AssignmentRead $facts, string $view): self
     {
         $marks = new self();
-        foreach (self::directions($facts, $view) as [$source, $target, $relations]) {
+        foreach (self::directions($facts->policy($view)) as [$source, $target, $relations]) {
             foreach ($relations ?? [null] as $kind) {
                 $marks->add($source, $target, $kind === null ? null : DependencyType::from($kind));
             }

@@ -165,8 +165,9 @@ final class ImageCandidate
         };
         yield 'outgoing' => GraphRecords::outgoingIndex($observation->graph, $checkpoint);
         $owners = new OwnerIndex($checkpoint);
-        yield 'views' => $this->assignments->encode($observation->assignments, $owners->observe(...));
-        yield 'owners' => $owners->rows($observation->assignments);
+        $facts = $observation->assignments;
+        yield 'views' => $this->assignments->encode($facts, $owners->observe(...));
+        yield 'owners' => $owners->rows($facts->viewNames(), $facts->observedNames(), $facts->metadata(...), $facts->policy(...));
     }
 
     /** @return iterable<list<mixed>> */

@@ -51,7 +51,8 @@ final readonly class ObservationReplay
         $publication = $cursor->publication();
         $projection = RecordCursor::tuples($session, 'owners', $expected);
         if ($owners !== null) {
-            $owners->verify($views, $projection);
+            $rows = $owners->rows($views->viewNames(), $views->observedNames(), $views->metadata(...), $views->policy(...));
+            OwnerIndex::verify($rows, $projection);
             unset($owners);
         } else {
             // verifyCandidate proves the assignment stream that produced this transfer digest.

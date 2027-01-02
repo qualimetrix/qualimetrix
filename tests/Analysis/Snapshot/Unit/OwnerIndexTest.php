@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Snapshot\Unit;
 
-use Closure;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\MarkRecords;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerBlock;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerReader;
 use Qualimetrix\Analysis\Snapshot\Format\Owners\ViewDirectory;
+use Qualimetrix\Analysis\Snapshot\Format\RecordCursor;
 use Qualimetrix\Analysis\Snapshot\Format\RecordLine;
 use Qualimetrix\Analysis\Snapshot\Query\Views\CycleMarks;
 use UnexpectedValueException;
@@ -57,8 +58,8 @@ final class OwnerIndexTest extends TestCase
             $index->observe(self::row('reverse', $name, $owner === 'second' ? 'first' : 'second'));
         }
         $facts = self::facts($names);
-        $rows = iterator_to_array($index->rows($facts), false);
-        $index->verify($facts, $rows);
+        $rows = iterator_to_array($index->rows($facts->viewNames(), $names, $facts->metadata(...), $facts->policy(...)), false);
+        OwnerIndex::verify($index->rows($facts->viewNames(), $names, $facts->metadata(...), $facts->policy(...)), $rows);
         $split = self::reader($rows)->read('split', $facts->viewNames(), $names);
         $reverse = self::reader($rows)->read('reverse', $facts->viewNames(), $names);
         self::assertSame($expected, $split['owners']);
@@ -101,7 +102,7 @@ final class OwnerIndexTest extends TestCase
         $index->observe(self::row('split', 'A', 'second'));
         $index->observe(self::row('reverse', 'A', 'first'));
         $facts = self::facts(['A']);
-        $rows = iterator_to_array($index->rows($facts), false);
+        $rows = iterator_to_array($index->rows($facts->viewNames(), ['A'], $facts->metadata(...), $facts->policy(...)), false);
         $position = array_search($tag, array_column($rows, 0), true);
         self::assertIsInt($position);
         $rows[$position] = $replacement;
@@ -122,21 +123,25 @@ final class OwnerIndexTest extends TestCase
             $index->observe(self::row('split', 'A', 'second'));
         }
         $this->expectException(UnexpectedValueException::class);
-        iterator_count($index->rows(self::facts($fault === 'short' ? ['A', 'B'] : ['A'])));
+        $facts = self::facts($fault === 'short' ? ['A', 'B'] : ['A']);
+        iterator_count($index->rows($facts->viewNames(), $facts->observedNames(), $facts->metadata(...), $facts->policy(...)));
     }
 
     /** @param list<list<mixed>> $rows */
     private static function reader(array $rows): OwnerReader
     {
-        $range = static function (int $first, int $count, Closure $accept) use ($rows): void {
+        $range = static function (string $section, int $first, int $count) use ($rows): iterable {
+            self::assertSame('owners', $section);
             self::assertGreaterThan(0, $count);
             foreach (\array_slice($rows, $first - 1, $count) as $row) {
-                $line = RecordLine::encode($row);
-                $accept(RecordLine::decode($line), \strlen($line));
+                yield RecordLine::encode($row);
             }
         };
 
-        return new OwnerReader($range, self::checkpoint(...), 100_000, 10_000_000);
+        $session = self::createStub(ImageSessionInterface::class);
+        $session->method('recordRange')->willReturnCallback($range);
+
+        return new OwnerReader($session, RecordCursor::lines(...), 100_000, 10_000_000);
     }
 
     /** @param list<string> $names */

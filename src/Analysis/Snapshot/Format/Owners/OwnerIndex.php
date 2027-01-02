@@ -51,12 +51,17 @@ final class OwnerIndex
         }
     }
 
-    /** @return Generator<int,list<mixed>> */
-    public function rows(AssignmentRead $facts): Generator
+    /**
+     * @param list<string> $views
+     * @param list<string> $names
+     * @param Closure(string):array{layers:list<string>,provisional:bool,...} $metadata
+     * @param Closure(string):array<string,mixed> $policy
+     *
+     * @return Generator<int,list<mixed>>
+     */
+    public function rows(array $views, array $names, Closure $metadata, Closure $policy): Generator
     {
         ($this->checkpoint)(4096 + 32 * (\count($this->codes) + \count($this->names)));
-        $views = $facts->viewNames();
-        $names = $facts->observedNames();
         if ($this->codes !== [] && (array_keys($this->codes) !== $views || $this->names !== $names)) {
             throw new UnexpectedValueException('Inconsistent assignment population.');
         }
@@ -64,8 +69,8 @@ final class OwnerIndex
         yield ['owners', \count($views), $size];
         $first = 2 + \count($views) + $size;
         foreach ($views as $view) {
-            $this->complete($facts, $view, $size);
-            $count = 1 + \count($this->layers[$view]) + 3 * iterator_count(CycleMarks::directions($facts, $view)) + (int) ceil($size / self::CHUNK);
+            $this->complete($metadata($view)['layers'], $view, $size);
+            $count = 1 + \count($this->layers[$view]) + 3 * iterator_count(CycleMarks::directions($policy($view))) + (int) ceil($size / self::CHUNK);
             yield ['directory', $view, $first, $count];
             $first += $count;
         }
@@ -74,13 +79,14 @@ final class OwnerIndex
             yield ['name', $name];
         }
         foreach ($views as $view) {
-            foreach ($this->block($facts, $view) as $row) {
+            foreach ($this->block($view, $metadata($view), $policy($view)) as $row) {
                 yield $row;
             }
         }
     }
 
-    private function complete(AssignmentRead $facts, string $view, int $size): void
+    /** @param list<string> $declared */
+    private function complete(array $declared, string $view, int $size): void
     {
         ($this->checkpoint)(2048 + 160 * \count($this->layers));
         $this->codes[$view] ??= '';
@@ -88,7 +94,6 @@ final class OwnerIndex
         if (\strlen($this->codes[$view]) !== 4 * $size) {
             throw new UnexpectedValueException('Incomplete assignment population.');
         }
-        $declared = $facts->metadata($view)['layers'];
         foreach ($declared as $name) {
             ($this->checkpoint)(1024 + 80 * \count($this->layers[$view]));
             $this->layers[$view][$name] ??= 2 + \count($this->layers[$view]);
@@ -98,16 +103,21 @@ final class OwnerIndex
         }
     }
 
-    /** @return iterable<list<mixed>> */
-    private function block(AssignmentRead $facts, string $view): iterable
+    /**
+     * @param array{provisional:bool,...} $metadata
+     * @param array<string,mixed> $policy
+     *
+     * @return iterable<list<mixed>>
+     */
+    private function block(string $view, array $metadata, array $policy): iterable
     {
-        yield ['view', $view, $facts->metadata($view)['provisional'], \count($this->layers[$view])];
+        yield ['view', $view, $metadata['provisional'], \count($this->layers[$view])];
         foreach ($this->layers[$view] as $layer => $code) {
             ($this->checkpoint)(0);
             yield ['layer', $code, (string) $layer];
         }
         // Exact policy endpoints can refer to an instance without a current witness.
-        foreach (CycleMarks::directions($facts, $view) as [$source, $target, $relations]) {
+        foreach (CycleMarks::directions($policy) as [$source, $target, $relations]) {
             ($this->checkpoint)(0);
             yield ['from', $source];
             yield ['to', $target];
@@ -120,10 +130,12 @@ final class OwnerIndex
         }
     }
 
-    /** @param iterable<list<mixed>> $stored */
-    public function verify(AssignmentRead $facts, iterable $stored): void
+    /**
+     * @param Generator<int,list<mixed>> $expected
+     * @param iterable<list<mixed>> $stored
+     */
+    public static function verify(Generator $expected, iterable $stored): void
     {
-        $expected = $this->rows($facts);
         foreach ($stored as $row) {
             if ($row !== $expected->current()) {
                 throw new UnexpectedValueException('Owner projection contradicts assignments.');
