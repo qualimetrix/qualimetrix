@@ -303,7 +303,7 @@ final class MetricLookupTest extends TestCase
     {
         $this->capture();
         foreach (['bound', 'definitions', 'scope', 'samples', 'exhausted', 'missing', 'inflated', 'unknown-formula',
-            'no-overlay', 'wrong-overlay', 'line', 'self-link', 'duplicate-subject'] as $fault) {
+            'no-overlay', 'wrong-overlay', 'negative-line', 'line', 'self-link', 'duplicate-subject'] as $fault) {
             try {
                 $this->reader($fault)->show(self::LAST, 1, $this->limits);
                 self::fail('Accepted ' . $fault);
@@ -320,7 +320,7 @@ final class MetricLookupTest extends TestCase
         $rows = $this->reader()->rank('computed.cost', 'class', 1, $this->limits, null)['rows'];
         self::assertSame(4, array_count_values(array_column($rows, 'status'))['missing']);
         foreach (['exhausted', 'missing', 'inflated', 'dangling', 'duplicate', 'samples', 'unknown-formula',
-            'bound', 'omitted-class', 'duplicate-subject'] as $fault) {
+            'bound', 'omitted-class', 'negative-line', 'duplicate-subject'] as $fault) {
             try {
                 $this->reader($fault)->rank('computed.cost', 'class', 1, $this->limits, null);
                 self::fail('Accepted ' . $fault);
@@ -594,6 +594,9 @@ final class MetricLookupTest extends TestCase
                 return;
             }
             foreach ($this->source->subjectById($id) as $row) {
+                if ($fault === 'negative-line') {
+                    $row[4] = self::negativeLine($row[4]);
+                }
                 if ($fault === 'wrong-overlay') {
                     $row[1] = 'class:Z';
                     $row[4] = RecordLine::encode(['', 'Z', null, null, null, null, null, null, false]);
@@ -604,6 +607,9 @@ final class MetricLookupTest extends TestCase
         $session->method('classSubjects')->willReturnCallback(function () use ($fault): iterable {
             $this->subjects[] = 'classes';
             foreach ($this->source->classSubjects() as $row) {
+                if ($fault === 'negative-line' && $row[2] === 'logical') {
+                    $row[4] = self::negativeLine($row[4]);
+                }
                 if ($fault === 'omitted-class' && \in_array($row[1], ['class:E', self::LAST], true)) {
                     continue;
                 }
@@ -613,6 +619,14 @@ final class MetricLookupTest extends TestCase
                 }
             }
         });
+    }
+
+    private static function negativeLine(string $payload): string
+    {
+        $metadata = RecordLine::decode($payload);
+        $metadata[4] = -1;
+
+        return RecordLine::encode(array_values($metadata));
     }
 
     /** @return array{ProjectFiles,string,string} */
