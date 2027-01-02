@@ -10,7 +10,7 @@ Infrastructure owns physical storage, locking and CLI delivery.
 Retention remains private. `Contract/Capture` exposes the
 observation assembler to Console and defines the installation evidence
 required from Composer. `Contract/Storage` exposes `Recording`, `CurrentSnapshot`,
-`SnapshotSelection` and `SnapshotHistory` to Console. Infrastructure Cache
+`FixedQuestions`, `SnapshotSelection` and `SnapshotHistory` to Console. Infrastructure Cache
 supplies the project-local files through `ProjectFilesInterface`.
 `Format/SnapshotSummary` builds the `SnapshotSelection` summary for both
 `Recording` and `CurrentSnapshot` from the publication and its observation.
@@ -140,8 +140,9 @@ an old body requires its matching build.
 byte strings that start with NUL or are not UTF-8. Each line including LF
 fits in 64 KiB. `Publication` binds the body digest to project, scope, build,
 ID, timestamp, category and pin. Its terminal checksum lets maintenance
-check metadata without restoring the graph. Readers verify the entire
-envelope and check the returned publication before exposing records. Checksums
+check metadata without restoring the graph. Readers check framing and
+publication identity before exposing records. `holdForQuery()` skips the
+body digest for ordinary fixed questions only. Checksums
 detect damage; they do not establish the origin of the data.
 
 `ScopeRecord` hashes the header and individual ordered selector rows.
@@ -164,7 +165,10 @@ can refuse the refresh or measure once under the same resolved configuration.
 `Recording::refresh()` includes that reason and warns if the new observation
 lacks reusable evidence. The result can still answer the immediate question.
 
-`CurrentSnapshot::fixed()` checks the envelope, schema and summary offline.
+`CurrentSnapshot::fixed()` checks the full envelope, schema and summary offline.
+`CurrentSnapshot::questions()` passes a `FixedQuestions` object to a callback.
+One image supplies all answers until the callback exits, including on failure.
+It has no export operations. Use `fixed()` for export, including graph streams.
 `Format/StoredSnapshot` loads the graph on demand. `StoredViews`
 admits the assignment stream when first needed, then opens a fresh cursor
 on the held copy per traversal. `validate()` independently replays the

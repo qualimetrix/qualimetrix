@@ -33,6 +33,6 @@ final class SnapshotShowCommand extends SnapshotCommand
     {
         $id = HistoryInput::showId($input, $this->getDefinition());
 
-        return $this->session->resolve($runtime, $input, $output, $id)->summary;
+        return $this->session->query($runtime, $input, $output, $id, static fn($selection) => $selection->summary);
     }
 }

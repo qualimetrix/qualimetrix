@@ -48,6 +48,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\MeasurementTransfer;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\CurrentSnapshot;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\FixedQuestions;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
@@ -95,6 +96,7 @@ use WeakReference;
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(ObservationAssembler::class)]
+#[CoversClass(FixedQuestions::class)]
 #[CoversClass(ClosedInstall::class)]
 #[CoversClass(CaptureInvocation::class)]
 final class ObservationTest extends TestCase
@@ -1031,6 +1033,76 @@ final class ObservationTest extends TestCase
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage($reason);
         $current->validate($copy, $id, $build, self::limits());
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itHoldsOneImageOnlyForTheDurationOfTheQuestions(bool $fail): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        $build = hash('sha256', 'test-build');
+        $source = ($files->hold($id))($build);
+        $session = self::createMock(ImageSessionInterface::class);
+        $session->method('terminal')->willReturn($source->terminal());
+        $session->method('records')->willReturnCallback($source->records(...));
+        $session->expects(self::once())->method('release')->willReturnCallback($source->release(...));
+        $storage = self::createMock(ProjectFilesInterface::class);
+        $storage->method('projectKey')->willReturn($files->projectKey());
+        $storage->expects(self::once())->method('holdForQuery')->with($id)->willReturn(static fn(): ImageSessionInterface => $session);
+        $storage->expects(self::never())->method('hold');
+        $escaped = null;
+        $failure = new RuntimeException('aborted by caller');
+        try {
+            $result = $this->current()->questions($storage, $id, $build, self::limits(), static function (FixedQuestions $questions) use (&$escaped, $fail, $failure): string {
+                $escaped = $questions;
+                $first = $questions->ask('assignment', ['class' => 'A'], 1);
+                self::assertSame($first, $questions->ask('assignment', ['class' => 'A'], 1));
+                if ($fail) {
+                    throw $failure;
+                }
+
+                return $questions->summary['id'];
+            });
+            self::assertFalse($fail);
+            self::assertSame($id, $result);
+        } catch (RuntimeException $error) {
+            self::assertTrue($fail);
+            self::assertSame($failure, $error);
+        }
+        self::assertInstanceOf(FixedQuestions::class, $escaped);
+        $this->expectException(LogicException::class);
+        $escaped->ask('assignment', ['class' => 'A'], 1);
+    }
+
+    #[Test]
+    public function itRequiresThePayloadDigestForExportableSelectionsAndValidation(): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        $build = hash('sha256', 'test-build');
+        $paths = glob($this->root . '-cache/snapshots/*/*.qmx');
+        self::assertIsArray($paths);
+        self::assertCount(1, $paths);
+        $bytes = (string) file_get_contents($paths[0]);
+        $original = ($files->hold($id))($build);
+        $terminal = $original->terminal();
+        $original->release();
+        $publication = Publication::read($terminal, null);
+        $replacement = $publication->terminal(str_repeat('0', 64));
+        self::assertNotSame('', $terminal);
+        self::assertStringEndsWith($terminal, $bytes);
+        file_put_contents($paths[0], substr($bytes, 0, -\strlen($terminal)) . $replacement);
+        $current = $this->current();
+        $limits = self::limits();
+        self::assertSame($id, $current->questions($files, $id, $build, $limits, static fn(FixedQuestions $q): string => $q->summary['id']));
+        foreach ([$current->fixed(...), $current->validate(...)] as $strict) {
+            try {
+                $strict($files, $id, $build, $limits);
+                self::fail('Accepted an incorrect payload digest.');
+            } catch (UnexpectedValueException $error) {
+                self::assertStringContainsString('digest', $error->getMessage());
+            }
+        }
     }
 
     #[Test]

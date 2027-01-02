@@ -38,6 +38,7 @@ final class MetricRankingTest extends TestCase
     {
         $files = $this->createMock(ProjectFilesInterface::class);
         $files->expects(self::never())->method('hold');
+        $files->expects(self::never())->method('holdForQuery');
         $current = new CurrentSnapshot(
             self::createStub(Discovery::class),
             self::createStub(InstallObservationInterface::class),

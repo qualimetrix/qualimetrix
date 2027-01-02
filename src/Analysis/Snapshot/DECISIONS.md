@@ -64,8 +64,16 @@ template expansion, including regular expressions, and must reach the same
 answer. Reading across versions was given up for this. There is no conversion of
 older files; create a new snapshot.
 
-**The checksum finds damage, not forgery.** It does not prove who wrote the
-file.
+**Ordinary fixed questions trust the published body.** Publication verifies
+the candidate once. Repeating the full checksum for each question makes
+even a summary pay for every byte. Keep the terminal checksum, identity,
+schema and consumed-record checks. A plausible altered value may escape
+detection. Validation, exportable selections, comparison and live reuse
+still verify the body. The checksum cannot authenticate its author.
+
+**A series of questions shares one held version.** The callback bounds
+the life of the graph and views even when a caller retains a question
+object or an exception. Keep export cursors on the strict selection path.
 
 **Use recorded answers for ordinary questions.** Repeating template expansion
 and evaluating the full assignment matrix on every lookup costs almost as

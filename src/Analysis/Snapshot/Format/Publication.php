@@ -71,7 +71,7 @@ final readonly class Publication
         return RecordLine::encode([...$fields, hash('sha256', RecordLine::encode($fields))]);
     }
 
-    /** Supply the measured body digest for every read except history maintenance. */
+    /** A null digest verifies terminal metadata only, for maintenance and fixed questions. */
     public static function read(string $line, ?string $bodyDigest): self
     {
         $row = RecordLine::decode($line);
