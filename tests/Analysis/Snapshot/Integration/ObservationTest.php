@@ -521,7 +521,8 @@ final class ObservationTest extends TestCase
         $pending->expects(self::never())->method('seal');
         $failure = $cancel ? new RuntimeException('Cancelled.') : new ImageWriteFailure('Insufficient memory.');
         $pending->method('checkpoint')->willReturnCallback(static function (int $bytes) use ($state, $failure, $cancel): void {
-            if ($state['writing'] === true && !$cancel && $bytes > 0) {
+            if ($state['writing'] === true && !$cancel) {
+                self::assertGreaterThanOrEqual(0, $bytes);
                 throw $failure;
             }
         });

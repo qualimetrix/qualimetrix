@@ -99,11 +99,6 @@ final class ImageCandidate
             $cancel();
             $this->image->append($name, $this->encode($name, $records));
         }
-        $checkpoint = function (int $bytes) use ($cancel): void {
-            $cancel();
-            $this->image->checkpoint($bytes);
-        };
-        $this->image->append('outgoing', $this->encode('outgoing', GraphRecords::outgoingIndex($observation->graph, $checkpoint)));
         $receipt = $this->image->seal(
             $publication->suffix(),
             $publication->terminal(...),
@@ -164,10 +159,12 @@ final class ImageCandidate
         yield 'roster' => RosterRecords::encode($observation->roster);
         yield 'install' => InstallRecords::encode($observation->install);
         yield 'graph' => GraphRecords::encode($observation->graph);
-        $owners = new OwnerIndex(function (int $bytes) use ($cancel): void {
+        $checkpoint = function (int $bytes) use ($cancel): void {
             $cancel();
             $this->image->checkpoint($bytes);
-        });
+        };
+        yield 'outgoing' => GraphRecords::outgoingIndex($observation->graph, $checkpoint);
+        $owners = new OwnerIndex($checkpoint);
         yield 'views' => $this->assignments->encode($observation->assignments, $owners->observe(...));
         yield 'owners' => $owners->rows($observation->assignments);
     }

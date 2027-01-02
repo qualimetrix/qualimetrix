@@ -39,6 +39,7 @@ final readonly class ObservationReplay
     ): array {
         $cursor = new RecordCursor($session, $expected);
         [$scope, $roster, $schedule, $install, $closed, $graph] = $this->prefix($cursor, $projectKey);
+        self::verifyOutgoing($graph, $session, $expected);
         $entries = $this->limits->maxEntries;
         $bytes = $this->limits->maxBytes;
         $checkpoint = $cursor->checkpoint;
@@ -84,6 +85,21 @@ final readonly class ObservationReplay
         }
 
         return [$loaded, $names, RecordCursor::tuples($session, 'summary', $expected), RecordCursor::tuples($session, 'measurement', $expected)];
+    }
+
+    /** @param array<string,string>|null $expected */
+    private static function verifyOutgoing(GraphObservation $graph, ImageSessionInterface $session, ?array $expected): void
+    {
+        $rows = GraphRecords::outgoingIndex($graph, $session->checkpoint(...));
+        RecordCursor::consume(RecordCursor::tuples($session, 'outgoing', $expected), static function (array $row) use ($rows): void {
+            if ($rows->current() !== $row) {
+                throw new UnexpectedValueException('Outgoing index contradicts the graph.');
+            }
+            $rows->next();
+        });
+        if ($rows->valid()) {
+            throw new UnexpectedValueException('Incomplete outgoing index.');
+        }
     }
 
     /** @param list<string> $names */
