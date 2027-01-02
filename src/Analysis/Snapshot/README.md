@@ -120,7 +120,14 @@ checks each section against the ordered typed tuples sent to storage.
 `ObservationReader::image()` uses the accepted observation only during
 creation. Without one it independently recomputes the assignments.
 
-`snapshot-v6` counts roots, exceptions and selected directions in each assignment `view` row.
+`snapshot-v7` starts with SQLite and ends with a versioned length footer and
+the history terminal. The `outgoing` section maps graph nodes to runs of
+physical occurrences. The `owners` section groups compact assignments and
+cycle marks by view. Build them from the accepted graph and assignment
+stream. Verify the transfers before publication and reconstruct both from
+independently decoded evidence during validation.
+
+The format counts roots, exceptions and selected directions in each assignment `view` row.
 After the reach bans, read each `requiredRoot` path and its counted `value`
 rows, then each `requiredRootException` file and reason. Check byte order,
 static layer references and containment on hydration and independent replay.
@@ -128,7 +135,7 @@ Each subsequent `directionUse` carries its index, endpoints, root count
 and optional reserve reason, followed by ordered `value` rows for the roots.
 Recheck grant uniqueness against the saved `allow` selectors.
 The build check rejects earlier snapshots before lazy reads, including those
-without views. SQLite layout, framing and the history terminal are unchanged.
+without views. The history terminal remains readable without SQLite.
 
 Keep ordered entry criteria, compact per-name outcomes, the reach work
 limit and per-view bans. Recompute outcomes from verified class evidence
@@ -171,7 +178,7 @@ One image supplies all answers until the callback exits, including on failure.
 It has no export operations. Use `fixed()` for export, including graph streams.
 `Format/StoredSnapshot` loads the graph on demand. `StoredViews`
 admits the assignment stream when first needed, then opens a fresh cursor
-on the held copy per traversal. `validate()` independently replays the
+on the held image per traversal. `validate()` independently replays the
 entire observation and returns a `ValidationSummary`. `compare()`
 acquires both inputs with `holdPair()` and admits both graphs and views before
 comparison. Missing, damaged or incompatible operands fail the request. Neither
@@ -199,10 +206,16 @@ and `refresh()` use the accepted observation directly, without reopening the
 file. `ask()`, `graph()` and `export()` use that same evidence. Private source
 bindings, installation answers and discovery proofs stay inside Snapshot.
 
+- `FixedQuestions::ask()` can resolve one-hop ungrouped `deps` without a kind
+  filter from the node catalog and indexed graph ranges. Other graph
+  questions use the full graph.
 - `CurrentSnapshot::metricShow()` and `metricRank()` materialize one fixed
   answer and release the image even on failure. `Format/MeasurementReader`
   checks the requested rows and their supporting facts. `Query/MetricQuestions`
-  loads the graph only for joins. `Query/Metrics` compares finite numbers
+  loads the graph only for joins. Class declaration hits read their exact
+  logical and physical subjects; class rankings read both populations.
+  Joins read the selected owner block and use all original graph occurrences.
+  `Query/Metrics` compares finite numbers
   without rounding integers, counts quality before limiting the answer and
   joins direct occurrences to the saved assignments. Keep exact source
   declarations and folded logical targets distinct. A logical overlay

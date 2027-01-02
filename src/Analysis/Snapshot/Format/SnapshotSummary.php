@@ -6,12 +6,12 @@ namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Generator;
 use InvalidArgumentException;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
+use Qualimetrix\Analysis\Snapshot\Format\Owners\ViewDirectory;
 use Qualimetrix\Core\Path\RelativePath;
 use UnexpectedValueException;
 
@@ -97,9 +97,9 @@ final class SnapshotSummary
             }
             $session->checkpoint(128 * $size);
             if (($row[0] ?? null) === 'view') {
-                self::checkView($row, $views, $previous);
-                $views[$row[1]] = $row[1];
-                $bytes += \strlen($row[1]);
+                $view = ViewDirectory::summaryName($row, $views, $previous);
+                $views[$view] = $view;
+                $bytes += \strlen($view);
             } else {
                 [$code, $path] = self::failure($row, $previous);
                 $failures[] = [$code, $path];
@@ -121,17 +121,6 @@ final class SnapshotSummary
             'declarations' => $header[9], 'dependencies' => $header[10], 'views' => array_values($views),
             'failures' => $failures, 'pin' => $publication->pin,
         ];
-    }
-
-    /**
-     * @param list<mixed> $row
-     * @param array<array-key,string> $views
-     */
-    private static function checkView(array $row, array $views, ?string $previous): void
-    {
-        if (\count($row) !== 2 || $previous !== null || !\is_string($row[1]) || !ViewName::valid($row[1]) || isset($views[$row[1]])) {
-            throw new UnexpectedValueException('Invalid snapshot view.');
-        }
     }
 
     /** @param list<mixed> $row */

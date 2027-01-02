@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Observation;
 
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -44,6 +45,18 @@ final class DeclarationRecord
         }
 
         return $facts;
+    }
+
+    public static function interfaceParent(DependencyType $type, ClassType $owner): bool
+    {
+        if ($type === DependencyType::Extends && !\in_array($owner, [ClassType::Class_, ClassType::Interface_], true)) {
+            throw new UnexpectedValueException('Invalid graph parent.');
+        }
+        if ($type === DependencyType::Implements && !\in_array($owner, [ClassType::Class_, ClassType::Enum_], true)) {
+            throw new UnexpectedValueException('Invalid interface implementation.');
+        }
+
+        return $type === DependencyType::Extends && $owner === ClassType::Interface_;
     }
 
     private static function file(string $name): RelativePath

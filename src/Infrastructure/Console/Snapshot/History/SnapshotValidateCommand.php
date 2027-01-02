@@ -18,7 +18,8 @@ final class SnapshotValidateCommand extends SnapshotCommand
         parent::configure();
         $this->addHistoryOptions();
         $this->addArgument('id', InputArgument::REQUIRED, 'Full snapshot ID')
-            ->setHelp($this->getHelp() . "\n\nChecks internal consistency without reading current sources or refreshing history. A valid snapshot may contain incomplete analysis.");
+            ->setHelp($this->getHelp() . "\n\nChecks internal consistency without reading current sources or refreshing history. A valid snapshot may contain incomplete analysis."
+                . "\nOrdinary fixed queries trust immutable files. Validation verifies the full checksum and compares indexes with the recorded evidence.");
     }
 
     protected function summary(InputInterface $input, OutputInterface $output, SnapshotRuntime $runtime): array

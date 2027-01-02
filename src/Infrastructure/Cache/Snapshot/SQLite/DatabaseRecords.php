@@ -16,6 +16,7 @@ final class DatabaseRecords
 {
     private const array SECTIONS = [
         'sources', 'scope', 'schedule', 'roster', 'install', 'graph', 'views', 'summary', 'measurement',
+        'outgoing', 'owners',
     ];
 
     // Disjoint rowid ranges give each section an ordered seek without
@@ -102,6 +103,38 @@ final class DatabaseRecords
             ?? throw new UnexpectedValueException('Invalid stored measurement tuple.');
     }
 
+    /** @return Closure(array<int,mixed>): array{int,string,string,?int,string} */
+    public static function subjectDecoder(int|string|null $key): Closure
+    {
+        $sequence = new Sequence();
+        $found = false;
+
+        return static function (array $row) use ($sequence, $key, &$found): array {
+            $subject = $sequence->subject($row) ?? throw new UnexpectedValueException('Invalid snapshot subject.');
+            $valid = match (true) {
+                \is_string($key) => !$found && $subject[1] === $key,
+                \is_int($key) => !$found && $subject[0] === $key,
+                default => \in_array($subject[2], ['class', 'logical'], true),
+            };
+            if (!$valid) {
+                throw new UnexpectedValueException('Invalid snapshot subject lookup.');
+            }
+            $found = true;
+
+            return $subject;
+        };
+    }
+
+    public static function prepare(SQLite3 $db, string $sql): SQLite3Stmt
+    {
+        $statement = DatabaseFailure::checked(static fn() => $db->prepare($sql));
+        if ($statement === false) {
+            throw new DatabaseFailure('Cannot prepare snapshot read.');
+        }
+
+        return $statement;
+    }
+
     /** @param list<int|float|string|null> $tuple */
     private static function insert(SQLite3Stmt $insert, array $tuple): void
     {
@@ -139,18 +172,20 @@ final class DatabaseRecords
         return $index * self::RANGE;
     }
 
-    public static function select(SQLite3 $db, int $base): SQLite3Stmt
+    public static function select(SQLite3 $db, int $base, int $first = 1, ?int $count = null): SQLite3Stmt
     {
+        $count ??= self::RANGE;
+        if ($first < 1 || $count < 1 || $first - 1 > self::RANGE - $count) {
+            throw new UnexpectedValueException('Invalid snapshot section range.');
+        }
         // CASE prevents oversized values crossing the PHP boundary, including
         // when a caller reads only one section without full verification.
-        $statement = DatabaseFailure::checked(static fn() => $db->prepare(
+        $statement = self::prepare(
+            $db,
             'SELECT id, CASE WHEN ' . self::VALID . ' THEN payload END FROM records WHERE id BETWEEN ? AND ? ORDER BY id',
-        ));
-        if ($statement === false) {
-            throw new DatabaseFailure('Cannot prepare snapshot read.');
-        }
-        DatabaseFailure::checked(static fn() => $statement->bindValue(1, $base + 1, \SQLITE3_INTEGER)
-            && $statement->bindValue(2, $base + self::RANGE, \SQLITE3_INTEGER));
+        );
+        DatabaseFailure::checked(static fn() => $statement->bindValue(1, $base + $first, \SQLITE3_INTEGER)
+            && $statement->bindValue(2, $base + $first - 1 + $count, \SQLITE3_INTEGER));
 
         return $statement;
     }

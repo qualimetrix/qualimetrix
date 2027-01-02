@@ -13,19 +13,16 @@ final readonly class GraphRecordStream
 {
     /** @var Generator<mixed, mixed> */
     private Generator $rows;
-    private ReplayBudget $budget;
 
     /** @param iterable<mixed> $records */
     public function __construct(
         iterable $records,
-        int $maxEntries,
-        int $maxBytes,
+        private ReplayBudget $budget,
         public ?GraphGrowth $growth = null,
     ) {
         $this->rows = (static function () use ($records): Generator {
             yield from $records;
         })();
-        $this->budget = new ReplayBudget($maxEntries, $maxBytes);
     }
 
     public function take(string $tag, int $width, int $slots = 1): GraphRecord

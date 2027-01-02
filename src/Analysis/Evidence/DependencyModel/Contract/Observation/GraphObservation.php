@@ -57,7 +57,13 @@ final readonly class GraphObservation
     {
         $growth = $checkpoint === null ? null : new GraphGrowth($checkpoint);
 
-        return DependencyGraphBuilder::facts($this->input, $growth);
+        return self::project($this->input, $growth);
+    }
+
+    /** @internal Apply the same ordinary projection to a verified graph or an admitted source slice. */
+    public static function project(GraphInputEvidence $input, ?GraphGrowth $growth): DependencyFactsInterface
+    {
+        return DependencyGraphBuilder::facts($input, $growth);
     }
 
     public function graph(): DependencyGraphInterface

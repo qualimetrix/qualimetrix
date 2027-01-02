@@ -109,6 +109,21 @@ final class MeasurementAbsences
         }
     }
 
+    /** @param array<string,int> $neighbors Declaration sites outside a point lookup. */
+    public function checkClasses(array $neighbors): void
+    {
+        foreach ($this->pending as $group => $_) {
+            if (str_starts_with($group, 'class:')) {
+                throw new UnexpectedValueException('Unmatched class formula.');
+            }
+        }
+        foreach ($this->samples['class'] ?? [] as $subject => $_) {
+            if (!isset($neighbors[$subject])) {
+                throw new UnexpectedValueException('Unmatched class absence sample.');
+            }
+        }
+    }
+
     public function reconcile(int $definition): void
     {
         if (!isset($this->totals[$definition])) {

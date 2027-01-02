@@ -8,7 +8,9 @@ use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Format\StoredSnapshot;
+use Qualimetrix\Analysis\Snapshot\Query\DirectDependencies;
 use Qualimetrix\Analysis\Snapshot\Query\MetricQuestions;
+use RuntimeException;
 
 /**
  * One held version, available only inside CurrentSnapshot::questions().
@@ -62,7 +64,22 @@ final class FixedQuestions
      */
     public function ask(string $question, array $arguments, int $limit): array
     {
-        return (new SnapshotSelection($this->summary, $this->image()))->ask($question, $arguments, $limit);
+        $stored = $this->image();
+        if ($question === 'deps' && ($arguments['depth'] ?? 1) === 1 && !isset($arguments['kind']) && !isset($arguments['groupBy'])) {
+            $direct = new DirectDependencies(
+                $this->session->recordRange(...),
+                $this->session->checkpoint(...),
+                $this->limits->maxEntries,
+                $this->limits->maxBytes,
+            );
+            try {
+                return $direct->ask($arguments['class'], $limit, $this->summary);
+            } catch (RuntimeException $error) {
+                throw SnapshotReadFailure::during('graph', $error);
+            }
+        }
+
+        return (new SnapshotSelection($this->summary, $stored))->ask($question, $arguments, $limit);
     }
 
     /** @return array<string,mixed> */

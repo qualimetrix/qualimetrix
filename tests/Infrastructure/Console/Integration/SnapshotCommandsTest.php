@@ -308,7 +308,7 @@ final class SnapshotCommandsTest extends TestCase
     #[Test]
     public function itDiscardsTheSummaryOnALateGraphReadFailure(): void
     {
-        $id = $this->damageLastRecord('graph');
+        $id = $this->damageLastRecord('outgoing');
         $this->json(0, 'snapshot:batch', $id, '--ask=["show"]');
         $args = ['snapshot:batch', $id, '--ask=["show"]', '--ask=["deps","App\\\\Example"]'];
         $error = $this->json(3, ...$args);
@@ -324,7 +324,9 @@ final class SnapshotCommandsTest extends TestCase
         $id = $this->damageLastRecord('graph');
         self::assertSame($id, $this->json(0, 'snapshot:show', $id)['id']);
         $this->json(3, 'snapshot:validate', $id);
-        $this->json(3, 'snapshot:graph:deps', 'App\Example', '--snapshot=' . $id);
+        // A direct question skips the final spelling lookup; deeper traversal replays it.
+        $this->json(0, 'snapshot:graph:deps', 'App\Example', '--snapshot=' . $id);
+        $this->json(3, 'snapshot:graph:deps', 'App\Example', '--depth=2', '--snapshot=' . $id);
         $this->json(3, 'snapshot:diff', $id, $id);
         foreach (['text', 'dot', 'json'] as $format) {
             $path = $this->project . '/report';
@@ -411,7 +413,11 @@ final class SnapshotCommandsTest extends TestCase
                 self::assertTrue($db->exec("UPDATE records SET payload = x'$new' WHERE payload = x'$old'"));
             } else {
                 $base = DatabaseRecords::base($section);
-                $end = DatabaseRecords::base($section === 'graph' ? 'views' : 'summary');
+                $end = DatabaseRecords::base(match ($section) {
+                    'graph' => 'views',
+                    'outgoing' => 'owners',
+                    default => 'summary',
+                });
                 self::assertTrue($db->exec("UPDATE records SET payload = x'00' WHERE id = (SELECT max(id) FROM records WHERE id > $base AND id <= $end)"));
             }
             self::assertSame(1, $db->changes());

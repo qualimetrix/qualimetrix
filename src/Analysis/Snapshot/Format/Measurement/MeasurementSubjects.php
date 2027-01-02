@@ -99,8 +99,11 @@ final class MeasurementSubjects
 
     private function site(string $kind, string $canonical, ?int $line): void
     {
-        if (\in_array($kind, ['method', 'function', 'class'], true) && ($line === null || $line < 1)) {
+        if ($line === null && \in_array($kind, ['method', 'function', 'class'], true)) {
             throw new UnexpectedValueException('Missing measured declaration line.');
+        }
+        if ($line !== null && $line < 1 && \in_array($kind, ['method', 'function', 'class', 'logical'], true)) {
+            throw new UnexpectedValueException('Invalid measured declaration line.');
         }
         if ($kind === 'class' && ($this->roster['declarationLines'][$canonical] ?? null) !== $line) {
             throw new UnexpectedValueException('Class measurement contradicts its declaration site.');
@@ -121,12 +124,23 @@ final class MeasurementSubjects
 
     public function finish(): void
     {
-        if ($this->callables->declarations() !== \count($this->roster['declarationLines'])) {
-            throw new UnexpectedValueException('Incomplete measured declaration set.');
-        }
+        $this->checkDeclarations(\count($this->roster['declarationLines']));
         if ($this->missingFiles !== []) {
             throw new UnexpectedValueException('Incomplete measured file set.');
         }
         $this->overlays->finish();
+    }
+
+    public function finishClasses(int $expected): void
+    {
+        $this->checkDeclarations($expected);
+        $this->overlays->finish();
+    }
+
+    private function checkDeclarations(int $expected): void
+    {
+        if ($this->callables->declarations() !== $expected) {
+            throw new UnexpectedValueException('Incomplete measured declaration set.');
+        }
     }
 }

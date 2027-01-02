@@ -11,6 +11,8 @@ use UnexpectedValueException;
 
 final readonly class ImageEnvelope
 {
+    public const int TAIL_BYTES = ImageFrame::TAIL_BYTES;
+
     private function __construct(
         public string $suffix,
         public string $terminal,
@@ -24,15 +26,14 @@ final readonly class ImageEnvelope
      */
     public static function seal(string $suffix, int $length, iterable $image, Closure $terminal): self
     {
-        $header = ImageFrame::header($length);
+        $footer = ImageFrame::footer($length);
         $hash = hash_init('sha256');
-        hash_update($hash, $header);
         $bytes = 0;
         foreach ($image as $piece) {
             $bytes += \strlen($piece);
             hash_update($hash, $piece);
         }
-        hash_update($hash, "\n");
+        hash_update($hash, $footer);
         $digest = hash_final($hash);
         $line = $terminal($digest);
         ImageFrame::checkSize($length, $line);
@@ -57,21 +58,41 @@ final readonly class ImageEnvelope
         Closure $copy,
         string $mode = 'strict',
     ): string {
-        if (Publication::buildOf($suffix) !== $build) {
-            throw new UnexpectedValueException('Incompatible snapshot: another QMX build or PHP runtime created it. Create a new snapshot, or read this one with that build.');
-        }
+        self::checkBuild($suffix, $build);
         $image = ImageFrame::extract($chunks, $mode);
         $copy($image);
         if ($image->valid()) {
             throw new UnexpectedValueException('Incomplete snapshot image transfer.');
         }
         $terminal = $image->getReturn();
+        self::checkIdentity($terminal, $project, $id, $suffix);
+
+        return $terminal;
+    }
+
+    /** @return array{string, int} */
+    public static function inspect(string $suffix, string $project, string $id, string $build, int $size, string $tail): array
+    {
+        self::checkBuild($suffix, $build);
+        [$terminal, $length] = ImageFrame::inspect($size, $tail);
+        self::checkIdentity($terminal, $project, $id, $suffix);
+
+        return [$terminal, $length];
+    }
+
+    private static function checkBuild(string $suffix, string $build): void
+    {
+        if (Publication::buildOf($suffix) !== $build) {
+            throw new UnexpectedValueException('Incompatible snapshot: another QMX build or PHP runtime created it. Create a new snapshot, or read this one with that build.');
+        }
+    }
+
+    private static function checkIdentity(string $terminal, string $project, string $id, string $suffix): void
+    {
         $publication = Publication::read($terminal, null);
         if ([$publication->project, $publication->id, $publication->suffix()] !== [$project, $id, $suffix]) {
             throw new UnexpectedValueException('Misplaced snapshot image.');
         }
-
-        return $terminal;
     }
 
     /**
@@ -81,10 +102,8 @@ final readonly class ImageEnvelope
      */
     public function publish(iterable $image): iterable
     {
-        $header = ImageFrame::header($this->length);
+        $footer = ImageFrame::footer($this->length);
         $hash = hash_init('sha256');
-        hash_update($hash, $header);
-        yield $header;
         $remaining = $this->length;
         foreach ($image as $piece) {
             $remaining -= \strlen($piece);
@@ -94,10 +113,10 @@ final readonly class ImageEnvelope
             hash_update($hash, $piece);
             yield $piece;
         }
-        hash_update($hash, "\n");
+        hash_update($hash, $footer);
         if ($remaining !== 0 || hash_final($hash) !== $this->digest) {
             throw new UnexpectedValueException('Snapshot image changed after validation.');
         }
-        yield "\n" . $this->terminal;
+        yield $footer . $this->terminal;
     }
 }

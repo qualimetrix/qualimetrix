@@ -36,9 +36,9 @@ final class ImageDatabase
         return DatabaseSchema::create($path, static fn(SQLite3 $db): self => new self($db, new DatabaseRecords($db)));
     }
 
-    public static function open(string $path, ?int $ceiling = null): self
+    public static function open(string $path, ?int $ceiling = null, ?int $payloadLength = null): self
     {
-        return DatabaseSchema::open($path, static fn(SQLite3 $db): self => new self($db, readCeiling: $ceiling));
+        return DatabaseSchema::open($path, static fn(SQLite3 $db): self => new self($db, readCeiling: $ceiling), $payloadLength);
     }
 
     /** @param iterable<string> $records */
@@ -106,30 +106,33 @@ final class ImageDatabase
     public function records(string $section): iterable
     {
         $this->assertReadable();
-        $base = DatabaseRecords::base($section);
-
-        return new DatabaseSection(fn() => $this->cursor($base));
+        return new DatabaseSection(fn() => $this->cursor($section));
     }
 
     /** @return Traversable<int, string> */
-    private function cursor(int $base): Traversable
+    public function cursor(string $section, int $first = 1, ?int $count = null): Traversable
     {
         $this->assertReadable();
-        $statement = DatabaseRecords::select($this->db, $base);
+        $base = DatabaseRecords::base($section);
+        $statement = DatabaseRecords::select($this->db, $base, $first, $count);
+        $position = $base + $first - 1;
         foreach ($this->rows($statement) as $row) {
-            if ($row[0] !== ++$base || !\is_string($row[1])) {
+            if ($row[0] !== ++$position || !\is_string($row[1])) {
                 throw new UnexpectedValueException('Invalid snapshot record.');
             }
             yield $row[1];
         }
+        if ($count !== null && $position !== $base + $first - 1 + $count) {
+            throw new UnexpectedValueException('Incomplete snapshot section range.');
+        }
     }
 
     /** @return Traversable<int,array<int,mixed>> */
-    private function rows(SQLite3Stmt $statement, ?int $id = null): Traversable
+    private function rows(SQLite3Stmt $statement, int|string|null $id = null): Traversable
     {
         try {
             if ($id !== null) {
-                DatabaseFailure::checked(static fn() => $statement->bindValue(1, $id, \SQLITE3_INTEGER));
+                DatabaseFailure::checked(static fn() => $statement->bindValue(1, $id, \is_int($id) ? \SQLITE3_INTEGER : \SQLITE3_BLOB));
             }
             $result = DatabaseFailure::checked($statement->execute(...));
             if ($result === false) {
@@ -170,8 +173,9 @@ final class ImageDatabase
         $name = Relation::tryFrom($relation) ?? throw new DatabaseFailure('Unknown snapshot measurement relation.');
 
         return new DatabaseSection(function () use ($name): Traversable {
+            $this->assertReadable();
             $decode = DatabaseRecords::measurementDecoder($name);
-            foreach ($this->rows($this->prepare($name->select())) as $row) {
+            foreach ($this->rows(DatabaseRecords::prepare($this->db, $name->select())) as $row) {
                 yield $decode($row);
             }
         });
@@ -181,20 +185,21 @@ final class ImageDatabase
     public function values(ValueLookup $lookup, int $id): Traversable
     {
         $decode = DatabaseRecords::valueDecoder($lookup, $id);
-        foreach ($this->rows($this->prepare($lookup->select()), $id) as $row) {
+        $this->assertReadable();
+        foreach ($this->rows(DatabaseRecords::prepare($this->db, $lookup->select()), $id) as $row) {
             yield $decode($row);
         }
     }
 
-    private function prepare(string $sql): SQLite3Stmt
+    /** @return Traversable<int,array{int,string,string,?int,string}> */
+    public function subjects(int|string|null $key): Traversable
     {
         $this->assertReadable();
-        $statement = DatabaseFailure::checked(fn() => $this->db->prepare($sql));
-        if ($statement === false) {
-            throw new DatabaseFailure('Cannot read snapshot measurements.');
+        $statement = DatabaseRecords::prepare($this->db, Relation::selectSubjects($key));
+        $decode = DatabaseRecords::subjectDecoder($key);
+        foreach ($this->rows($statement, $key) as $row) {
+            yield $decode($row);
         }
-
-        return $statement;
     }
 
     public function verify(): void

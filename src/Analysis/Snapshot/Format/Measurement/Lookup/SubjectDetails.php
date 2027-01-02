@@ -89,7 +89,7 @@ final class SubjectDetails implements SubjectProjectionInterface
     }
 
     /** @return array<string,mixed> */
-    public function result(RecordedMeasurements $records): array
+    public function result(RecordedMeasurements $records, ?int $population = null): array
     {
         if ($this->selectedId === null) {
             $hint = $this->hints === [] ? '' : ' Candidates: ' . implode(', ', $this->hints) . '.';
@@ -100,7 +100,7 @@ final class SubjectDetails implements SubjectProjectionInterface
         return $this->selected + [
             'level' => $kind === 'logical' ? 'class' : $kind,
             'declarations' => $this->declarations->result(),
-            'metrics' => $records->metrics($this->subject, $kind, $this->population[$kind], $this->values),
+            'metrics' => $records->metrics($this->subject, $kind, $population ?? $this->population[$kind], $this->values),
         ];
     }
 }

@@ -146,11 +146,16 @@ final class AssignmentCaptureTest extends TestCase
         $walk = [$prepared, $prepared, $questions];
         $restored->verifyGraph($graph, $source, $walk, 10000, 1000000);
         $stream = new AssignmentStream();
-        $rows = iterator_to_array($stream->encode($facts), false);
         $observed = [];
         $observe = static function (array $row) use (&$observed): void {
             $observed[] = $row;
         };
+        $rows = iterator_to_array($stream->encode($facts, $observe), false);
+        self::assertSame(iterator_to_array($facts->assignments()), $observed);
+        $observed = [];
+        $stream->decode($rows, 10000, 1000000, self::checkpoint(...), $observe);
+        self::assertSame(iterator_to_array($facts->assignments()), $observed);
+        $observed = [];
         $stored = $stream->hydrate(static fn(): array => $rows, $graph, $walk, 10000, 1000000, self::checkpoint(...), $observe);
         self::assertSame($expected, $stored->entryOutcomes());
         self::assertSame($restored->entryCriteria(), $stored->entryCriteria());
@@ -2261,7 +2266,15 @@ final class AssignmentCaptureTest extends TestCase
             }
             self::assertSame($rows, iterator_to_array($decoded->assignments(), false));
             self::refused($records);
-            self::refused($records);
+            $observed = [];
+            try {
+                $codec->decode($records, 10000, 100000, observe: static function (array $row) use (&$observed): void {
+                    $observed[] = $row;
+                });
+                self::fail('Accepted a late pattern failure with the observer installed.');
+            } catch (UnexpectedValueException) {
+                self::assertSame($rows, $observed);
+            }
             self::assertSame('500', ini_set('pcre.backtrack_limit', '1000000'));
             self::assertFalse(CapturePattern::matches($late, $name));
             self::assertSame($records, iterator_to_array($codec->encode($codec->decode($records, 10000, 100000)), false));

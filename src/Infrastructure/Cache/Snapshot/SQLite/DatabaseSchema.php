@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
 use Closure;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
 use SQLite3;
 use Throwable;
 use UnexpectedValueException;
@@ -110,9 +111,13 @@ final class DatabaseSchema
      *
      * @return T
      */
-    public static function open(string $path, Closure $accept): mixed
+    public static function open(string $path, Closure $accept, ?int $payloadLength = null): mixed
     {
-        self::checkHeader($path, self::fileSize($path));
+        $size = self::fileSize($path);
+        if ($payloadLength !== null && ($size <= $payloadLength || $size > $payloadLength + ImageEnvelope::TAIL_BYTES)) {
+            throw new UnexpectedValueException('Invalid linked snapshot image size.');
+        }
+        self::checkHeader($path, $payloadLength ?? $size);
 
         return self::connect($path, \SQLITE3_OPEN_READONLY, $accept);
     }
@@ -174,12 +179,21 @@ final class DatabaseSchema
         if ($page === false || \strlen($page) !== 4096) {
             throw new DatabaseFailure('Cannot read snapshot image header.');
         }
+        self::checkPageCount($page, $size);
         if (!str_starts_with($page, "SQLite format 3\0\x10\0\x01\x01\0")
-            || substr($page, 28, 4) !== pack('N', intdiv($size, 4096))
             || substr($page, 56, 4) !== pack('N', 1)) {
             throw new UnexpectedValueException('Invalid snapshot image header.');
         }
         self::checkSchemaPage($page);
+    }
+
+    private static function checkPageCount(string $page, int $size): void
+    {
+        // SQLite ignores the page count when these counters differ and could read the footer as pages.
+        if (substr($page, 24, 4) !== substr($page, 92, 4)
+            || substr($page, 28, 4) !== pack('N', intdiv($size, 4096))) {
+            throw new UnexpectedValueException('Invalid snapshot image header.');
+        }
     }
 
     private static function checkSchemaPage(string $page): void

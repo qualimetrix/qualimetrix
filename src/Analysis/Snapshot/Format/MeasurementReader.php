@@ -23,6 +23,28 @@ final readonly class MeasurementReader
 
         return $stream->show($subject, $limit, function (int $id, Closure $accept): void {
             RecordCursor::consume($this->session->valuesForSubject($id), $accept);
+        }, function (Closure $accept) use ($subject): void {
+            $this->declaration($subject, $accept);
+        });
+    }
+
+    /** @param Closure(array{int,string,string,?int,list<mixed>}):void $accept */
+    private function declaration(string $subject, Closure $accept): void
+    {
+        $found = false;
+        RecordCursor::subjects($this->session->subjectByCanonical($subject), function ($row) use ($subject, $accept, &$found): void {
+            $logical = $row[3];
+            if ($found || $row[1] !== $subject || $row[2] !== 'class' || $logical === null || $logical < 1 || $logical >= $row[0]) {
+                throw new UnexpectedValueException('Invalid indexed class declaration.');
+            }
+            RecordCursor::subjects($this->session->subjectById($logical), static function ($overlay) use ($logical, $accept): void {
+                if ($overlay[0] !== $logical || $overlay[2] !== 'logical') {
+                    throw new UnexpectedValueException('Invalid indexed logical class.');
+                }
+                $accept($overlay);
+            });
+            $accept($row);
+            $found = true;
         });
     }
 
@@ -34,6 +56,8 @@ final readonly class MeasurementReader
 
         return $stream->rank($key, $level, $limit, function (int $id, Closure $accept): void {
             RecordCursor::consume($this->session->valuesForDefinition($id), $accept);
+        }, function (Closure $accept): void {
+            RecordCursor::subjects($this->session->classSubjects(), $accept);
         });
     }
 

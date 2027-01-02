@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Observation;
 
 use BackedEnum;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
+use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use UnexpectedValueException;
 
@@ -48,7 +53,36 @@ final readonly class GraphRecord
 
     public function symbol(int $index): SymbolPath
     {
-        $name = $this->text($index);
+        return self::endpoint($this->text($index));
+    }
+
+    public function logical(int $index): LogicalClassPath
+    {
+        return new LogicalClassPath($this->symbol($index));
+    }
+
+    public function shape(int $index): TypeShape
+    {
+        return $this->choice($index, TypeShape::class);
+    }
+
+    public function attributeSite(int $index): AttributeSite
+    {
+        return $this->choice($index, AttributeSite::class);
+    }
+
+    public function location(int $index, RelativePath $file): DependencyLocation
+    {
+        $line = $this->number($index);
+        if ($line === 0) {
+            throw new UnexpectedValueException('Invalid occurrence line.');
+        }
+
+        return new DependencyLocation($file, $line);
+    }
+
+    public static function endpoint(string $name): SymbolPath
+    {
         $symbol = SymbolPath::fromClassFqn($name);
         // Integer array keys cannot represent spelling groups in the canonicalizer.
         if ($symbol->toString() !== $name || $symbol->type === '' || (string) (int) $name === $name

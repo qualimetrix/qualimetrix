@@ -35,6 +35,15 @@ final class MeasurementDigest
             && \is_int($digest[0]) && $digest[0] >= 0 && \is_string($digest[1]) && \strlen($digest[1]) === 32;
     }
 
+    public static function subjectBound(mixed $digest): int
+    {
+        if (!self::valid($digest)) {
+            throw new UnexpectedValueException('Invalid measurement subject digest.');
+        }
+
+        return $digest[0];
+    }
+
     /** @param list<mixed> $row */
     public function add(array $row): void
     {

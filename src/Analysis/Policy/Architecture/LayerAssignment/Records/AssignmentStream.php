@@ -39,18 +39,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
         try {
             $work = new AssignmentWork($maxEntries, $maxBytes, $checkpoint);
             $input = new AssignmentInput($records(), $work, stored: true);
-            [$contexts, $ends, $views, $entries] = $this->metadata($input);
-            $checkpoint(32 * \count($contexts));
-            DetachedAssignments::bindUniverse(
-                $graph,
-                $schedule,
-                \count($views),
-                array_keys($contexts),
-                $ends,
-                AssignmentWork::forGraphVerification($maxEntries, $maxBytes, $checkpoint),
-            );
-            $cursor = static fn(): AssignmentInput => new AssignmentInput($records(), new AssignmentWork($maxEntries, $maxBytes, $checkpoint), stored: true);
-            $stored = new StoredAssignments($contexts, $ends, $views, $entries, $cursor, $input->position, $checkpoint);
+            $stored = $this->bindStored($input, $records, $graph, $schedule, $maxEntries, $maxBytes, $checkpoint);
             self::admitRows($stored, $input, $observe);
 
             return $stored;
@@ -63,6 +52,35 @@ final class AssignmentStream implements AssignmentRecordsInterface
             }
             throw $failure;
         }
+    }
+
+    /**
+     * @param Closure():iterable<list<mixed>> $records
+     * @param array{bool,bool,list<string>|null} $schedule
+     * @param Closure(int):void $checkpoint
+     */
+    private function bindStored(
+        AssignmentInput $input,
+        Closure $records,
+        DependencyFactsInterface $graph,
+        array $schedule,
+        int $maxEntries,
+        int $maxBytes,
+        Closure $checkpoint,
+    ): StoredAssignments {
+        [$contexts, $ends, $views, $entries] = $this->metadata($input);
+        $checkpoint(32 * \count($contexts));
+        DetachedAssignments::bindUniverse(
+            $graph,
+            $schedule,
+            \count($views),
+            array_keys($contexts),
+            $ends,
+            AssignmentWork::forGraphVerification($maxEntries, $maxBytes, $checkpoint),
+        );
+        $cursor = static fn(): AssignmentInput => new AssignmentInput($records(), new AssignmentWork($maxEntries, $maxBytes, $checkpoint), stored: true);
+
+        return new StoredAssignments($contexts, $ends, $views, $entries, $cursor, $input->position, $checkpoint);
     }
 
     /** @param (Closure(AssignmentRow):void)|null $observe */
@@ -90,8 +108,12 @@ final class AssignmentStream implements AssignmentRecordsInterface
         }
     }
 
-    /** @return iterable<list<mixed>> */
-    public function encode(AssignmentEvidence $facts): iterable
+    /**
+     * @param (Closure(AssignmentRow):void)|null $observe Receives assignments in order. Discard on failure.
+     *
+     * @return iterable<list<mixed>>
+     */
+    public function encode(AssignmentEvidence $facts, ?Closure $observe = null): iterable
     {
         if (!$facts instanceof DetachedAssignments) {
             throw new UnexpectedValueException('Expected detached assignment evidence.');
@@ -100,6 +122,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
             yield $record;
         }
         foreach ($facts->assignments() as $row) {
+            $observe?->__invoke($row);
             foreach (AssignmentAnswers::records($row) as $record) {
                 yield $record;
             }
@@ -109,10 +132,11 @@ final class AssignmentStream implements AssignmentRecordsInterface
     /**
      * @param iterable<mixed> $records
      * @param (Closure(int):void)|null $checkpoint
+     * @param (Closure(AssignmentRow):void)|null $observe Receives recomputed assignments in order. Discard on failure.
      */
-    public function decode(iterable $records, int $maxEntries, int $maxBytes, ?Closure $checkpoint = null): DetachedAssignments
+    public function decode(iterable $records, int $maxEntries, int $maxBytes, ?Closure $checkpoint = null, ?Closure $observe = null): DetachedAssignments
     {
-        return $this->read($records, $maxEntries, $maxBytes, null, $checkpoint);
+        return $this->read($records, $maxEntries, $maxBytes, null, $checkpoint, $observe);
     }
 
     public function verifyCandidate(
@@ -139,6 +163,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
     /**
      * @param iterable<mixed> $records
      * @param (Closure(int):void)|null $checkpoint
+     * @param (Closure(AssignmentRow):void)|null $observe
      */
     private function read(
         iterable $records,
@@ -146,13 +171,14 @@ final class AssignmentStream implements AssignmentRecordsInterface
         int $maxBytes,
         ?AssignmentDigest $candidate,
         ?Closure $checkpoint,
+        ?Closure $observe = null,
     ): DetachedAssignments {
         try {
-            return AssignmentPatterns::evaluate(function () use ($records, $maxEntries, $maxBytes, $candidate, $checkpoint): DetachedAssignments {
+            return AssignmentPatterns::evaluate(function () use ($records, $maxEntries, $maxBytes, $candidate, $checkpoint, $observe): DetachedAssignments {
                 $work = new AssignmentWork($maxEntries, $maxBytes, $checkpoint);
                 $input = new AssignmentInput($records, $work, $candidate === null ? null : $candidate->record(...));
                 $facts = new DetachedAssignments(...$this->restore($input));
-                self::answers($input, $facts, $candidate);
+                self::answers($input, $facts, $candidate, $observe);
                 $input->finish();
                 $work->checkMemory();
 
@@ -163,17 +189,19 @@ final class AssignmentStream implements AssignmentRecordsInterface
         }
     }
 
-    private static function answers(AssignmentInput $input, DetachedAssignments $facts, ?AssignmentDigest $candidate): void
+    /** @param (Closure(AssignmentRow):void)|null $observe */
+    private static function answers(AssignmentInput $input, DetachedAssignments $facts, ?AssignmentDigest $candidate, ?Closure $observe): void
     {
         if ($candidate !== null) {
             $input->consumeAnswers();
 
             return;
         }
-        $facts->validate(static function (array $row) use ($input): void {
+        $facts->validate(static function (array $row) use ($input, $observe): void {
             foreach (AssignmentAnswers::records($row) as $expected) {
                 $input->expect($expected);
             }
+            $observe?->__invoke($row);
         }, $input->work->checkpoint);
     }
 

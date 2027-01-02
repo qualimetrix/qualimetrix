@@ -13,10 +13,11 @@ use Qualimetrix\Analysis\Snapshot\Format\Measurement\Lookup\SubjectProjectionInt
 use UnexpectedValueException;
 
 /**
- * Join the full population to all numbers or the indexed slices required for one question.
+ * Join measured subjects to all numbers or the indexed slices required for one question.
  *
  * @phpstan-import-type Stored from MeasurementValue
  *
+ * @phpstan-type Subject array{int,string,string,?int,list<mixed>}
  * @phpstan-type Roster array{selection:array<string,mixed>,scope:array<string,mixed>,measuredFiles:array<string,true>,declarationLines:array<string,int>,excluded:list<string>,generatedExcludedFiles:list<string>,...}
  */
 final readonly class MeasurementStream
@@ -40,10 +41,11 @@ final readonly class MeasurementStream
 
     /**
      * @param Closure(int,Closure(Stored):void):void $bag
+     * @param Closure(Closure(Subject):void):void $declaration
      *
      * @return array<string,mixed>
      */
-    public function show(string $subject, int $limit, Closure $bag): array
+    public function show(string $subject, int $limit, Closure $bag, Closure $declaration): array
     {
         [$measurement, $records, $catalog, $digest] = $this->lookup($limit);
         $details = new SubjectDetails($subject, $limit, $this->checkpoint, function ($details, $id, $logical) use ($catalog, $bag): void {
@@ -53,6 +55,12 @@ final readonly class MeasurementStream
                 $this->bag($bag, $catalog, $details, $logical);
             }
         });
+        if ($measurement['mode'] === 'full' && str_starts_with($subject, 'declaration:class:')
+            && self::classes($catalog, $digest, $details, $declaration)) {
+            $catalog->finishClassLookup(null);
+
+            return compact('measurement') + $details->result($records, \count($this->roster['declarationLines']));
+        }
         $this->project($catalog, $digest, $measurement['mode'] === 'full' ? $details : null);
 
         return compact('measurement') + ($measurement['mode'] === 'full' ? $details->result($records) : []);
@@ -69,10 +77,11 @@ final readonly class MeasurementStream
 
     /**
      * @param Closure(int,Closure(Stored):void):void $column
+     * @param Closure(Closure(Subject):void):void $classes
      *
      * @return array<string,mixed>
      */
-    public function rank(string $key, string $level, int $limit, Closure $column): array
+    public function rank(string $key, string $level, int $limit, Closure $column, Closure $classes): array
     {
         [$measurement, $records, $catalog, $digest] = $this->lookup($limit);
         if ($measurement['mode'] === 'none') {
@@ -89,9 +98,33 @@ final readonly class MeasurementStream
                 });
             }
         }
-        $this->project($catalog, $digest, $population, $definition);
+        if ($level === 'class') {
+            self::classes($catalog, $digest, $population, $classes);
+            $catalog->finishClassLookup($definition);
+        } else {
+            $this->project($catalog, $digest, $population, $definition);
+        }
 
         return compact('measurement', 'storage') + ['rows' => $population->rows()];
+    }
+
+    /** @param Closure(Closure(Subject):void):void $read */
+    private static function classes(MeasurementCatalog $catalog, mixed $digest, SubjectProjectionInterface $projection, Closure $read): bool
+    {
+        $bound = MeasurementDigest::subjectBound($digest);
+        $last = 0;
+        $accept = $projection->subject(...);
+
+        $read(static function ($row) use ($catalog, $accept, $bound, &$last): void {
+            [$id, , $kind] = $row;
+            if ($id <= $last || $id > $bound || !\in_array($kind, ['class', 'logical'], true)) {
+                throw new UnexpectedValueException('Invalid indexed class subject.');
+            }
+            $last = $id;
+            self::subject($catalog, $row, $accept);
+        });
+
+        return $last !== 0;
     }
 
     private function project(MeasurementCatalog $catalog, mixed $digest, ?SubjectProjectionInterface $projection, ?int $definition = null): void
@@ -198,21 +231,30 @@ final readonly class MeasurementStream
         $digest = new MeasurementDigest();
         $position = 0;
         ($this->subjects)(static function ($row) use (&$position, $digest, $catalog, $accept): void {
-            [$id, $subject, $kind, $logical, $metadata] = $row;
-            if ($id !== ++$position) {
+            if ($row[0] !== ++$position) {
                 throw new UnexpectedValueException('Invalid subject order.');
             }
-            $digest->add([$id, $subject, $kind, $logical, $metadata]);
-            $catalog->subject($id, $subject, $kind, $logical, $metadata);
-            if ($accept !== null) {
-                $accept($id, $logical, [
-                    'subject' => $subject, 'kind' => $kind,
-                    'file' => $kind === 'logical' ? null : $metadata[3], 'line' => $kind === 'logical' ? null : $metadata[4],
-                ]);
-            }
+            $digest->add($row);
+            self::subject($catalog, $row, $accept);
         });
         if ($expected !== $digest->finish()) {
             throw new UnexpectedValueException('Inconsistent measurement stream.');
+        }
+    }
+
+    /**
+     * @param Subject $row
+     * @param (Closure(int,?int,array{subject:string,kind:string,file:?string,line:?int}):void)|null $accept
+     */
+    private static function subject(MeasurementCatalog $catalog, array $row, ?Closure $accept): void
+    {
+        [$id, $subject, $kind, $logical, $metadata] = $row;
+        $catalog->subject($id, $subject, $kind, $logical, $metadata);
+        if ($accept !== null) {
+            $accept($id, $logical, [
+                'subject' => $subject, 'kind' => $kind,
+                'file' => $kind === 'logical' ? null : $metadata[3], 'line' => $kind === 'logical' ? null : $metadata[4],
+            ]);
         }
     }
 

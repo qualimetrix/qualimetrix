@@ -37,14 +37,19 @@ interface AssignmentRecordsInterface
         ?Closure $observe = null,
     ): AssignmentRead;
 
-    /** @return iterable<list<mixed>> */
-    public function encode(AssignmentEvidence $facts): iterable;
+    /**
+     * @param (Closure(AssignmentRow):void)|null $observe Receives assignments in order. Discard on failure.
+     *
+     * @return iterable<list<mixed>>
+     */
+    public function encode(AssignmentEvidence $facts, ?Closure $observe = null): iterable;
 
     /**
      * @param iterable<mixed> $records
      * @param (Closure(int):void)|null $checkpoint Imminent allocation in bytes, or zero to check current usage.
+     * @param (Closure(AssignmentRow):void)|null $observe Receives recomputed assignments in order. Discard on failure.
      */
-    public function decode(iterable $records, int $maxEntries, int $maxBytes, ?Closure $checkpoint = null): AssignmentEvidence;
+    public function decode(iterable $records, int $maxEntries, int $maxBytes, ?Closure $checkpoint = null, ?Closure $observe = null): AssignmentEvidence;
 
     /**
      * Creation only. Supply the accepted closed pass from this attempt.

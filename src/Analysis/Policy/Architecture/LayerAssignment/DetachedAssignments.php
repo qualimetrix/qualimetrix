@@ -200,7 +200,7 @@ final readonly class DetachedAssignments extends AssignmentEvidence
      * Exhaust every row, and every alternative whose regex can still fail,
      * before the first read can escape.
      *
-     * @param (Closure(array<string,mixed>):void)|null $checkRow
+     * @param (Closure(AssignmentRow):void)|null $checkRow
      * @param (Closure(int):void)|null $checkpoint
      */
     public function validate(?Closure $checkRow = null, ?Closure $checkpoint = null): void

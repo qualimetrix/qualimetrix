@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Query;
 
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
+use Qualimetrix\Analysis\Evidence\DependencyModel\GraphGrowth;
+
 /**
  * @phpstan-import-type Site from OccurrenceSite
  *
@@ -13,6 +16,21 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Query;
 final readonly class Reachability
 {
     public function __construct(private Traversal $walk) {}
+
+    /**
+     * @param array<Dependency> $ordinary
+     *
+     * @return array{items: list<Group>, omitted: int}
+     */
+    public static function direct(array $ordinary, int $limit, GraphGrowth $growth): array
+    {
+        $walk = Traversal::direct($ordinary, $growth);
+        $growth->check(112 * \count($ordinary));
+        $answer = (new self($walk))->preview($limit, null);
+        $growth->check();
+
+        return $answer;
+    }
 
     /**
      * @param (callable(string): list<string>)|null $groups

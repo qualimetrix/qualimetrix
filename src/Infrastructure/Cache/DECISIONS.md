@@ -64,10 +64,11 @@ table at commit can require a full in-memory sort with `temp_store=MEMORY`.
 The searchable column has no type affinity so integer and real values stay
 distinct. The binary float carries the original sign of zero.
 
-**Open SQLite on a private copy of the held bytes.** Reopening a history
-path after selection could lose a concurrent prune or read another file.
-Each reader needs temporary space for its image. A killed process may leave
-private scratch for the OS; a shared sweep could delete an active database.
+**Give SQLite a private name for the selected file.** A verified hard link
+survives pruning and keeps unrelated journals out of read-only queries.
+It shares the published bytes. SQLite locks cannot prevent external writes.
+Strict reads and readers unable to link use a private copy from the held
+handle. A killed process can leave private scratch for the OS.
 
 **A snapshot file is finished first and then published by a hard link under a new name.** Publication never replaces an earlier file, and a reader never sees half of one. A journal or a recovery step was rejected: a crash can leave only a temporary name, which the age cleanup removes. The accepted price: a file system without hard links cannot store snapshots.
 

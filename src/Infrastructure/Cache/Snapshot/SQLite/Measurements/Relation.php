@@ -25,11 +25,27 @@ enum Relation: string
         return match ($this) {
             self::Definitions => 'SELECT id, ' . self::blob('level') . ', ' . self::blob('key') . ', '
                 . self::blob('payload') . ' FROM definitions ORDER BY id',
-            self::Subjects => 'SELECT id, ' . self::blob('canonical') . ', ' . self::blob('kind')
-                . ", CASE WHEN typeof(logical_id) IN ('integer','null') THEN logical_id ELSE -1 END, "
-                . self::blob('payload') . ' FROM subjects ORDER BY id',
+            self::Subjects => self::subjectProjection() . ' ORDER BY id',
             self::Values => self::valueProjection() . ' ORDER BY subject, definition',
         };
+    }
+
+    public static function selectSubjects(int|string|null $key): string
+    {
+        $where = match (true) {
+            \is_string($key) => 'canonical = ?',
+            \is_int($key) => 'id = ?',
+            default => "kind IN (CAST('class' AS BLOB), CAST('logical' AS BLOB))",
+        };
+
+        return self::subjectProjection() . ' WHERE ' . $where . ' ORDER BY id';
+    }
+
+    private static function subjectProjection(): string
+    {
+        return 'SELECT id, ' . self::blob('canonical') . ', ' . self::blob('kind')
+            . ", CASE WHEN typeof(logical_id) IN ('integer','null') THEN logical_id ELSE -1 END, "
+            . self::blob('payload') . ' FROM subjects';
     }
 
     public static function valueProjection(): string

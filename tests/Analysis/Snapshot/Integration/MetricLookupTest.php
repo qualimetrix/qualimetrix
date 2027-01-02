@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Snapshot\Integration;
 
-use Closure;
+use Generator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
@@ -43,7 +44,11 @@ final class MetricLookupTest extends TestCase
     private ImageSessionInterface $source;
     /** @var list<int> */
     private array $bags = [];
+    /** @var list<string> */
+    private array $subjects = [];
     private int $viewPasses = 0;
+    /** @var list<string> */
+    private array $blocks = [];
     /** @var list<int> */
     private array $definitions = [];
 
@@ -80,7 +85,7 @@ final class MetricLookupTest extends TestCase
         $session = $this->createMock(ImageSessionInterface::class);
         $session->expects(self::once())->method('checkpoint')->with(1024)
             ->willThrowException(new RuntimeException('Insufficient memory. Check PHP memory_limit.'));
-        $stored = new StoredSnapshot($original->summary, $session, static fn() => self::fail('Unexpected graph load.'));
+        $stored = new StoredSnapshot($original->summary, $session, static fn() => self::fail('Unexpected graph load.'), $this->limits);
         try {
             $stored->reserveMetricAnswer(StoredSnapshot::MAX_METRIC_ANSWER_BYTES + 1);
             self::fail('Oversized answer accepted.');
@@ -102,6 +107,7 @@ final class MetricLookupTest extends TestCase
         self::assertCount(1, $this->definitions);
         self::assertSame([], $this->bags);
         $show = $reader->show(self::LAST, 500, $this->limits);
+        self::assertSame(['classes', self::LAST, 'overlay'], $this->subjects);
         self::assertCount(2, $this->bags);
         self::assertSame('available', $show['measurement']['status']);
         self::assertSame(3, $show['line']);
@@ -113,6 +119,7 @@ final class MetricLookupTest extends TestCase
         self::assertSame(4, $metrics['computed.cost']['absenceGroup']['noValueCount']);
         self::assertSame(3, $metrics['computed.cost']['absenceGroup']['samples']['total']);
         $logical = $reader->show('class:E', 1, $this->limits);
+        self::assertSame('all', end($this->subjects));
         self::assertSame(self::LAST, $logical['declarations']['items'][0]['subject']);
         self::assertSame('logical', $logical['metrics']['items'][0]['storage']);
         self::assertGreaterThan(0, $logical['metrics']['omitted']);
@@ -141,61 +148,107 @@ final class MetricLookupTest extends TestCase
     #[Test]
     #[TestWith(['consumers', 'B'])]
     #[TestWith(['marked', 'A'])]
-    public function itReadsEveryViewOncePerJoinIncludingFirstAdmission(string $mode, string $class): void
+    public function itReadsOnlyTheRequestedBlockBeforeAndAfterFullAdmission(string $mode, string $class): void
     {
         $stored = $this->joinSnapshot();
         $first = $this->join($stored, $mode, 'split');
-        self::assertSame(1, $this->viewPasses);
+        self::assertSame(0, $this->viewPasses);
         self::assertSame('declaration:class:' . $class . '@src/A.php', $first['rows']['items'][0]['subject']);
         self::assertSame(0, $this->join($stored, $mode, 'together')['rows']['total']);
-        self::assertSame(2, $this->viewPasses);
+        self::assertSame(['split', 'together'], $stored->graph()->assignments->viewNames());
         self::assertSame($first, $this->join($stored, $mode, 'split'));
-        self::assertSame(3, $this->viewPasses);
+        self::assertSame(1, $this->viewPasses);
+        self::assertSame(['split', 'together', 'split'], $this->blocks);
     }
 
     #[Test]
-    public function itDiscardsTheJoinWhenTheLastUnrelatedAssignmentIsInvalid(): void
+    public function itChecksAnUnvisitedBlockIndependentlyAndRejectsAPlausibleDifferentCode(): void
     {
-        $stored = $this->joinSnapshot(true);
-        try {
-            $this->join($stored, 'consumers', 'split');
-            self::fail('Accepted a corrupt second view.');
-        } catch (SnapshotReadFailure $failure) {
-            self::assertStringContainsString('Invalid stored evidence', $failure->getMessage());
-            self::assertSame(1, $this->viewPasses);
-        }
+        [$files, $build, $id] = $this->capture(views: true);
+        $reader = new ObservationReader($this->limits, $build, new AssignmentStream());
+        $reader->image($this->source, $files->projectKey(), $id);
+        $session = $this->createMock(ImageSessionInterface::class);
+        $session->method('terminal')->willReturn($this->source->terminal());
+        $session->method('checkpoint')->willReturnCallback($this->source->checkpoint(...));
+        $session->expects(self::once())->method('release');
+        $lines = iterator_to_array($this->source->records('owners'), false);
+        $last = array_key_last($lines);
+        self::assertNotNull($last);
+        self::assertSame(['codes', 0, base64_encode(pack('N*', 2, 2, 2, 2, 2))], RecordLine::decode($lines[$last]));
+        $lines[$last] = RecordLine::encode(['codes', 0, base64_encode(pack('N*', 2, 2, 2, 2, 0))]);
+        $session->method('records')->willReturnCallback(fn(string $section): iterable => $section === 'owners' ? $lines : $this->source->records($section));
+        $session->method('recordRange')->willReturnCallback(static fn(string $section, int $first, int $count): array => \array_slice($lines, $first - 1, $count));
+        $stored = $reader->stored($session, $files->projectKey(), $id);
+        self::assertSame('rest', $stored->joinView('split')['owners']['E']);
+        self::assertFalse($stored->joinView('together')['owners']['E']);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Owner projection contradicts assignments.');
+        $reader->image($session, $files->projectKey(), $id);
+    }
+
+    #[Test]
+    public function itRejectsLateAssignmentDamageOnFullAdmissionOnly(): void
+    {
+        $stored = $this->joinSnapshot('views');
+        self::assertSame(1, $this->join($stored, 'consumers', 'split')['rows']['total']);
+        self::assertSame(0, $this->viewPasses);
         $this->expectException(SnapshotReadFailure::class);
-        $this->expectExceptionMessage('already failed');
+        $this->expectExceptionMessage('Invalid stored evidence');
         $stored->graph()->assignments->viewNames();
     }
 
     #[Test]
-    public function itChargesTheRequestedViewDuringAdmission(): void
+    #[TestWith(['codes'])]
+    #[TestWith(['layer'])]
+    #[TestWith(['budget'])]
+    public function itRejectsDamageAndBudgetRefusalOnlyInTheSelectedBlock(string $fault): void
     {
-        $stored = $this->joinSnapshot(false, true);
+        $stored = $this->joinSnapshot($fault);
+        self::assertSame(1, $this->join($stored, 'marked', 'split')['rows']['total']);
         $this->expectException(SnapshotReadFailure::class);
-        $this->expectExceptionMessage('memory_limit');
-        $this->join($stored, 'marked', 'split', static function (int $bytes): void {
-            if ($bytes === 2048 + 4 * 96) {
-                throw new RuntimeException('memory_limit');
-            }
-        });
+        $this->expectExceptionMessage($fault === 'budget' ? 'memory_limit' : 'Invalid stored evidence');
+        $this->join($stored, 'consumers', 'together');
     }
 
-    private function joinSnapshot(bool $damage = false, bool $budget = false): StoredSnapshot
+    private function joinSnapshot(string $fault = ''): StoredSnapshot
     {
         file_put_contents($this->root . '/src/A.php', '<?php class A { function work() { new B(); } } class B {} class C {} class D {} class E {}');
         [$files, $build, $id] = $this->capture(views: true);
         $session = $this->createMock(ImageSessionInterface::class);
-        $session->expects($damage || $budget ? self::once() : self::never())->method('release');
+        $session->expects($fault !== '' ? self::once() : self::never())->method('release');
         $session->method('terminal')->willReturn($this->source->terminal());
-        $session->method('checkpoint')->willReturnCallback($this->source->checkpoint(...));
-        $session->method('records')->willReturnCallback(function (string $section) use ($damage): iterable {
+        $state = (object) ['refuse' => false];
+        $session->method('checkpoint')->willReturnCallback(function (int $bytes) use ($state): void {
+            if ($state->refuse && $bytes > 0) {
+                throw new RuntimeException('memory_limit');
+            }
+            $this->source->checkpoint($bytes);
+        });
+        $session->method('recordRange')->willReturnCallback(function (string $section, int $first, int $count) use ($fault, $state): iterable {
+            self::assertSame('owners', $section);
+            $view = null;
+            foreach ($this->source->recordRange($section, $first, $count) as $line) {
+                $row = RecordLine::decode($line);
+                if ($row[0] === 'view') {
+                    $this->blocks[] = $view = $row[1];
+                }
+                if ($view === 'together') {
+                    $state->refuse = $fault === 'budget';
+                    if ($row[0] === $fault) {
+                        $row[2] = $fault === 'layer' ? '' : base64_encode(pack('N*', 2, 2, 2, 2, 3));
+                        $line = RecordLine::encode(array_values($row));
+                    }
+                }
+                yield $line;
+            }
+        });
+        $session->method('records')->willReturnCallback(function (string $section) use ($fault): iterable {
+            self::assertNotSame('owners', $section);
             if ($section === 'views') {
                 ++$this->viewPasses;
             }
             foreach ($this->source->records($section) as $line) {
-                if ($damage && $section === 'views' && RecordLine::decode($line) === ['assignment', 'E', 'together', false]) {
+                if ($fault === 'views' && $section === 'views' && RecordLine::decode($line) === ['assignment', 'E', 'together', false]) {
                     $line = RecordLine::encode(['assignment', 'E', 'split', false]);
                 }
                 yield $line;
@@ -205,12 +258,8 @@ final class MetricLookupTest extends TestCase
         return (new ObservationReader($this->limits, $build, new AssignmentStream()))->stored($session, $files->projectKey(), $id);
     }
 
-    /**
-     * @param (Closure(int):void)|null $checkpoint
-     *
-     * @return array<string,mixed>
-     */
-    private function join(StoredSnapshot $stored, string $mode, string $view, ?Closure $checkpoint = null): array
+    /** @return array<string,mixed> */
+    private function join(StoredSnapshot $stored, string $mode, string $view): array
     {
         $question = MetricQuestions::rank(['key' => 'complexity.wmc', 'level' => 'class', $mode => $view], 1);
         $reader = $this->reader('join');
@@ -219,7 +268,7 @@ final class MetricLookupTest extends TestCase
             static fn() => self::fail('Unexpected subject lookup.'),
             fn($key, $level, $limit, $loaded) => $reader->rank($key, $level, $limit, $this->limits, $loaded),
             $stored,
-            $checkpoint ?? $this->source->checkpoint(...),
+            $this->source->checkpoint(...),
         );
     }
 
@@ -234,6 +283,8 @@ final class MetricLookupTest extends TestCase
         self::assertSame('none', $answer['measurement']['mode']);
         self::assertNotEmpty($answer['measurement']['reason']);
         self::assertSame($answer, $reader->show('missing', 1, $this->limits));
+        self::assertSame($answer, $reader->show(self::LAST, 1, $this->limits));
+        self::assertSame(['all', 'all', 'all'], $this->subjects);
         self::assertSame([], $this->bags);
         self::assertSame([], $this->definitions);
     }
@@ -251,7 +302,8 @@ final class MetricLookupTest extends TestCase
     public function itRejectsDamagedConsumedEvidenceEvenBeyondThePreview(): void
     {
         $this->capture();
-        foreach (['subjects', 'definitions', 'scope', 'samples', 'exhausted', 'missing', 'inflated'] as $fault) {
+        foreach (['bound', 'definitions', 'scope', 'samples', 'exhausted', 'missing', 'inflated', 'unknown-formula',
+            'no-overlay', 'wrong-overlay', 'negative-line', 'line', 'self-link', 'duplicate-subject'] as $fault) {
             try {
                 $this->reader($fault)->show(self::LAST, 1, $this->limits);
                 self::fail('Accepted ' . $fault);
@@ -267,7 +319,8 @@ final class MetricLookupTest extends TestCase
         $this->capture();
         $rows = $this->reader()->rank('computed.cost', 'class', 1, $this->limits, null)['rows'];
         self::assertSame(4, array_count_values(array_column($rows, 'status'))['missing']);
-        foreach (['exhausted', 'missing', 'inflated', 'dangling', 'duplicate'] as $fault) {
+        foreach (['exhausted', 'missing', 'inflated', 'dangling', 'duplicate', 'samples', 'unknown-formula',
+            'bound', 'omitted-class', 'negative-line', 'duplicate-subject'] as $fault) {
             try {
                 $this->reader($fault)->rank('computed.cost', 'class', 1, $this->limits, null);
                 self::fail('Accepted ' . $fault);
@@ -275,6 +328,137 @@ final class MetricLookupTest extends TestCase
                 self::assertNotEmpty($error->getMessage());
             }
         }
+    }
+
+    #[Test]
+    public function itMatchesTheCompleteLookupForRepeatedClassDeclarations(): void
+    {
+        file_put_contents($this->root . '/src/A.php', '<?php class A { function work() {} } class A {} class a {}');
+        $this->capture();
+        $reader = $this->reader();
+        $rows = $reader->rank('complexity.wmc', 'class', 1, $this->limits, null)['rows'];
+        self::assertCount(3, $rows);
+        $logical = $reader->rank('coupling.cbo', 'class', 1, $this->limits, null)['rows'];
+        self::assertCount(1, $logical);
+        self::assertSame(3, $logical[0]['declarations']['total']);
+        foreach ($rows as $row) {
+            $subject = $row['subject'];
+            self::assertSame(
+                $this->reader('index-miss')->show($subject, 500, $this->limits),
+                $reader->show($subject, 500, $this->limits),
+            );
+        }
+    }
+
+    #[Test]
+    public function itChecksNeighboringAbsencesWithoutReadingTheirValues(): void
+    {
+        file_put_contents($this->root . '/src/A.php', '<?php class A { function work() {} } class B {} class E {}');
+        $this->capture();
+        $reader = $this->reader();
+        $show = $reader->show(self::LAST, 500, $this->limits);
+        $metrics = array_column($show['metrics']['items'], null, 'key');
+        self::assertSame(['declaration:class:B@src/A.php', self::LAST], $metrics['computed.cost']['absenceGroup']['samples']['items']);
+        self::assertCount(2, $this->bags);
+        self::assertSame($show, $this->reader('unrelated-level')->show(self::LAST, 500, $this->limits));
+        self::assertSame(
+            $reader->rank('computed.cost', 'class', 1, $this->limits, null),
+            $this->reader('unrelated-level')->rank('computed.cost', 'class', 1, $this->limits, null),
+        );
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Unmatched class absence sample.');
+        $this->reader('neighbor')->show(self::LAST, 1, $this->limits);
+    }
+
+    #[Test]
+    public function itRejectsAnAbsenceContradictingTheSelectedBag(): void
+    {
+        $this->capture();
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Value contradicts computed absence.');
+        $this->reader('contradiction')->show('declaration:class:A@src/A.php', 1, $this->limits);
+    }
+
+    #[Test]
+    public function itFallsBackToTheCompleteStreamOnAnExactMiss(): void
+    {
+        $this->capture();
+        $missing = self::LAST . '#2';
+        try {
+            $this->reader()->show($missing, 1, $this->limits);
+            self::fail('Accepted unknown declaration.');
+        } catch (InvalidArgumentException $error) {
+            self::assertStringContainsString('Unknown metric subject', $error->getMessage());
+        }
+        self::assertSame([$missing, 'all'], $this->subjects);
+        self::assertSame([], $this->bags);
+        $this->expectException(UnexpectedValueException::class);
+        $this->reader('subjects')->show($missing, 1, $this->limits);
+    }
+
+    #[Test]
+    public function itLeavesUnvisitedSubjectDamageToFullVerification(): void
+    {
+        [$files, $build, $id] = $this->capture();
+        $session = self::createStub(ImageSessionInterface::class);
+        $session->method('terminal')->willReturn($this->source->terminal());
+        $session->method('records')->willReturnCallback($this->source->records(...));
+        $session->method('checkpoint')->willReturnCallback($this->source->checkpoint(...));
+        $session->method('valuesForDefinition')->willReturnCallback($this->source->valuesForDefinition(...));
+        $session->method('valuesForSubject')->willReturnCallback($this->source->valuesForSubject(...));
+        $this->indexedSubjects($session, '');
+        $session->method('measurements')->willReturnCallback(function (string $relation): iterable {
+            self::assertContains($relation, ['definitions', 'subjects', 'values']);
+            foreach ($this->source->measurements($relation) as $row) {
+                if ($relation === 'subjects' && $row[2] === 'function') {
+                    $row[1] .= 'x';
+                }
+                yield $row;
+            }
+        });
+        $reader = new MeasurementReader($session);
+        self::assertSame($this->reader()->show(self::LAST, 500, $this->limits), $reader->show(self::LAST, 500, $this->limits));
+        self::assertSame(
+            $this->reader()->rank('complexity.wmc', 'class', 1, $this->limits, null),
+            $reader->rank('complexity.wmc', 'class', 1, $this->limits, null),
+        );
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Inconsistent metric identity.');
+        (new ObservationReader($this->limits, $build, new AssignmentStream()))->image($session, $files->projectKey(), $id);
+    }
+
+    #[Test]
+    public function itClosesBothIndexedCursorsOnAnInvalidLogicalRecord(): void
+    {
+        $this->capture();
+        $session = self::createStub(ImageSessionInterface::class);
+        $session->method('terminal')->willReturn($this->source->terminal());
+        $session->method('records')->willReturnCallback($this->source->records(...));
+        $session->method('measurements')->willReturnCallback($this->source->measurements(...));
+        $declaration = (function (): Generator {
+            yield from $this->source->subjectByCanonical(self::LAST);
+        })();
+        $overlay = (static function (): Generator {
+            yield [1, 'class:E', 'logical', null, RecordLine::encode([])];
+        })();
+        $session->method('subjectByCanonical')->willReturn($declaration);
+        $session->method('subjectById')->willReturn($overlay);
+        try {
+            (new MeasurementReader($session))->show(self::LAST, 1, $this->limits);
+            self::fail('Accepted a malformed logical record.');
+        } catch (UnexpectedValueException) {
+            self::assertFalse($declaration->valid());
+            self::assertFalse($overlay->valid());
+        }
+    }
+
+    #[Test]
+    public function itKeepsNonFiniteNumbersInTheClassPopulation(): void
+    {
+        $this->capture();
+        $rows = $this->reader('nonfinite')->rank('complexity.wmc', 'class', 1, $this->limits, null)['rows'];
+        self::assertSame(['positive-infinity'], array_unique(array_column($rows, 'status')));
+        self::assertCount(5, $rows);
     }
 
     #[Test]
@@ -307,7 +491,13 @@ final class MetricLookupTest extends TestCase
                 if ($row[0] === 'measurements' && \in_array($fault, ['definitions', 'subjects'], true)) {
                     ++$row[$fault === 'definitions' ? 3 : 4][0];
                 }
+                if ($row[0] === 'measurements' && $fault === 'bound') {
+                    $row[4][0] = 1;
+                }
                 if ($row[0] === 'absence') {
+                    if ($fault === 'unknown-formula') {
+                        $row[2] .= 'x';
+                    }
                     if ($fault === 'missing') {
                         return;
                     }
@@ -320,11 +510,26 @@ final class MetricLookupTest extends TestCase
                 if ($row[0] === 'sample' && $fault === 'samples') {
                     $row[1] .= 'x';
                 }
+                if ($row === ['sample', 'declaration:class:B@src/A.php']) {
+                    $row[1] = match ($fault) {
+                        'neighbor' => 'declaration:class:B@src/B.php',
+                        'contradiction' => 'declaration:class:A@src/A.php',
+                        default => $row[1],
+                    };
+                }
                 yield RecordLine::encode(array_values($row));
             }
+            if ($section === 'measurement' && $fault === 'unrelated-level') {
+                yield RecordLine::encode(['absence', 'namespace', 'computed.other', 0, 1]);
+                yield RecordLine::encode(['sample', 'namespace:Other']);
+            }
         });
+        $this->indexedSubjects($session, $fault);
         $session->method('measurements')->willReturnCallback(function (string $relation): iterable {
             self::assertContains($relation, ['definitions', 'subjects']);
+            if ($relation === 'subjects') {
+                $this->subjects[] = 'all';
+            }
 
             return $this->source->measurements($relation);
         });
@@ -339,6 +544,9 @@ final class MetricLookupTest extends TestCase
                 return;
             }
             foreach ($this->source->valuesForDefinition($id) as $row) {
+                if ($fault === 'nonfinite') {
+                    $row = [$row[0], $row[1], 3, null, null, 0];
+                }
                 if ($fault === 'complexity.npath') {
                     foreach ($this->source->measurements('subjects') as [$subject, , $kind]) {
                         if ($subject === $row[0] && $kind === 'function') {
@@ -357,6 +565,68 @@ final class MetricLookupTest extends TestCase
         });
 
         return new MeasurementReader($session);
+    }
+
+    private function indexedSubjects(ImageSessionInterface&Stub $session, string $fault): void
+    {
+        $session->method('subjectByCanonical')->willReturnCallback(function (string $subject) use ($fault): iterable {
+            $this->subjects[] = $subject;
+            if ($fault === 'index-miss') {
+                return;
+            }
+            foreach ($this->source->subjectByCanonical($subject) as $row) {
+                if ($fault === 'line') {
+                    $metadata = RecordLine::decode($row[4]);
+                    ++$metadata[4];
+                    $row[4] = RecordLine::encode(array_values($metadata));
+                } elseif ($fault === 'self-link') {
+                    $row[3] = $row[0];
+                }
+                yield $row;
+                if ($fault === 'duplicate-subject') {
+                    yield $row;
+                }
+            }
+        });
+        $session->method('subjectById')->willReturnCallback(function (int $id) use ($fault): iterable {
+            $this->subjects[] = 'overlay';
+            if ($fault === 'no-overlay') {
+                return;
+            }
+            foreach ($this->source->subjectById($id) as $row) {
+                if ($fault === 'negative-line') {
+                    $row[4] = self::negativeLine($row[4]);
+                }
+                if ($fault === 'wrong-overlay') {
+                    $row[1] = 'class:Z';
+                    $row[4] = RecordLine::encode(['', 'Z', null, null, null, null, null, null, false]);
+                }
+                yield $row;
+            }
+        });
+        $session->method('classSubjects')->willReturnCallback(function () use ($fault): iterable {
+            $this->subjects[] = 'classes';
+            foreach ($this->source->classSubjects() as $row) {
+                if ($fault === 'negative-line' && $row[2] === 'logical') {
+                    $row[4] = self::negativeLine($row[4]);
+                }
+                if ($fault === 'omitted-class' && \in_array($row[1], ['class:E', self::LAST], true)) {
+                    continue;
+                }
+                yield $row;
+                if ($fault === 'duplicate-subject') {
+                    yield $row;
+                }
+            }
+        });
+    }
+
+    private static function negativeLine(string $payload): string
+    {
+        $metadata = RecordLine::decode($payload);
+        $metadata[4] = -1;
+
+        return RecordLine::encode(array_values($metadata));
     }
 
     /** @return array{ProjectFiles,string,string} */

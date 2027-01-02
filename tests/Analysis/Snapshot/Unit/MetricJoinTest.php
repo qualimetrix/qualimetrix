@@ -18,7 +18,6 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
-use Qualimetrix\Analysis\Snapshot\Query\MetricOwners;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\ConsumerTargets;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\JoinPopulation;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\MarkedSources;
@@ -41,7 +40,7 @@ use UnexpectedValueException;
  * @phpstan-import-type JoinInput from JoinPopulation
  */
 #[CoversClass(MetricJoin::class)]
-#[CoversClass(MetricOwners::class)]
+#[CoversClass(ViewQuery::class)]
 #[CoversClass(JoinPopulation::class)]
 #[CoversClass(ConsumerTargets::class)]
 #[CoversClass(MarkedSources::class)]
@@ -229,21 +228,24 @@ final class MetricJoinTest extends TestCase
         ]);
         $groups = iterator_to_array((new ViewQuery())->groupings($facts, 'view'));
         self::assertSame(['groups' => ['z'], 'uncertain' => true, 'provisional' => true], $groups['Maybe']);
-        $owners = MetricOwners::collect($facts, 'view', self::checkpoint());
+        $owners = self::owners($facts);
         self::assertSame(array_keys($groups), array_keys($owners));
         foreach ($groups as $name => $membership) {
             self::assertSame($membership['uncertain'] ? true : ($membership['groups'][0] ?? false), $owners[$name]);
         }
     }
 
-    #[Test]
-    public function itRejectsADuplicateAssignmentFromAStream(): void
+    /** @return array<string,string|bool> */
+    private static function owners(AssignmentRead $facts): array
     {
-        $facts = self::createStub(AssignmentRead::class);
-        $facts->method('assignments')->willReturn([...self::assignments(), ...self::assignments()]);
-        $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionMessage('Duplicate view assignment.');
-        MetricOwners::collect($facts, 'view', self::checkpoint());
+        $owners = [];
+        foreach ($facts->assignments() as $row) {
+            if ($row['viewName'] === 'view') {
+                $owners[$row['observedName']] = ViewQuery::owner($row);
+            }
+        }
+
+        return $owners;
     }
 
     #[Test]
@@ -360,7 +362,7 @@ final class MetricJoinTest extends TestCase
             'declarations' => $graph->input->declarations,
             'names' => new QuestionNames($graph->input->canonicalByFold, $graph->statusByFold, 50),
             'observedNames' => array_keys(self::OWNERS),
-            'owners' => MetricOwners::collect($facts, 'view', self::checkpoint()),
+            'owners' => self::owners($facts),
             'provisional' => true,
             'marks' => static fn(string $from, string $to, string $kind): bool => match ([$from, $to]) {
                 ['z', 'b'] => \in_array($kind, ['new', 'docblock'], true),

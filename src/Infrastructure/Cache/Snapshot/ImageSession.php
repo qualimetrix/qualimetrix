@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSection;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\LinkedWorkspace;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\ValueLookup;
 use Throwable;
 use Traversable;
@@ -17,12 +18,14 @@ final readonly class ImageSession implements ImageSessionInterface
 {
     private ImageDatabase $database;
 
-    private function __construct(private ImageWorkspace $workspace, private string $terminal, private bool $ownsCopy)
+    private function __construct(private ImageWorkspace|LinkedWorkspace $workspace, private string $terminal, private bool $ownsCopy)
     {
-        $this->database = ImageDatabase::open($workspace->path(), $workspace->ceiling);
+        $this->database = $workspace instanceof LinkedWorkspace
+            ? $workspace->open()
+            : ImageDatabase::open($workspace->path(), $workspace->ceiling);
     }
 
-    public static function extracted(ImageWorkspace $workspace, string $terminal): self
+    public static function extracted(ImageWorkspace|LinkedWorkspace $workspace, string $terminal): self
     {
         return new self($workspace, $terminal, true);
     }
@@ -52,6 +55,38 @@ final readonly class ImageSession implements ImageSessionInterface
         return new DatabaseSection(function () use ($section): Traversable {
             $this->workspace->path();
             yield from $this->database->records($section);
+        });
+    }
+
+    public function recordRange(string $section, int $first, int $count): iterable
+    {
+        return new DatabaseSection(function () use ($section, $first, $count): Traversable {
+            $this->workspace->path();
+            yield from $this->database->cursor($section, $first, $count);
+        });
+    }
+
+    public function subjectByCanonical(string $canonical): iterable
+    {
+        return $this->subjects($canonical);
+    }
+
+    public function subjectById(int $id): iterable
+    {
+        return $this->subjects($id);
+    }
+
+    public function classSubjects(): iterable
+    {
+        return $this->subjects(null);
+    }
+
+    /** @return iterable<array{int,string,string,?int,string}> */
+    private function subjects(int|string|null $key): iterable
+    {
+        return new DatabaseSection(function () use ($key): Traversable {
+            $this->workspace->path();
+            yield from $this->database->subjects($key);
         });
     }
 

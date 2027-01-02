@@ -214,12 +214,19 @@ can authorize streaming the same bytes to the stage.
 
 `hold()`, `holdForQuery()` and `holdPair()` acquire regular files under the catalog lock.
 Calling the returned factory once consumes a `HeldImage` after unlocking.
-It copies the payload into private scratch while Snapshot checks the envelope.
-Only `holdForQuery()` skips the payload digest for fixed questions. Frame,
+Only `holdForQuery()` skips the payload digest for fixed questions. It tries
+to link the publication into private scratch, checks the link against the
+held descriptor and opens SQLite read-only. If linking is unavailable it
+copies from that descriptor. Strict reads always extract a private copy. Frame,
 terminal checksum, identity, build and SQLite schema checks still apply.
 Use `hold()` for validation and export. `holdPair()` and `latest()` also
 verify the full payload digest.
 Each `ImageSession` cursor retains the workspace through its final row.
+`recordRange()` seeks by section and one-based position and rejects short
+ranges. `subjectByCanonical()` and `subjectById()` use the identity index
+and primary key. `classSubjects()` filters physical and logical class rows
+before decoding. `PendingImage::checkpoint()` uses the current transfer
+budget during index construction.
 `valuesForSubject()` uses the primary key. `valuesForDefinition()` traverses
 the ranking index in its native order to avoid a temporary SQLite sort.
 Both use the same scalar projection as the full measurement stream.
