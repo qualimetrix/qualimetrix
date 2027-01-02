@@ -212,9 +212,13 @@ measurement relation to compare its rows with the accepted observation.
 The writer closes before validation. Only the receipt from that validation
 can authorize streaming the same bytes to the stage.
 
-`hold()` and `holdPair()` acquire regular files under the catalog lock.
+`hold()`, `holdForQuery()` and `holdPair()` acquire regular files under the catalog lock.
 Calling the returned factory once consumes a `HeldImage` after unlocking.
 It copies the payload into private scratch while Snapshot checks the envelope.
+Only `holdForQuery()` skips the payload digest for fixed questions. Frame,
+terminal checksum, identity, build and SQLite schema checks still apply.
+Use `hold()` for validation and export. `holdPair()` and `latest()` also
+verify the full payload digest.
 Each `ImageSession` cursor retains the workspace through its final row.
 `valuesForSubject()` uses the primary key. `valuesForDefinition()` traverses
 the ranking index in its native order to avoid a temporary SQLite sort.

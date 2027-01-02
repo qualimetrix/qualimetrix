@@ -24,6 +24,7 @@ use Throwable;
 use UnexpectedValueException;
 use ValueError;
 
+/** @phpstan-import-type AssignmentRow from AssignmentRead */
 final class AssignmentStream implements AssignmentRecordsInterface
 {
     public function hydrate(
@@ -33,6 +34,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
         int $maxEntries,
         int $maxBytes,
         Closure $checkpoint,
+        ?Closure $observe = null,
     ): AssignmentRead {
         try {
             $work = new AssignmentWork($maxEntries, $maxBytes, $checkpoint);
@@ -49,7 +51,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
             );
             $cursor = static fn(): AssignmentInput => new AssignmentInput($records(), new AssignmentWork($maxEntries, $maxBytes, $checkpoint), stored: true);
             $stored = new StoredAssignments($contexts, $ends, $views, $entries, $cursor, $input->position, $checkpoint);
-            iterator_count($stored->rows($input));
+            self::admitRows($stored, $input, $observe);
 
             return $stored;
         } catch (Throwable $failure) {
@@ -60,6 +62,20 @@ final class AssignmentStream implements AssignmentRecordsInterface
                 $input->abort($failure);
             }
             throw $failure;
+        }
+    }
+
+    /** @param (Closure(AssignmentRow):void)|null $observe */
+    private static function admitRows(StoredAssignments $stored, AssignmentInput $input, ?Closure $observe): void
+    {
+        if ($observe === null) {
+            iterator_count($stored->rows($input));
+
+            return;
+        }
+        foreach ($stored->rows($input) as $row) {
+            $observe($row);
+            unset($row);
         }
     }
 

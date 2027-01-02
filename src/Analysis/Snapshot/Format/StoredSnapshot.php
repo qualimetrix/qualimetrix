@@ -62,6 +62,13 @@ final class StoredSnapshot
         }
     }
 
+    /** A retained exception can keep this object alive through its trace arguments. */
+    public function endQuestions(): void
+    {
+        $this->loaded = null;
+        $this->decode = null;
+    }
+
     /** Live reuse requires the entire assignment population before handoff. */
     public function admit(): LoadedSnapshot
     {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph;
 
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\LinkText;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\QuestionCommand;
 
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -23,6 +24,6 @@ final class SnapshotDependentsCommand extends QuestionCommand
 
     protected function lines(array $answer): iterable
     {
-        return GraphText::neighbors($answer, 'dependents');
+        return LinkText::neighbors($answer, 'dependents');
     }
 }

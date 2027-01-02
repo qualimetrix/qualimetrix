@@ -103,6 +103,7 @@ final class SnapshotCommandsTest extends TestCase
         self::assertNotSame($files[0], $path);
         rename($files[0], $path);
         file_put_contents($path, 'unreadable body');
+        self::assertStringContainsString('Incompatible snapshot', $this->json(3, 'snapshot:batch', $id, '--ask=["show"]')['error']);
         foreach (['snapshot:show', 'snapshot:validate', 'snapshot:export'] as $command) {
             self::assertStringContainsString('Incompatible snapshot', $this->json(3, $command, $id)['error']);
             self::assertSame('unreadable body', file_get_contents($path));
@@ -165,6 +166,7 @@ final class SnapshotCommandsTest extends TestCase
         $this->project = $this->root . '/moved';
         $this->json(3, 'snapshot:show', $id);
         $this->json(3, 'snapshot:validate', $id);
+        $this->json(3, 'snapshot:batch', $id, '--ask=["show"]');
     }
 
     #[Test]
@@ -276,6 +278,47 @@ final class SnapshotCommandsTest extends TestCase
     }
 
     #[Test]
+    public function itLeavesPayloadDigestVerificationToStrictReadersForUnusedExposureData(): void
+    {
+        file_put_contents($this->project . '/qmx.yaml', <<<'YAML'
+            architecture:
+              layers: [{name: app, patterns: [App], exposes: [App, Unused]}]
+            YAML);
+        $id = $this->json(0, 'snapshot:create', 'src', '--workers=0')['id'];
+        $files = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($files);
+        self::assertCount(1, $files);
+        $bytes = (string) file_get_contents($files[0]);
+        $changed = str_replace('["value","Unused"]', '["value","Edited"]', $bytes, $count);
+        self::assertGreaterThan(0, $count);
+        file_put_contents($files[0], $changed);
+
+        foreach (['snapshot:validate', 'snapshot:export'] as $command) {
+            $this->json(3, $command, $id);
+        }
+        $this->json(3, 'snapshot:diff', $id, $id);
+        $fixed = '--snapshot=' . $id;
+        $this->json(0, 'snapshot:show', $id);
+        $this->json(0, 'snapshot:graph:deps', 'App\Example', $fixed);
+        $this->json(0, 'snapshot:views:assignment', $fixed);
+        $this->json(0, 'snapshot:metrics:rank', 'complexity.wmc', '--level=class', $fixed);
+        $this->json(0, 'snapshot:batch', $id, '--ask=["show"]');
+    }
+
+    #[Test]
+    public function itDiscardsTheSummaryOnALateGraphReadFailure(): void
+    {
+        $id = $this->damageLastRecord('graph');
+        $this->json(0, 'snapshot:batch', $id, '--ask=["show"]');
+        $args = ['snapshot:batch', $id, '--ask=["show"]', '--ask=["deps","App\\\\Example"]'];
+        $error = $this->json(3, ...$args);
+        self::assertArrayNotHasKey('answers', $error);
+        $text = $this->invoke(...$args);
+        self::assertSame(3, $text['exitCode']);
+        self::assertSame('', $text['stdout']);
+    }
+
+    #[Test]
     public function itRefusesDamagedGraphRowsBeforePublishingAnyExport(): void
     {
         $id = $this->damageLastRecord('graph');
@@ -383,7 +426,9 @@ final class SnapshotCommandsTest extends TestCase
     }
 
     #[Test]
-    public function itKeepsSnapshotBytesIntactWhenTheAnswerOrRefusalWouldAppendToThem(): void
+    #[TestWith(['snapshot:show'])]
+    #[TestWith(['snapshot:batch', '--ask=["show"]'])]
+    public function itKeepsSnapshotBytesIntactWhenTheAnswerOrRefusalWouldAppendToThem(string $command, string ...$arguments): void
     {
         $id = $this->json(0, 'snapshot:create', 'src', '--workers=0', '--pin=keep')['id'];
         self::assertIsString($id);
@@ -398,7 +443,7 @@ final class SnapshotCommandsTest extends TestCase
             $before = file_get_contents($file);
             $result = ChildProcess::run([
                 '/bin/sh', '-c', 'exec "$@" >> ../alias 2>&1', 'sh',
-                \PHP_BINARY, self::CLI, 'snapshot:show', $id, '--cache-dir=../cache', '--format=json',
+                \PHP_BINARY, self::CLI, $command, $id, '--cache-dir=../cache', '--format=json', ...array_values($arguments),
             ], $this->project);
             self::assertSame($before, file_get_contents($file));
             self::assertSame(3, $result['exitCode']);

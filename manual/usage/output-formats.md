@@ -1324,7 +1324,9 @@ documentation site and `llmsTxt` is the index written for AI agents.
 
 JSON answers outside `check` start with the same `meta` fields as `json`:
 `version`, `package`, `timestamp`, `docs`, `llmsTxt`. Snapshot queries then
-identify the snapshot and its status before the answer. See [Snapshots and
+identify the snapshot and its status before the answer. In a
+[batch](snapshots.md#batch), read the status inside each `answers` entry.
+See [Snapshots and
 queries](snapshots.md) for preview limits and the public export schema.
 
 Not every JSON output carries the addresses. `gitlab` is a bare array with no

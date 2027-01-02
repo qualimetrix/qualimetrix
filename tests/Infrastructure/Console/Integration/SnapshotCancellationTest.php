@@ -201,7 +201,9 @@ final class SnapshotCancellationTest extends TestCase
     }
 
     #[Test]
-    public function itRemovesThePrivateDatabaseWhenInterruptedAtFixedReadUnlink(): void
+    #[TestWith(['snapshot:show'])]
+    #[TestWith(['snapshot:batch', '--ask=["show"]', '--ask=["show"]'])]
+    public function itRemovesThePrivateDatabaseWhenInterruptedAtFixedReadUnlink(string $command, string ...$arguments): void
     {
         if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
             self::markTestSkipped('Requires asynchronous signals.');
@@ -209,12 +211,34 @@ final class SnapshotCancellationTest extends TestCase
         [$id, $file, $digest] = $this->seedHistory();
         $scratch = $this->root . '/scratch';
         mkdir($scratch, 0700);
-        $this->invoke('fixed-unlink', 143, 'snapshot:show', $id, '--format=json');
+        $this->invoke('fixed-unlink', 143, $command, $id, '--format=json', ...$arguments);
         $injected = file_get_contents($this->root . '/injected');
         self::assertIsString($injected);
         self::assertSame(realpath($scratch), \dirname($injected, 2));
         $this->assertUnchangedHistory($file, $digest);
         self::assertFileDoesNotExist($injected);
+        self::assertSame(['.', '..'], scandir($scratch));
+    }
+
+    #[Test]
+    #[TestWith(['batch-read', 0])]
+    #[TestWith(['batch-interrupt', 143])]
+    public function itUsesOnePrivateImageAndDiscardsPendingAnswersOnInterruption(string $point, int $exit): void
+    {
+        if ($exit !== 0 && (!\function_exists('pcntl_signal') || !\function_exists('posix_kill'))) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        [$id, $file, $digest] = $this->seedHistory();
+        $scratch = $this->root . '/scratch';
+        mkdir($scratch, 0700);
+        $output = $this->invoke($point, $exit, 'snapshot:batch', $id, '--format=json', '--ask=["show"]', '--ask=["deps","Example"]', '--ask=["show"]');
+        if ($exit === 0) {
+            self::assertCount(3, json_decode($output, true, flags: \JSON_THROW_ON_ERROR)['answers']);
+        } else {
+            self::assertFileExists($this->root . '/injected');
+        }
+        self::assertSame('1', file_get_contents($this->root . '/images'));
+        $this->assertUnchangedHistory($file, $digest);
         self::assertSame(['.', '..'], scandir($scratch));
     }
 
@@ -386,6 +410,10 @@ final class SnapshotCancellationTest extends TestCase
                     return \time();
                 }
                 function gmdate(...$args) {
+                    if ($GLOBALS['point'] === 'batch-interrupt') {
+                        file_put_contents('../injected', 'render');
+                        posix_kill(getmypid(), SIGTERM);
+                    }
                     interruptAnswer('render', SIGTERM);
                     return \gmdate(...$args);
                 }
@@ -488,6 +516,9 @@ final class SnapshotCancellationTest extends TestCase
                     return \array_column(...$args);
                 }
                 function unlink($path) {
+                    if (str_starts_with($GLOBALS['point'], 'batch-') && file_get_contents($path, false, null, 0, 16) === "SQLite format 3\0") {
+                        file_put_contents('../images', '1', FILE_APPEND);
+                    }
                     if (in_array($GLOBALS['point'], ['fixed-unlink', 'stale-unlink'], true) && file_get_contents($path, false, null, 0, 16) === "SQLite format 3\0") {
                         $GLOBALS['point'] = 'recovered';
                         file_put_contents('../injected', $path, FILE_APPEND);
@@ -514,12 +545,13 @@ final class SnapshotCancellationTest extends TestCase
                 require $argv[0];
             }
             PHP;
-        $fixed = \in_array($point, ['fixed-unlink', 'fixed-show'], true);
+        $scratch = $point === 'fixed-unlink' || str_starts_with($point, 'batch-');
+        $fixed = $scratch || $point === 'fixed-show';
         $run = ChildProcess::run([
             \PHP_BINARY, '-r', $script, $point, \dirname(__DIR__, 4) . '/bin/qmx',
             ...($arguments === [] ? ['snapshot:create', 'src'] : array_values($arguments)),
             '--cache-dir=../cache', ...($fixed ? [] : ['--workers=0', '--no-cache', '--no-progress']),
-        ], $this->root . '/project', environment: $point === 'fixed-unlink' ? ['TMPDIR' => $this->root . '/scratch'] + getenv() : null);
+        ], $this->root . '/project', environment: $scratch ? ['TMPDIR' => $this->root . '/scratch'] + getenv() : null);
         self::assertSame($exit, $run['exitCode'], $run['stdout'] . $run['stderr']);
         self::assertStringNotContainsString('Signal guard leaked', $run['stderr']);
         if ($exit === 0) {

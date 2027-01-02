@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
+use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
@@ -81,13 +82,14 @@ final readonly class ObservationReplay
             throw new UnexpectedValueException('Snapshot scope contradicts its terminal.');
         }
         $checkpoint = $session->checkpoint(...);
-        $views = new StoredViews($session, $names, fn() => $this->assignments->hydrate(
+        $views = new StoredViews($session, $names, fn(?Closure $observe) => $this->assignments->hydrate(
             static fn() => RecordCursor::tuples($session, 'views'),
             $graph->facts($checkpoint),
             $schedule,
             $this->limits->maxEntries,
             $this->limits->maxBytes,
             $checkpoint,
+            $observe,
         ), static fn() => self::observedNames($graph, $session));
         $loaded = new LoadedSnapshot($publication, $scope, $roster, $schedule, $install, $graph, $views);
         self::checkDeclarations($loaded);

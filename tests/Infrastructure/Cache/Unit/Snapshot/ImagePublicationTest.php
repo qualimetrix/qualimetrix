@@ -499,7 +499,7 @@ final class ImagePublicationTest extends TestCase
     }
 
     #[Test]
-    public function itRejectsCorruptPayloadDespiteAnIntactCatalogEntry(): void
+    public function itSkipsThePayloadDigestOnlyForFixedQuestions(): void
     {
         $publication = $this->publish('1');
         $path = $this->directory . '/1-' . $publication->suffix();
@@ -509,23 +509,56 @@ final class ImagePublicationTest extends TestCase
         self::assertSame(1, $count);
         file_put_contents($path, $changed);
         self::assertSame(1, (new SnapshotHistory($this->files))->listing(1)['total']);
-        $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionMessage('payload digest');
-        $this->files->hold($publication->id)($publication->build);
+        $session = $this->files->holdForQuery($publication->id)($publication->build);
+        self::assertSame(['1'], iterator_to_array($session->records('measurement')));
+        self::assertSame('other-source', iterator_to_array($session->records('sources'))[0]);
+        $session->release();
+
+        $latest = $this->files->latest($publication->scope, $publication->build);
+        self::assertIsArray($latest);
+        $pair = $this->files->holdPair($publication->id, $publication->id);
+        foreach ([$this->files->hold($publication->id), $latest[1], ...$pair] as $open) {
+            try {
+                $open($publication->build);
+                self::fail('Accepted a changed payload on a strict read.');
+            } catch (UnexpectedValueException $failure) {
+                self::assertStringContainsString('payload digest', $failure->getMessage());
+            }
+        }
     }
 
     #[Test]
-    public function itClosesTheHeldInputBeforeIterationOnBuildRefusal(): void
+    public function itReadsTheHeldQueryImageAfterPathReplacementAndInvalidatesItOnRelease(): void
+    {
+        $publication = $this->publish('17');
+        $held = $this->files->holdForQuery($publication->id);
+        $path = $this->directory . '/1-' . $publication->suffix();
+        rename($path, $this->base . '/original');
+        file_put_contents($path, 'replacement');
+        $session = $held($publication->build);
+        self::assertSame(['17'], iterator_to_array($session->records('measurement')));
+        $session->release();
+        self::assertSame('replacement', file_get_contents($path));
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Closed or incomplete snapshot workspace');
+        iterator_to_array($session->records('measurement'));
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itClosesTheHeldInputBeforeIterationOnBuildRefusal(bool $query): void
     {
         $publication = $this->publish('0');
         $path = $this->directory . '/1-' . $publication->suffix();
         $matching = static fn(): array => array_filter(get_resources('stream'), static fn($stream): bool => (stream_get_meta_data($stream)['uri'] ?? null) === $path);
-        $held = $this->files->hold($publication->id);
+        $held = $query ? $this->files->holdForQuery($publication->id) : $this->files->hold($publication->id);
         self::assertCount(1, $matching());
         try {
             $held('other');
             self::fail('Accepted an incompatible build.');
         } catch (UnexpectedValueException $failure) {
+            self::assertStringContainsString('Incompatible snapshot', $failure->getMessage());
             self::assertCount(0, $matching(), $failure->getMessage());
         }
     }

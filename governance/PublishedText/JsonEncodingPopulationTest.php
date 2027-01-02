@@ -45,6 +45,7 @@ final class JsonEncodingPopulationTest extends TestCase
         \Qualimetrix\Analysis\Snapshot\Format\RecordLine::class => 'Binary strings and leading NUL are escaped reversibly before the positional record is encoded.',
         \Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportDocument::class => 'Preview labels quote byte-escaped source text and diagnostics.',
         \Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportJson::class => 'The streaming encoder frames invalid source bytes and checks each token before publication.',
+        \Qualimetrix\Infrastructure\Console\Snapshot\History\BatchAnswers::class => 'The header encodes only product metadata, the validated snapshot ID and a completeness flag. Each item retains its standalone encoding.',
         \Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPresenter::class => 'View names and failure paths use SourceBytes. Pin labels are validated UTF-8.',
         \Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer::class => 'Query and diff keys are fixed; PlainText frames every string value reversibly.',
         \Qualimetrix\Infrastructure\Console\Snapshot\Query\PlainText::class => 'Names are framed by SourceBytes before the quoted form is encoded.',

@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\CurrentSnapshot;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\FixedQuestions;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Version;
@@ -190,6 +191,34 @@ final readonly class SnapshotSession
         $claim?->__invoke();
 
         return SnapshotFailure::acquiring(fn() => $this->current->fixed($runtime->files, $id, self::build(), self::limits()));
+    }
+
+    /**
+     * @template T
+     *
+     * @param Closure(FixedQuestions|SnapshotSelection): T $read
+     *
+     * @return T
+     */
+    public function query(SnapshotRuntime $runtime, InputInterface $input, OutputInterface $output, ?string $id, Closure $read): mixed
+    {
+        return $id === null
+            ? $read($this->resolve($runtime, $input, $output, null))
+            : $this->questions($runtime, $id, $read);
+    }
+
+    /**
+     * @template T
+     *
+     * @param Closure(FixedQuestions): T $read
+     *
+     * @return T
+     */
+    public function questions(SnapshotRuntime $runtime, string $id, Closure $read): mixed
+    {
+        $runtime->requireStorage($id);
+
+        return SnapshotFailure::acquiring(fn() => $this->current->questions($runtime->files, $id, self::build(), self::limits(), $read));
     }
 
     /** @return Summary */

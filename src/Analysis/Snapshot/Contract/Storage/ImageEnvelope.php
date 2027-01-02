@@ -46,13 +46,21 @@ final readonly class ImageEnvelope
     /**
      * @param iterable<string> $chunks
      * @param Closure(iterable<string>): void $copy
+     * @param 'strict'|'query' $mode
      */
-    public static function extract(string $suffix, string $project, string $id, string $build, iterable $chunks, Closure $copy): string
-    {
+    public static function extract(
+        string $suffix,
+        string $project,
+        string $id,
+        string $build,
+        iterable $chunks,
+        Closure $copy,
+        string $mode = 'strict',
+    ): string {
         if (Publication::buildOf($suffix) !== $build) {
             throw new UnexpectedValueException('Incompatible snapshot: another QMX build or PHP runtime created it. Create a new snapshot, or read this one with that build.');
         }
-        $image = ImageFrame::extract($chunks);
+        $image = ImageFrame::extract($chunks, $mode);
         $copy($image);
         if ($image->valid()) {
             throw new UnexpectedValueException('Incomplete snapshot image transfer.');

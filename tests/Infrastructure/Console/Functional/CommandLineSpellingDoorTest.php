@@ -22,6 +22,7 @@ use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotBatchCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotMetricsRankCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotMetricsShowCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand;
@@ -118,6 +119,8 @@ final class CommandLineSpellingDoorTest extends TestCase
         yield 'snapshot:views:assignment --format' => [['command' => 'snapshot:views:assignment', 'class' => 'App\A', '--format' => true], '--format'];
         yield 'snapshot:views:assignment class' => [['command' => 'snapshot:views:assignment', 'class' => true], 'class'];
         yield 'snapshot:metrics:show subject' => [['command' => 'snapshot:metrics:show', 'subject' => true, '--snapshot' => 'id'], 'subject'];
+        yield 'snapshot:batch id' => [['command' => 'snapshot:batch', 'id' => true, '--ask' => ['["show"]']], 'id'];
+        yield 'snapshot:batch --ask' => [['command' => 'snapshot:batch', 'id' => 'id', '--ask' => [true]], '--ask'];
         $rank = ['command' => 'snapshot:metrics:rank', 'metric' => 'complexity.wmc', '--level' => 'class', '--snapshot' => 'id'];
         foreach (['metric', '--snapshot', '--level', '--min', '--consumers', '--marked'] as $door) {
             yield 'snapshot:metrics:rank ' . $door => [[...$rank, $door => true], $door];
@@ -219,6 +222,7 @@ final class CommandLineSpellingDoorTest extends TestCase
             'baseline:explain' => BaselineExplainCommand::class,
             'baseline:rename-channels' => BaselineRenameChannelsCommand::class,
             'snapshot:views:assignment' => SnapshotAssignmentCommand::class,
+            'snapshot:batch' => SnapshotBatchCommand::class,
             'snapshot:metrics:show' => SnapshotMetricsShowCommand::class,
             'snapshot:metrics:rank' => SnapshotMetricsRankCommand::class,
             'directives' => DirectivesCommand::class,

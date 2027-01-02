@@ -18,6 +18,7 @@ use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use UnexpectedValueException;
 
+/** @phpstan-import-type AssignmentRow from \Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead */
 final readonly class DetachedAssignments extends AssignmentEvidence
 {
     use AssignmentProjection;
@@ -177,7 +178,7 @@ final readonly class DetachedAssignments extends AssignmentEvidence
     /**
      * @param (Closure(int):void)|null $checkpoint
      *
-     * @return iterable<array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>}>
+     * @return iterable<AssignmentRow>
      */
     public function assignments(?Closure $checkpoint = null): iterable
     {

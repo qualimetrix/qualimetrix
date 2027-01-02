@@ -147,11 +147,16 @@ final class AssignmentCaptureTest extends TestCase
         $restored->verifyGraph($graph, $source, $walk, 10000, 1000000);
         $stream = new AssignmentStream();
         $rows = iterator_to_array($stream->encode($facts), false);
-        $stored = $stream->hydrate(static fn(): array => $rows, $graph, $walk, 10000, 1000000, self::checkpoint(...));
+        $observed = [];
+        $observe = static function (array $row) use (&$observed): void {
+            $observed[] = $row;
+        };
+        $stored = $stream->hydrate(static fn(): array => $rows, $graph, $walk, 10000, 1000000, self::checkpoint(...), $observe);
         self::assertSame($expected, $stored->entryOutcomes());
         self::assertSame($restored->entryCriteria(), $stored->entryCriteria());
         self::assertSame($restored->maxReachWork(), $stored->maxReachWork());
         self::assertSame(iterator_to_array($facts->assignments()), iterator_to_array($stored->assignments()));
+        self::assertSame(iterator_to_array($facts->assignments()), $observed);
         $candidate = $stream->verifyCandidate($stream->encode($facts), $facts, $walk, 10000, 1000000);
         $candidate->verifyGraph($graph, $source, $walk, 10000, 1000000);
         self::assertTrue($restored->equivalentTo($candidate));

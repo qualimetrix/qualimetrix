@@ -133,6 +133,7 @@ final class QuietKeepsTheAnswerTest extends TestCase
                 ['command' => 'hook:status'],
                 ['command' => 'baseline:explain', 'subject' => 'declaration:class:Source@Source.php', 'paths' => ['Source.php'], '--workers' => '0', '--no-cache' => true, '--no-progress' => true],
                 ['command' => 'snapshot:views:assignment', 'class' => 'Source', '--snapshot' => $document['id']],
+                ['command' => 'snapshot:batch', 'id' => $document['id'], '--ask' => ['["show"]']],
             ] as $args) {
                 $normal = self::runThroughApplication($directory, $args);
                 $quiet = self::runThroughApplication($directory, [...$args, '-q' => true]);
@@ -141,7 +142,7 @@ final class QuietKeepsTheAnswerTest extends TestCase
                 self::assertNotSame('', $normal['stdout']);
                 $answerFormat = match ($args['command']) {
                     'snapshot:export' => 'snapshot-json',
-                    'snapshot:views:assignment' => 'snapshot-text',
+                    'snapshot:views:assignment', 'snapshot:batch' => 'snapshot-text',
                     default => 'exact',
                 };
                 self::assertSame(self::stableAnswer($normal['stdout'], $answerFormat), self::stableAnswer($quiet['stdout'], $answerFormat));

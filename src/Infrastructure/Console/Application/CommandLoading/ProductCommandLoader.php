@@ -22,6 +22,7 @@ use Qualimetrix\Infrastructure\Console\Manual\ManCommand;
 use Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestCommand;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotBatchCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
@@ -65,6 +66,7 @@ final class ProductCommandLoader implements CommandLoaderInterface
         'snapshot:prune' => SnapshotPruneCommand::class,
         'snapshot:show' => SnapshotShowCommand::class,
         'snapshot:validate' => SnapshotValidateCommand::class,
+        'snapshot:batch' => SnapshotBatchCommand::class,
         'snapshot:diff' => SnapshotDiffCommand::class,
         'snapshot:export' => SnapshotExportCommand::class,
         ...GraphCommands::NAMES,

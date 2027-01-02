@@ -14,10 +14,16 @@ final readonly class QueryAnswer
     /**
      * @param array<string,mixed> $fields
      * @param array<string,mixed> $data
-     * @param Closure(array<string,mixed>):iterable<string> $lines
+     * @param (Closure(array<string,mixed>):iterable<string>)|string $lines A line provider or a batch already rendered in the requested format.
      * @param (Closure(mixed):string)|null $encode
      */
-    public function __construct(private array $fields, private array $data, public bool $complete, private Closure $lines, private ?Closure $encode = null) {}
+    public function __construct(private array $fields, private array $data, public bool $complete, private Closure|string $lines, private ?Closure $encode = null) {}
+
+    /** @param array{complete:bool, ...} $summary */
+    public static function rendered(string $content, array $summary): self
+    {
+        return new self([], [], $summary['complete'], $content);
+    }
 
     /**
      * @param Closure():array<string,mixed> $question
@@ -70,6 +76,9 @@ final readonly class QueryAnswer
 
     public function render(string $format): string
     {
+        if (\is_string($this->lines)) {
+            return $this->lines;
+        }
         $fields = $this->fields + ['complete' => $this->complete];
         if ($format === 'json') {
             $document = ['meta' => ProductIdentity::meta(gmdate('c'))] + $fields + $this->data;

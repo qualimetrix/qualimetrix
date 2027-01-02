@@ -97,14 +97,14 @@ final class AnswerTextTest extends TestCase
             '  Truncated: classes omitted 2; use --limit=3.',
             'Truncated: groups omitted 1; use --limit=2.',
             self::UNCERTAIN,
-        ], self::lines(GraphText::neighbors($answer + ['uncertain' => true, 'provisional' => false], 'dependents')));
+        ], self::lines(LinkText::neighbors($answer + ['uncertain' => true, 'provisional' => false], 'dependents')));
         $flat = ['items' => [['name' => 'A', 'members' => [['depth' => 1, 'omitted' => 0] + $member], 'omitted' => 0]], 'omitted' => 1];
         self::assertSame(
             ['A -> B  a.php:1 new', 'Truncated: classes omitted 1; use --limit=2.'],
-            self::lines(GraphText::neighbors($flat, 'dependents')),
+            self::lines(LinkText::neighbors($flat, 'dependents')),
         );
-        self::assertSame(['No dependents.'], self::lines(GraphText::neighbors(self::NONE, 'dependents')));
-        self::assertSame(['No dependencies.'], self::lines(GraphText::neighbors(self::NONE, 'dependencies')));
+        self::assertSame(['No dependents.'], self::lines(LinkText::neighbors(self::NONE, 'dependents')));
+        self::assertSame(['No dependencies.'], self::lines(LinkText::neighbors(self::NONE, 'dependencies')));
     }
 
     #[Test]

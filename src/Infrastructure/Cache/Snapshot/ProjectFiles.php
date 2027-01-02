@@ -89,7 +89,26 @@ final readonly class ProjectFiles implements ProjectFilesInterface
 
     public function hold(string $id): Closure
     {
-        return $this->directory->locked(false, fn() => $this->held(Catalog::scan($this->directory->path, $id), $id));
+        return $this->single($id, 'strict');
+    }
+
+    public function holdForQuery(string $id): Closure
+    {
+        return $this->single($id, 'query');
+    }
+
+    /**
+     * @param 'strict'|'query' $mode
+     *
+     * @return Closure(string): ImageSessionInterface
+     */
+    private function single(string $id, string $mode): Closure
+    {
+        return $this->directory->locked(false, fn() => $this->held(
+            Catalog::scan($this->directory->path, $id),
+            $id,
+            mode: $mode,
+        ));
     }
 
     public function holdPair(string $left, string $right): array
@@ -106,10 +125,14 @@ final readonly class ProjectFiles implements ProjectFilesInterface
         });
     }
 
-    /** @return Closure(string): ImageSessionInterface */
-    private function held(Catalog $catalog, string $id, ?int $ceiling = null): Closure
+    /**
+     * @param 'strict'|'query' $mode
+     *
+     * @return Closure(string): ImageSessionInterface
+     */
+    private function held(Catalog $catalog, string $id, ?int $ceiling = null, string $mode = 'strict'): Closure
     {
-        $input = new HeldImage($catalog->openImage(), $this->projectRoot->value(), $id, $this->registerExhaustion, $ceiling);
+        $input = new HeldImage($catalog->openImage(), $this->projectRoot->value(), $id, $this->registerExhaustion, $ceiling, $mode);
 
         return $input->open(...);
     }

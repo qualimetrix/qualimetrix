@@ -18,6 +18,7 @@ final class HeldImage
     /**
      * @param array{string, resource} $input
      * @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion
+     * @param 'strict'|'query' $mode
      */
     public function __construct(
         private ?array $input,
@@ -25,6 +26,7 @@ final class HeldImage
         private readonly string $id,
         private readonly ?Closure $registerExhaustion,
         private readonly ?int $ceiling = null,
+        private readonly string $mode = 'strict',
     ) {}
 
     public function __destruct()
@@ -41,7 +43,15 @@ final class HeldImage
         $workspace = null;
         try {
             $workspace = ImageWorkspace::create($this->root, $this->registerExhaustion, $this->ceiling);
-            $terminal = ImageEnvelope::extract($suffix, hash('sha256', $this->root), $this->id, $build, self::chunks($handle), $workspace->write(...));
+            $terminal = ImageEnvelope::extract(
+                $suffix,
+                hash('sha256', $this->root),
+                $this->id,
+                $build,
+                self::chunks($handle),
+                $workspace->write(...),
+                $this->mode,
+            );
 
             return ImageSession::extracted($workspace, $terminal);
         } catch (Throwable $failure) {

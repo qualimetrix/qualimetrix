@@ -47,14 +47,12 @@ abstract class QuestionCommand extends SnapshotCommand
         $operation = substr((string) $this->getName(), (int) strrpos((string) $this->getName(), ':') + 1);
         $arguments = QueryArguments::read($input, $this->getDefinition(), $operation, $id);
         $this->validateQuestion($arguments);
-        $selection = $this->session->resolve($runtime, $input, $output, $id);
+        $limit = (int) $input->getOption('limit');
 
-        try {
-            $question = static fn(): array => $selection->ask($operation, $arguments, (int) $input->getOption('limit'));
+        return $this->session->query($runtime, $input, $output, $id, function ($selection) use ($operation, $arguments, $limit): QueryAnswer {
+            $question = static fn(): array => $selection->ask($operation, $arguments, $limit);
 
             return QueryAnswer::to($question, $selection->summary, $this->lines(...));
-        } finally {
-            unset($question, $selection);
-        }
+        });
     }
 }

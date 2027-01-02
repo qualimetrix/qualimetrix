@@ -38,6 +38,11 @@ of them holds a cache directory in place, the command reports a failure, since
 
 ## Snapshots
 
+**Keep fixed questions on a separate acquisition path.** Hashing the whole
+image on each lookup costs time even for a single row. A valid same-size
+edit can change an answer undetected. Defaulting to strict reads keeps
+this trade-off out of validation, export, comparison and live reuse.
+
 **Only confirmed damage can authorize a live refresh.** On read, invalid stored
 bytes, malformed rows and SQLite primary codes CORRUPT and NOTADB raise
 `UnexpectedValueException`. Unknown engine errors, resource limits and

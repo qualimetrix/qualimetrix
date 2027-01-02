@@ -1191,6 +1191,7 @@ architecture:
             - 'class(Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream)'
             - 'class(Qualimetrix\Analysis\Snapshot\Contract\Storage\CurrentSnapshot)'
             - 'class(Qualimetrix\Infrastructure\Console\Snapshot\Automatic\AutomaticSnapshot)'
+            - 'class(Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotBatchCommand)'
             - 'class(Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand)'
             - 'class(Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand)'
             - 'class(Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand)'

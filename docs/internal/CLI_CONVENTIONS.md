@@ -57,10 +57,16 @@ Keep `check --snapshot` a flag for saving the same analysis. Place live
 paths after named subjects. Use `--snapshot=ID` for a fixed graph
 or view question. Require `--snapshot=ID` for `snapshot:metrics:show` and
 `snapshot:metrics:rank`. Use an optional positional ID for `snapshot:show` and
-`snapshot:export`, one required ID for offline `snapshot:validate`, and two
+`snapshot:export`, one required ID for offline `snapshot:validate` and `snapshot:batch`, and two
 required IDs for `snapshot:diff`. Reserve `--verify` for hashing live inputs. Refuse fixed IDs
 combined with live paths or freshness flags. All snapshot commands accept
 `--cache-dir` and a positive `--limit` (default 50) for bounded previews.
+
+For `snapshot:batch`, take one JSON string array per repeatable `--ask`.
+Keep paths, nested commands and command option overrides out of questions.
+Apply `--limit` separately to each answer. Preserve order and duplicates.
+Publish only after all questions succeed; keep each standalone JSON response
+inside `answers`, with `meta`, `id` and `complete` at the batch level.
 
 ### The verb segment
 

@@ -17,7 +17,6 @@ use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Format\ScopeRecord;
 use Qualimetrix\Analysis\Snapshot\Query\Diff\SnapshotDiff;
-use Qualimetrix\Analysis\Snapshot\Query\MetricQuestions;
 use RuntimeException;
 use UnexpectedValueException;
 
@@ -91,7 +90,7 @@ final readonly class CurrentSnapshot
     /** @return array<string,mixed> */
     public function metricShow(ProjectFilesInterface $files, string $id, string $build, InstallLimits $limits, string $subject, int $limit): array
     {
-        return $this->metrics($files, $id, $build, $limits, MetricQuestions::show($subject, $limit));
+        return $this->questions($files, $id, $build, $limits, FixedQuestions::prepareShow($subject, $limit));
     }
 
     /**
@@ -101,20 +100,26 @@ final readonly class CurrentSnapshot
      */
     public function metricRank(ProjectFilesInterface $files, string $id, string $build, InstallLimits $limits, array $criteria, int $limit): array
     {
-        return $this->metrics($files, $id, $build, $limits, MetricQuestions::rank($criteria, $limit));
+        return $this->questions($files, $id, $build, $limits, FixedQuestions::prepareRank($criteria, $limit));
     }
 
-    /** @return array<string,mixed> */
-    private function metrics(ProjectFilesInterface $files, string $id, string $build, InstallLimits $limits, MetricQuestions $question): array
+    /**
+     * @template T
+     *
+     * @param Closure(FixedQuestions): T $read
+     *
+     * @return T
+     */
+    public function questions(ProjectFilesInterface $files, string $id, string $build, InstallLimits $limits, Closure $read): mixed
     {
         if (!self::validId($id)) {
             throw new UnexpectedValueException('Invalid snapshot ID.');
         }
-        $session = ($files->hold($id))($build);
+        $session = ($files->holdForQuery($id))($build);
         try {
             $stored = (new ObservationReader($limits, $build, $this->assignments))->stored($session, $files->projectKey(), $id);
 
-            return $stored->metrics($limits, fn($show, $rank) => $question->answer($show, $rank, $stored, $session->checkpoint(...)));
+            return FixedQuestions::during($stored, $limits, $session, $read);
         } finally {
             $session->release();
         }
