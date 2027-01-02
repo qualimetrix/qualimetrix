@@ -92,6 +92,8 @@ final readonly class MetricQuestions
         $input = $loaded->graph->input;
         $facts = $loaded->assignments;
         $names = new QuestionNames($input->canonicalByFold, $loaded->graph->statusByFold, $this->limit);
+        // Resolving the selector reads view metadata and would consume the first pass.
+        $owners = MetricOwners::collect($facts, $view, $checkpoint);
         $grouping = Grouping::resolve($facts, $names, 'view:' . $view);
         $checkpoint(4096 + 32 * \count($input->canonicalByFold));
 
@@ -99,7 +101,7 @@ final readonly class MetricQuestions
             'dependencies' => $input->dependencies,
             'declarations' => $input->declarations,
             'names' => $names,
-            'groupings' => $grouping->assignments(),
+            'owners' => $owners,
             'observedNames' => $facts->observedNames(),
             'provisional' => $facts->metadata($view)['provisional'],
             'marks' => $mode === 'marked' ? $this->marks($loaded, $view, $grouping, $checkpoint) : null,

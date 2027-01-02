@@ -9,13 +9,13 @@ use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use UnexpectedValueException;
 
 /**
- * @phpstan-type Membership array{groups:list<string>,uncertain:bool,provisional:bool}
+ * @phpstan-type Owners array<string,string|bool>
  * @phpstan-type Occurrences list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency>
  * @phpstan-type JoinInput array{
  *     dependencies: Occurrences,
  *     declarations: list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration>,
  *     names: QuestionNames,
- *     groupings: iterable<string,Membership>,
+ *     owners: Owners,
  *     observedNames: list<string>,
  *     provisional: bool,
  *     marks: (callable(string,string,string):bool)|null
@@ -24,8 +24,8 @@ use UnexpectedValueException;
 final class JoinPopulation
 {
     public readonly QuestionNames $names;
-    /** @var array<string,Membership> */
-    private array $owners = [];
+    /** @var Owners */
+    private readonly array $owners;
     /** @var array<string,list<string>> */
     private array $declarations = [];
 
@@ -37,13 +37,7 @@ final class JoinPopulation
     {
         $this->names = $input['names'];
         $names = $input['observedNames'];
-        foreach ($input['groupings'] as $name => $membership) {
-            $checkpoint(2048 + 96 * \count($this->owners));
-            if (isset($this->owners[$name])) {
-                throw new UnexpectedValueException('Duplicate view assignment.');
-            }
-            $this->owners[$name] = $membership;
-        }
+        $this->owners = $input['owners'];
         foreach ($names as $name) {
             if (!isset($this->owners[$name])) {
                 throw new UnexpectedValueException('Missing view assignment.');
@@ -71,16 +65,18 @@ final class JoinPopulation
         if ($membership === null) {
             return 'outside';
         }
-        if ($membership['uncertain']) {
+        if ($membership === true) {
             return 'uncertain';
         }
 
-        return $membership['groups'] === [] ? 'unassigned' : null;
+        return $membership === false ? 'unassigned' : null;
     }
 
     /** Only called after both endpoints have passed the certainty check. */
     public function owner(string $name): string
     {
-        return $this->owners[$name]['groups'][0];
+        $owner = $this->owners[$name];
+
+        return \is_string($owner) ? $owner : throw new UnexpectedValueException('Expected a definite owner.');
     }
 }

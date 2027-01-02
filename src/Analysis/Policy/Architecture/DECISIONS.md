@@ -120,6 +120,8 @@ describing it as a `Stringable` class can change its layer.
 matching. Reads check answers locally: rebuilding witnesses rescans
 earlier layers. Instance names can omit exclusion and exposure variables.
 
+**Observed rows remain tentative:** later views can invalidate earlier projections.
+
 **Verify every fallible alternative.** Even late literal exposures use PCRE.
 Pattern-only checks skip display rows; mixed criteria need full graph guards.
 

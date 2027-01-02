@@ -14,10 +14,13 @@ interface AssignmentRecordsInterface
     /**
      * Each call opens a fresh cursor over the same immutable records.
      * The graph and schedule are borrowed only during admission.
+     * The observer receives each assignment during admission only.
+     * Discard its results if hydration fails.
      *
      * @param Closure():iterable<list<mixed>> $records
      * @param array{bool,bool,list<string>|null} $schedule
      * @param Closure(int):void $checkpoint
+     * @param (Closure(array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>}):void)|null $observe
      */
     public function hydrate(
         Closure $records,
@@ -26,6 +29,7 @@ interface AssignmentRecordsInterface
         int $maxEntries,
         int $maxBytes,
         Closure $checkpoint,
+        ?Closure $observe = null,
     ): AssignmentRead;
 
     /** @return iterable<list<mixed>> */

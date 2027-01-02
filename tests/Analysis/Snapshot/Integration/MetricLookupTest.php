@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Snapshot\Integration;
 
+use Closure;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
@@ -19,6 +21,7 @@ use Qualimetrix\Analysis\Snapshot\Format\MeasurementReader;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\RecordLine;
 use Qualimetrix\Analysis\Snapshot\Format\StoredSnapshot;
+use Qualimetrix\Analysis\Snapshot\Query\MetricQuestions;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
 use Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation;
@@ -40,6 +43,7 @@ final class MetricLookupTest extends TestCase
     private ImageSessionInterface $source;
     /** @var list<int> */
     private array $bags = [];
+    private int $viewPasses = 0;
     /** @var list<int> */
     private array $definitions = [];
 
@@ -132,6 +136,91 @@ final class MetricLookupTest extends TestCase
         $loaded = (new ObservationReader($this->limits, $build, new AssignmentStream()))->fixed($files, $id);
         $answer = $this->reader('join')->rank('complexity.wmc', 'class', 2, $this->limits, $loaded);
         self::assertCount(5, $answer['rows']);
+    }
+
+    #[Test]
+    #[TestWith(['consumers', 'B'])]
+    #[TestWith(['marked', 'A'])]
+    public function itReadsEveryViewOncePerJoinIncludingFirstAdmission(string $mode, string $class): void
+    {
+        $stored = $this->joinSnapshot();
+        $first = $this->join($stored, $mode, 'split');
+        self::assertSame(1, $this->viewPasses);
+        self::assertSame('declaration:class:' . $class . '@src/A.php', $first['rows']['items'][0]['subject']);
+        self::assertSame(0, $this->join($stored, $mode, 'together')['rows']['total']);
+        self::assertSame(2, $this->viewPasses);
+        self::assertSame($first, $this->join($stored, $mode, 'split'));
+        self::assertSame(3, $this->viewPasses);
+    }
+
+    #[Test]
+    public function itDiscardsTheJoinWhenTheLastUnrelatedAssignmentIsInvalid(): void
+    {
+        $stored = $this->joinSnapshot(true);
+        try {
+            $this->join($stored, 'consumers', 'split');
+            self::fail('Accepted a corrupt second view.');
+        } catch (SnapshotReadFailure $failure) {
+            self::assertStringContainsString('Invalid stored evidence', $failure->getMessage());
+            self::assertSame(1, $this->viewPasses);
+        }
+        $this->expectException(SnapshotReadFailure::class);
+        $this->expectExceptionMessage('already failed');
+        $stored->graph()->assignments->viewNames();
+    }
+
+    #[Test]
+    public function itChargesTheRequestedViewDuringAdmission(): void
+    {
+        $stored = $this->joinSnapshot(false, true);
+        $this->expectException(SnapshotReadFailure::class);
+        $this->expectExceptionMessage('memory_limit');
+        $this->join($stored, 'marked', 'split', static function (int $bytes): void {
+            if ($bytes === 2048 + 4 * 96) {
+                throw new RuntimeException('memory_limit');
+            }
+        });
+    }
+
+    private function joinSnapshot(bool $damage = false, bool $budget = false): StoredSnapshot
+    {
+        file_put_contents($this->root . '/src/A.php', '<?php class A { function work() { new B(); } } class B {} class C {} class D {} class E {}');
+        [$files, $build, $id] = $this->capture(views: true);
+        $session = $this->createMock(ImageSessionInterface::class);
+        $session->expects($damage || $budget ? self::once() : self::never())->method('release');
+        $session->method('terminal')->willReturn($this->source->terminal());
+        $session->method('checkpoint')->willReturnCallback($this->source->checkpoint(...));
+        $session->method('records')->willReturnCallback(function (string $section) use ($damage): iterable {
+            if ($section === 'views') {
+                ++$this->viewPasses;
+            }
+            foreach ($this->source->records($section) as $line) {
+                if ($damage && $section === 'views' && RecordLine::decode($line) === ['assignment', 'E', 'together', false]) {
+                    $line = RecordLine::encode(['assignment', 'E', 'split', false]);
+                }
+                yield $line;
+            }
+        });
+
+        return (new ObservationReader($this->limits, $build, new AssignmentStream()))->stored($session, $files->projectKey(), $id);
+    }
+
+    /**
+     * @param (Closure(int):void)|null $checkpoint
+     *
+     * @return array<string,mixed>
+     */
+    private function join(StoredSnapshot $stored, string $mode, string $view, ?Closure $checkpoint = null): array
+    {
+        $question = MetricQuestions::rank(['key' => 'complexity.wmc', 'level' => 'class', $mode => $view], 1);
+        $reader = $this->reader('join');
+
+        return $question->answer(
+            static fn() => self::fail('Unexpected subject lookup.'),
+            fn($key, $level, $limit, $loaded) => $reader->rank($key, $level, $limit, $this->limits, $loaded),
+            $stored,
+            $checkpoint ?? $this->source->checkpoint(...),
+        );
     }
 
     #[Test]
@@ -271,14 +360,20 @@ final class MetricLookupTest extends TestCase
     }
 
     /** @return array{ProjectFiles,string,string} */
-    private function capture(MetricRequirement $requirement = MetricRequirement::Required): array
+    private function capture(MetricRequirement $requirement = MetricRequirement::Required, bool $views = false): array
     {
         $fixture = PreparedAnalysis::start(
             AbsolutePath::fromString($this->root),
             [AbsolutePath::fromString($this->root . '/src')],
             [
                 'only_rules' => ['architecture.layer-violation'],
-                'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
+                'architecture' => $views ? ['views' => [
+                    'split' => [
+                        'layers' => [['name' => 'caller', 'patterns' => ['class(A)']], ['name' => 'rest', 'patterns' => ['**']]],
+                        'allow' => ['caller' => [['target' => 'rest', 'allow_cycle' => true]], 'rest' => ['caller']],
+                    ],
+                    'together' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
+                ]] : ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
                 'computed_metrics' => $requirement === MetricRequirement::Optional ? [] : [
                     'computed.cost' => ['levels' => ['class'], 'formula' => 'm["complexity.wmc"] > 0 ? 1 : null'],
                 ],

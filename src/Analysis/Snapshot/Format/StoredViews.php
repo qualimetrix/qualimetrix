@@ -11,14 +11,18 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotReadFailure;
 use RuntimeException;
 use UnexpectedValueException;
 
-/** Drop the borrowed graph as soon as the stored answers have been admitted. */
+/**
+ * Drop the borrowed graph as soon as the stored answers have been admitted.
+ *
+ * @phpstan-type Observer Closure(array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>}):void
+ */
 final class StoredViews implements AssignmentRead
 {
     private ?AssignmentRead $facts = null;
 
     /**
      * @param list<string> $names
-     * @param Closure():AssignmentRead $load
+     * @param Closure(Observer|null):AssignmentRead $load
      * @param Closure():list<string> $observed
      */
     public function __construct(
@@ -28,7 +32,8 @@ final class StoredViews implements AssignmentRead
         private ?Closure $observed,
     ) {}
 
-    public function admit(): AssignmentRead
+    /** @param Observer|null $observe Only called on first admission. */
+    public function admit(?Closure $observe = null): AssignmentRead
     {
         if ($this->facts !== null) {
             return $this->facts;
@@ -36,7 +41,7 @@ final class StoredViews implements AssignmentRead
         $load = $this->load ?? throw new SnapshotReadFailure('Snapshot view loading already failed.');
         $this->load = null;
         try {
-            $facts = $load();
+            $facts = $load($observe);
             if ($facts->viewNames() !== $this->names) {
                 throw new UnexpectedValueException('Snapshot views contradict the summary.');
             }
@@ -52,10 +57,26 @@ final class StoredViews implements AssignmentRead
         }
     }
 
-    private function read(): AssignmentRead
+    /**
+     * Returns false when admission already ran and the caller needs a fresh cursor.
+     *
+     * @param Observer $observe
+     */
+    public function observeAdmission(Closure $observe): bool
+    {
+        if ($this->facts !== null) {
+            return false;
+        }
+        $this->read($observe);
+
+        return true;
+    }
+
+    /** @param Observer|null $observe */
+    private function read(?Closure $observe = null): AssignmentRead
     {
         try {
-            return $this->admit();
+            return $this->admit($observe);
         } catch (RuntimeException $error) {
             throw SnapshotReadFailure::during('views', $error);
         }

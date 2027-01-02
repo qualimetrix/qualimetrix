@@ -16,7 +16,9 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObse
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
+use Qualimetrix\Analysis\Snapshot\Query\MetricOwners;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\ConsumerTargets;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\JoinPopulation;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\MarkedSources;
@@ -33,11 +35,9 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use RuntimeException;
 use UnexpectedValueException;
 
-/**
- * @phpstan-import-type JoinInput from JoinPopulation
- * @phpstan-import-type Membership from JoinPopulation
- */
+/** @phpstan-import-type JoinInput from JoinPopulation */
 #[CoversClass(MetricJoin::class)]
+#[CoversClass(MetricOwners::class)]
 #[CoversClass(JoinPopulation::class)]
 #[CoversClass(ConsumerTargets::class)]
 #[CoversClass(MarkedSources::class)]
@@ -217,14 +217,11 @@ final class MetricJoinTest extends TestCase
     #[Test]
     public function itRejectsADuplicateAssignmentFromAStream(): void
     {
-        $input = self::input();
-        $input['groupings'] = (static function (): iterable {
-            yield from self::groupings();
-            yield from self::groupings();
-        })();
+        $facts = self::createStub(AssignmentRead::class);
+        $facts->method('assignments')->willReturn([...self::assignments(), ...self::assignments()]);
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Duplicate view assignment.');
-        new MetricJoin($input, 'consumers', 'view', 1, self::checkpoint());
+        MetricOwners::collect($facts, 'view', self::checkpoint());
     }
 
     #[Test]
@@ -305,15 +302,17 @@ final class MetricJoinTest extends TestCase
         return $graph;
     }
 
-    /** @return iterable<string,Membership> */
-    private static function groupings(?string $skip = null): iterable
+    /** @return iterable<array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>}> */
+    private static function assignments(?string $skip = null): iterable
     {
         foreach (self::OWNERS as $name => $owner) {
             if ($name !== $skip) {
-                yield $name => [
-                    'groups' => $owner === null ? [] : [$owner],
-                    'uncertain' => $name === 'Maybe',
-                    'provisional' => true,
+                yield [
+                    'viewName' => 'view',
+                    'observedName' => $name,
+                    'edgeEndOnly' => $name === 'Iterator',
+                    'matches' => $owner === null ? [] : [['layerName' => $owner]],
+                    'undecided' => $name === 'Maybe' ? ['z'] : [],
                 ];
             }
         }
@@ -323,13 +322,15 @@ final class MetricJoinTest extends TestCase
     private static function input(?string $skip = null): array
     {
         $graph = self::graph();
+        $facts = self::createStub(AssignmentRead::class);
+        $facts->method('assignments')->willReturn(self::assignments($skip));
 
         return [
             'dependencies' => $graph->input->dependencies,
             'declarations' => $graph->input->declarations,
             'names' => new QuestionNames($graph->input->canonicalByFold, $graph->statusByFold, 50),
             'observedNames' => array_keys(self::OWNERS),
-            'groupings' => self::groupings($skip),
+            'owners' => MetricOwners::collect($facts, 'view', self::checkpoint()),
             'provisional' => true,
             'marks' => static fn(string $from, string $to, string $kind): bool => match ([$from, $to]) {
                 ['z', 'b'] => \in_array($kind, ['new', 'docblock'], true),
