@@ -8,7 +8,6 @@ use Closure;
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
 use Qualimetrix\Analysis\Snapshot\Format\StoredSnapshot;
-use Qualimetrix\Analysis\Snapshot\Query\Graph\Grouping;
 use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricJoin;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricRanking;
@@ -77,7 +76,7 @@ final readonly class MetricQuestions
             if ($data['storage'] !== 'declaration') {
                 throw new InvalidArgumentException('Dependency questions require a class declaration metric.');
             }
-            $join = $this->join($loaded, $criteria->mode, $criteria->view, $checkpoint);
+            $join = $this->join($stored, $criteria->mode, $criteria->view, $checkpoint);
         }
         $ranking = new MetricRanking($criteria, $this->limit, $checkpoint, $join);
         $rows = $data['rows'];
@@ -87,45 +86,18 @@ final readonly class MetricQuestions
     }
 
     /** @param Closure(int):void $checkpoint */
-    private function join(LoadedSnapshot $loaded, string $mode, string $view, Closure $checkpoint): MetricJoin
+    private function join(StoredSnapshot $stored, string $mode, string $view, Closure $checkpoint): MetricJoin
     {
+        $loaded = $stored->graph();
         $input = $loaded->graph->input;
-        $facts = $loaded->assignments;
-        $names = new QuestionNames($input->canonicalByFold, $loaded->graph->statusByFold, $this->limit);
-        // Resolving the selector reads view metadata and would consume the first pass.
-        $owners = MetricOwners::collect($facts, $view, $checkpoint);
-        $grouping = Grouping::resolve($facts, $names, 'view:' . $view);
+        $projection = $stored->joinView($view);
         $checkpoint(4096 + 32 * \count($input->canonicalByFold));
 
-        return new MetricJoin([
+        return new MetricJoin($projection + [
             'dependencies' => $input->dependencies,
             'declarations' => $input->declarations,
-            'names' => $names,
-            'owners' => $owners,
-            'observedNames' => $facts->observedNames(),
-            'provisional' => $facts->metadata($view)['provisional'],
-            'marks' => $mode === 'marked' ? $this->marks($loaded, $view, $grouping, $checkpoint) : null,
+            'names' => new QuestionNames($input->canonicalByFold, $loaded->graph->statusByFold, $this->limit),
         ], $mode, $view, $this->limit, $checkpoint);
-    }
-
-    /**
-     * @param Closure(int):void $checkpoint
-     *
-     * @return callable(string,string,string):bool
-     */
-    private function marks(LoadedSnapshot $loaded, string $view, Grouping $grouping, Closure $checkpoint): callable
-    {
-        $bytes = 4096;
-        foreach ($loaded->assignments->policy($view)['allow'] as $entry) {
-            foreach ($entry['targets'] as $target) {
-                if ($target['allowCycle'] === true) {
-                    $bytes += 1024 + 128 * \count($target['relations'] ?? []);
-                }
-            }
-        }
-        $checkpoint($bytes);
-
-        return $grouping->returnMarks();
     }
 
     /** Reserve the framed tree, escaped byte strings, line buffers and final document. */

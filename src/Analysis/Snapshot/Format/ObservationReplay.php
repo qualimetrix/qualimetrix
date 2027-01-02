@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
-use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
@@ -15,6 +14,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
+use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use UnexpectedValueException;
 
 /** @phpstan-import-type Projection from RosterRecords as Roster */
@@ -43,10 +43,22 @@ final readonly class ObservationReplay
         $bytes = $this->limits->maxBytes;
         $checkpoint = $cursor->checkpoint;
         $records = $cursor->section('views');
+        $owners = $accepted === null ? new OwnerIndex($checkpoint) : null;
         $views = $accepted === null
-            ? $this->assignments->decode($records, $entries, $bytes, $checkpoint)
+            ? $this->assignments->decode($records, $entries, $bytes, $checkpoint, $owners->observe(...))
             : $this->assignments->verifyCandidate($records, $accepted->assignments, $schedule, $entries, $bytes, $checkpoint);
         $publication = $cursor->publication();
+        $projection = RecordCursor::tuples($session, 'owners', $expected);
+        if ($owners !== null) {
+            $owners->verify($views, $projection);
+            unset($owners);
+        } else {
+            // verifyCandidate proves the assignment stream that produced this transfer digest.
+            if (!isset($expected['owners'])) {
+                throw new UnexpectedValueException('Missing owner projection digest.');
+            }
+            iterator_count($projection);
+        }
         if ([$publication->id, $publication->suffix(), $publication->scope, $publication->project, $publication->build]
             !== [$id, $suffix, ScopeRecord::key($scope), $projectKey, $this->build]
         ) {
@@ -82,14 +94,13 @@ final readonly class ObservationReplay
             throw new UnexpectedValueException('Snapshot scope contradicts its terminal.');
         }
         $checkpoint = $session->checkpoint(...);
-        $views = new StoredViews($session, $names, fn(?Closure $observe) => $this->assignments->hydrate(
+        $views = new StoredViews($session, $names, fn() => $this->assignments->hydrate(
             static fn() => RecordCursor::tuples($session, 'views'),
             $graph->facts($checkpoint),
             $schedule,
             $this->limits->maxEntries,
             $this->limits->maxBytes,
             $checkpoint,
-            $observe,
         ), static fn() => self::observedNames($graph, $session));
         $loaded = new LoadedSnapshot($publication, $scope, $roster, $schedule, $install, $graph, $views);
         self::checkDeclarations($loaded);

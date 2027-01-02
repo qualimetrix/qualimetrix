@@ -29,7 +29,7 @@ final readonly class ObservationReader
         }
         $summary = SnapshotSummary::read($session, $publication, $this->limits);
 
-        return new StoredSnapshot($summary, $session, fn() => $this->replay->graph($session, $publication, $summary['views']));
+        return new StoredSnapshot($summary, $session, fn() => $this->replay->graph($session, $publication, $summary['views']), $this->limits);
     }
 
     public function fixed(ProjectFilesInterface $files, string $id): LoadedSnapshot

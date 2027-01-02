@@ -18,6 +18,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
+use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use RuntimeException;
 use UnexpectedValueException;
@@ -94,7 +95,7 @@ final class ImageCandidate
     {
         $cancel();
         $this->image->append('summary', $this->encode('summary', SnapshotSummary::rows($publication, $observation)));
-        foreach ($this->sections($observation, $publication) as $name => $records) {
+        foreach ($this->sections($observation, $publication, $cancel) as $name => $records) {
             $cancel();
             $this->image->append($name, $this->encode($name, $records));
         }
@@ -142,8 +143,12 @@ final class ImageCandidate
         return new Publication($project, $scope, $build, $id, $created, $category, $pin);
     }
 
-    /** @return iterable<string, iterable<list<mixed>>> */
-    private function sections(AnalysisObservation $observation, Publication $publication): iterable
+    /**
+     * @param Closure():void $cancel
+     *
+     * @return iterable<string, iterable<list<mixed>>>
+     */
+    private function sections(AnalysisObservation $observation, Publication $publication, Closure $cancel): iterable
     {
         $scope = ScopeRecord::encode($observation->scope);
         if (ScopeRecord::key($scope) !== $publication->scope) {
@@ -154,7 +159,12 @@ final class ImageCandidate
         yield 'roster' => RosterRecords::encode($observation->roster);
         yield 'install' => InstallRecords::encode($observation->install);
         yield 'graph' => GraphRecords::encode($observation->graph);
-        yield 'views' => $this->assignments->encode($observation->assignments);
+        $owners = new OwnerIndex(function (int $bytes) use ($cancel): void {
+            $cancel();
+            $this->image->checkpoint($bytes);
+        });
+        yield 'views' => $this->assignments->encode($observation->assignments, $owners->observe(...));
+        yield 'owners' => $owners->rows($observation->assignments);
     }
 
     /** @return iterable<list<mixed>> */

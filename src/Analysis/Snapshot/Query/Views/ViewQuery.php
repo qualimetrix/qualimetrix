@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Query\Views;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
+use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerIndex;
 use UnexpectedValueException;
 
 /**
@@ -71,10 +72,10 @@ final class ViewQuery
     {
         $provisional = $facts->metadata($view)['provisional'];
         foreach (self::selected($facts, null, $view) as $row) {
-            $assigned = $row['matches'][0]['layerName'] ?? null;
-            $uncertain = $row['undecided'] !== [];
+            $assigned = OwnerIndex::owner($row);
+            $uncertain = $assigned === true;
             yield $row['observedName'] => [
-                'groups' => $uncertain ? $row['contenders'] : ($assigned === null ? [] : [$assigned]),
+                'groups' => $uncertain ? $row['contenders'] : (\is_string($assigned) ? [$assigned] : []),
                 'uncertain' => $uncertain,
                 'provisional' => $provisional,
             ];

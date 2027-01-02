@@ -9,10 +9,14 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotReadFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
+use Qualimetrix\Analysis\Snapshot\Format\Owners\OwnerReader;
 use RuntimeException;
 use UnexpectedValueException;
 
-/** @phpstan-import-type Summary from SnapshotSelection */
+/**
+ * @phpstan-import-type Summary from SnapshotSelection
+ * @phpstan-import-type Projection from OwnerReader
+ */
 final class StoredSnapshot
 {
     public const int MAX_METRIC_ANSWER_BYTES = 536_870_912;
@@ -27,6 +31,7 @@ final class StoredSnapshot
         public readonly array $summary,
         private readonly ImageSessionInterface $session,
         private ?Closure $decode,
+        private readonly InstallLimits $limits,
     ) {}
 
     /**
@@ -48,6 +53,27 @@ final class StoredSnapshot
         } catch (RuntimeException $error) {
             throw SnapshotReadFailure::during('measurements', $error);
         }
+    }
+
+    /** @return Projection */
+    public function joinView(string $view): array
+    {
+        try {
+            $reader = new OwnerReader($this->ownerRange(...), $this->session->checkpoint(...), $this->limits);
+
+            return $reader->read($view, $this->summary['views'], $this->graph()->assignments->observedNames());
+        } catch (RuntimeException $error) {
+            $this->session->release();
+            throw SnapshotReadFailure::during('owners', $error);
+        }
+    }
+
+    /** @param Closure(list<mixed>,int):void $accept */
+    private function ownerRange(int $first, int $count, Closure $accept): void
+    {
+        RecordCursor::consume($this->session->recordRange('owners', $first, $count), static function (string $line) use ($accept): void {
+            $accept(RecordLine::decode($line), \strlen($line));
+        });
     }
 
     public function reserveMetricAnswer(int $bytes): void

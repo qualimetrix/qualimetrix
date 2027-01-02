@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Snapshot\Integration;
 
-use Closure;
 use Generator;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -48,6 +47,8 @@ final class MetricLookupTest extends TestCase
     /** @var list<string> */
     private array $subjects = [];
     private int $viewPasses = 0;
+    /** @var list<string> */
+    private array $blocks = [];
     /** @var list<int> */
     private array $definitions = [];
 
@@ -84,7 +85,7 @@ final class MetricLookupTest extends TestCase
         $session = $this->createMock(ImageSessionInterface::class);
         $session->expects(self::once())->method('checkpoint')->with(1024)
             ->willThrowException(new RuntimeException('Insufficient memory. Check PHP memory_limit.'));
-        $stored = new StoredSnapshot($original->summary, $session, static fn() => self::fail('Unexpected graph load.'));
+        $stored = new StoredSnapshot($original->summary, $session, static fn() => self::fail('Unexpected graph load.'), $this->limits);
         try {
             $stored->reserveMetricAnswer(StoredSnapshot::MAX_METRIC_ANSWER_BYTES + 1);
             self::fail('Oversized answer accepted.');
@@ -147,61 +148,107 @@ final class MetricLookupTest extends TestCase
     #[Test]
     #[TestWith(['consumers', 'B'])]
     #[TestWith(['marked', 'A'])]
-    public function itReadsEveryViewOncePerJoinIncludingFirstAdmission(string $mode, string $class): void
+    public function itReadsOnlyTheRequestedBlockBeforeAndAfterFullAdmission(string $mode, string $class): void
     {
         $stored = $this->joinSnapshot();
         $first = $this->join($stored, $mode, 'split');
-        self::assertSame(1, $this->viewPasses);
+        self::assertSame(0, $this->viewPasses);
         self::assertSame('declaration:class:' . $class . '@src/A.php', $first['rows']['items'][0]['subject']);
         self::assertSame(0, $this->join($stored, $mode, 'together')['rows']['total']);
-        self::assertSame(2, $this->viewPasses);
+        self::assertSame(['split', 'together'], $stored->graph()->assignments->viewNames());
         self::assertSame($first, $this->join($stored, $mode, 'split'));
-        self::assertSame(3, $this->viewPasses);
+        self::assertSame(1, $this->viewPasses);
+        self::assertSame(['split', 'together', 'split'], $this->blocks);
     }
 
     #[Test]
-    public function itDiscardsTheJoinWhenTheLastUnrelatedAssignmentIsInvalid(): void
+    public function itChecksAnUnvisitedBlockIndependentlyAndRejectsAPlausibleDifferentCode(): void
     {
-        $stored = $this->joinSnapshot(true);
-        try {
-            $this->join($stored, 'consumers', 'split');
-            self::fail('Accepted a corrupt second view.');
-        } catch (SnapshotReadFailure $failure) {
-            self::assertStringContainsString('Invalid stored evidence', $failure->getMessage());
-            self::assertSame(1, $this->viewPasses);
-        }
+        [$files, $build, $id] = $this->capture(views: true);
+        $reader = new ObservationReader($this->limits, $build, new AssignmentStream());
+        $reader->image($this->source, $files->projectKey(), $id);
+        $session = $this->createMock(ImageSessionInterface::class);
+        $session->method('terminal')->willReturn($this->source->terminal());
+        $session->method('checkpoint')->willReturnCallback($this->source->checkpoint(...));
+        $session->expects(self::once())->method('release');
+        $lines = iterator_to_array($this->source->records('owners'), false);
+        $last = array_key_last($lines);
+        self::assertNotNull($last);
+        self::assertSame(['codes', 0, base64_encode(pack('N*', 2, 2, 2, 2, 2))], RecordLine::decode($lines[$last]));
+        $lines[$last] = RecordLine::encode(['codes', 0, base64_encode(pack('N*', 2, 2, 2, 2, 0))]);
+        $session->method('records')->willReturnCallback(fn(string $section): iterable => $section === 'owners' ? $lines : $this->source->records($section));
+        $session->method('recordRange')->willReturnCallback(static fn(string $section, int $first, int $count): array => \array_slice($lines, $first - 1, $count));
+        $stored = $reader->stored($session, $files->projectKey(), $id);
+        self::assertSame('rest', $stored->joinView('split')['owners']['E']);
+        self::assertFalse($stored->joinView('together')['owners']['E']);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Owner projection contradicts assignments.');
+        $reader->image($session, $files->projectKey(), $id);
+    }
+
+    #[Test]
+    public function itRejectsLateAssignmentDamageOnFullAdmissionOnly(): void
+    {
+        $stored = $this->joinSnapshot('views');
+        self::assertSame(1, $this->join($stored, 'consumers', 'split')['rows']['total']);
+        self::assertSame(0, $this->viewPasses);
         $this->expectException(SnapshotReadFailure::class);
-        $this->expectExceptionMessage('already failed');
+        $this->expectExceptionMessage('Invalid stored evidence');
         $stored->graph()->assignments->viewNames();
     }
 
     #[Test]
-    public function itChargesTheRequestedViewDuringAdmission(): void
+    #[TestWith(['codes'])]
+    #[TestWith(['layer'])]
+    #[TestWith(['budget'])]
+    public function itRejectsDamageAndBudgetRefusalOnlyInTheSelectedBlock(string $fault): void
     {
-        $stored = $this->joinSnapshot(false, true);
+        $stored = $this->joinSnapshot($fault);
+        self::assertSame(1, $this->join($stored, 'marked', 'split')['rows']['total']);
         $this->expectException(SnapshotReadFailure::class);
-        $this->expectExceptionMessage('memory_limit');
-        $this->join($stored, 'marked', 'split', static function (int $bytes): void {
-            if ($bytes === 2048 + 4 * 96) {
-                throw new RuntimeException('memory_limit');
-            }
-        });
+        $this->expectExceptionMessage($fault === 'budget' ? 'memory_limit' : 'Invalid stored evidence');
+        $this->join($stored, 'consumers', 'together');
     }
 
-    private function joinSnapshot(bool $damage = false, bool $budget = false): StoredSnapshot
+    private function joinSnapshot(string $fault = ''): StoredSnapshot
     {
         file_put_contents($this->root . '/src/A.php', '<?php class A { function work() { new B(); } } class B {} class C {} class D {} class E {}');
         [$files, $build, $id] = $this->capture(views: true);
         $session = $this->createMock(ImageSessionInterface::class);
-        $session->expects($damage || $budget ? self::once() : self::never())->method('release');
+        $session->expects($fault !== '' ? self::once() : self::never())->method('release');
         $session->method('terminal')->willReturn($this->source->terminal());
-        $session->method('checkpoint')->willReturnCallback($this->source->checkpoint(...));
-        $session->method('records')->willReturnCallback(function (string $section) use ($damage): iterable {
+        $state = (object) ['refuse' => false];
+        $session->method('checkpoint')->willReturnCallback(function (int $bytes) use ($state): void {
+            if ($state->refuse && $bytes > 0) {
+                throw new RuntimeException('memory_limit');
+            }
+            $this->source->checkpoint($bytes);
+        });
+        $session->method('recordRange')->willReturnCallback(function (string $section, int $first, int $count) use ($fault, $state): iterable {
+            self::assertSame('owners', $section);
+            $view = null;
+            foreach ($this->source->recordRange($section, $first, $count) as $line) {
+                $row = RecordLine::decode($line);
+                if ($row[0] === 'view') {
+                    $this->blocks[] = $view = $row[1];
+                }
+                if ($view === 'together') {
+                    $state->refuse = $fault === 'budget';
+                    if ($row[0] === $fault) {
+                        $row[2] = $fault === 'layer' ? '' : base64_encode(pack('N*', 2, 2, 2, 2, 3));
+                        $line = RecordLine::encode(array_values($row));
+                    }
+                }
+                yield $line;
+            }
+        });
+        $session->method('records')->willReturnCallback(function (string $section) use ($fault): iterable {
+            self::assertNotSame('owners', $section);
             if ($section === 'views') {
                 ++$this->viewPasses;
             }
             foreach ($this->source->records($section) as $line) {
-                if ($damage && $section === 'views' && RecordLine::decode($line) === ['assignment', 'E', 'together', false]) {
+                if ($fault === 'views' && $section === 'views' && RecordLine::decode($line) === ['assignment', 'E', 'together', false]) {
                     $line = RecordLine::encode(['assignment', 'E', 'split', false]);
                 }
                 yield $line;
@@ -211,12 +258,8 @@ final class MetricLookupTest extends TestCase
         return (new ObservationReader($this->limits, $build, new AssignmentStream()))->stored($session, $files->projectKey(), $id);
     }
 
-    /**
-     * @param (Closure(int):void)|null $checkpoint
-     *
-     * @return array<string,mixed>
-     */
-    private function join(StoredSnapshot $stored, string $mode, string $view, ?Closure $checkpoint = null): array
+    /** @return array<string,mixed> */
+    private function join(StoredSnapshot $stored, string $mode, string $view): array
     {
         $question = MetricQuestions::rank(['key' => 'complexity.wmc', 'level' => 'class', $mode => $view], 1);
         $reader = $this->reader('join');
@@ -225,7 +268,7 @@ final class MetricLookupTest extends TestCase
             static fn() => self::fail('Unexpected subject lookup.'),
             fn($key, $level, $limit, $loaded) => $reader->rank($key, $level, $limit, $this->limits, $loaded),
             $stored,
-            $checkpoint ?? $this->source->checkpoint(...),
+            $this->source->checkpoint(...),
         );
     }
 

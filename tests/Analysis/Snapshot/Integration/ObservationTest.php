@@ -494,9 +494,58 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['views', false])]
+    #[TestWith(['owners', false])]
+    #[TestWith(['views', true])]
+    public function itDiscardsInterruptedOwnerTransfersWithoutLosingTheReport(string $section, bool $cancel): void
+    {
+        $files = $this->prepareImage();
+        $image = $files->beginImage();
+        $pending = $this->unpublishedImage($image);
+        $state = new ArrayObject(['writing' => false]);
+        $pending->method('append')->willReturnCallback(static function (string $name, iterable $rows) use ($image, $section, $state): void {
+            $state['writing'] = $name === $section;
+            $image->append($name, $rows);
+            $state['writing'] = false;
+        });
+        $pending->method('appendMeasurements')->willReturnCallback($image->appendMeasurements(...));
+        $pending->expects(self::never())->method('seal');
+        $failure = $cancel ? new RuntimeException('Cancelled.') : new ImageWriteFailure('Insufficient memory.');
+        $pending->method('checkpoint')->willReturnCallback(static function (int $bytes) use ($state, $failure, $cancel): void {
+            if ($state['writing'] === true && !$cancel && $bytes > 0) {
+                throw $failure;
+            }
+        });
+        $recording = $this->recording($files, $pending);
+        try {
+            $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required, $recording);
+            self::assertIsArray($pair);
+            self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
+            $this->invocation->deliver($recording, static function (): void {});
+            try {
+                $recording->publishAutomatic($pair[1], static function () use ($state, $failure, $cancel): void {
+                    if ($state['writing'] === true && $cancel) {
+                        throw $failure;
+                    }
+                });
+                self::fail('Accepted an interrupted owner transfer.');
+            } catch (RuntimeException $error) {
+                self::assertSame($failure, $error);
+            }
+            self::assertTrue($pair[0]->measured->isComplete());
+        } finally {
+            $recording->discard();
+            self::assertSame([], $files->inventory());
+        }
+    }
+
+    #[Test]
     #[TestWith(['changed'])]
     #[TestWith(['missing'])]
     #[TestWith(['unconsumed'])]
+    #[TestWith(['owner-code'])]
+    #[TestWith(['owners'])]
+    #[TestWith(['owner-short'])]
     #[TestWith(['moved'])]
     #[TestWith(['summary'])]
     #[TestWith(['measurement'])]
@@ -526,7 +575,10 @@ final class ObservationTest extends TestCase
             try {
                 $recording->publishAutomatic($live, static function (): void {});
                 self::fail('Accepted contradictory evidence.');
-            } catch (UnexpectedValueException) {
+            } catch (UnexpectedValueException $error) {
+                if (str_starts_with($fault, 'owner')) {
+                    self::assertStringContainsString('accepted transfer', $error->getMessage());
+                }
                 self::assertNotNull($recording->candidate);
                 self::assertSame('pending', $recording->publicationState());
             }
@@ -626,6 +678,9 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['owner-code'])]
+    #[TestWith(['owners'])]
+    #[TestWith(['owner-short'])]
     #[TestWith(['moved'])]
     #[TestWith(['summary'])]
     #[TestWith(['measurement'])]
@@ -648,7 +703,9 @@ final class ObservationTest extends TestCase
         $session = $files->hold($id)(hash('sha256', 'test-build'));
         $changed = self::alterReadback($session, $fault);
         $this->expectException(UnexpectedValueException::class);
-        if ($fault === 'extra-site') {
+        if (str_starts_with($fault, 'owner')) {
+            $this->expectExceptionMessage($fault === 'owner-short' ? 'Incomplete owner projection' : 'Owner projection contradicts');
+        } elseif ($fault === 'extra-site') {
             $this->expectExceptionMessage('sites without declarations');
         } elseif ($fault === 'covered') {
             $this->expectExceptionMessage('Measured scope contradicts the recorded selection.');
@@ -781,6 +838,18 @@ final class ObservationTest extends TestCase
                 }
                 if ($fault === 'missing' && $name === 'sources' && RecordLine::decode($line)[0] === 'source') {
                     continue;
+                }
+                if ($name === 'owners' && ($fault === 'owner-code' || $fault === 'owner-short')) {
+                    $row = RecordLine::decode($line);
+                    if ($row[0] === 'codes') {
+                        if ($fault === 'owner-short') {
+                            continue;
+                        }
+                        $bytes = base64_decode($row[2], true);
+                        self::assertIsString($bytes);
+                        $changed = substr($bytes, 0, 4) === pack('N', 2) ? 3 : 2;
+                        $line = RecordLine::encode(['codes', $row[1], base64_encode(pack('N', $changed) . substr($bytes, 4))]);
+                    }
                 }
                 if ($fault === 'changed' && $name === 'sources') {
                     $row = RecordLine::decode($line);
@@ -1424,7 +1493,7 @@ final class ObservationTest extends TestCase
         $image = $files->beginImage();
         $noop = static function (): void {};
         try {
-            foreach (['sources', 'scope', 'schedule', 'roster', 'install', 'graph', 'views', 'measurement', 'summary'] as $name) {
+            foreach (['sources', 'scope', 'schedule', 'roster', 'install', 'graph', 'views', 'measurement', 'summary', 'owners'] as $name) {
                 $image->append($name, $name === $section ? $replacement : $source->records($name));
             }
             foreach (['definitions', 'subjects', 'values'] as $relation) {
