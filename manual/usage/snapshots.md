@@ -89,24 +89,31 @@ details. `--limit` (positive, default 50) shortens the preview only. Missing, in
 or inconsistent snapshots fail with exit 3. `--verify` checks live source
 freshness and is unavailable here.
 
-`snapshot-v6` records [required roots](../rules/architecture/coverage.md#required-roots),
+`snapshot-v7` adds indexes for direct dependencies and layer membership.
+It retains [required roots](../rules/architecture/coverage.md#required-roots),
 file exceptions and the [direction policy](../rules/architecture/dependencies.md#direction-use).
-Fixed reads reject `snapshot-v5` and earlier before loading the body, even for projects
+Fixed reads reject `snapshot-v6` and earlier before loading the body, even for projects
 without views. Old pins stay in history. Read an old ID with the creating
 build or run `snapshot:create` on the original inputs to get a new ID.
 
-QMX checks each candidate in depth before publication, including live
-refreshes. With a fixed ID, `snapshot:show`, graph, view and metric queries
-and `snapshot:batch` copy the held file and check its framing, terminal
-metadata checksum, project, ID, build, exact schema, bounds and records
-needed for the answer. They skip the full payload checksum. Damage to unused
-data or a changed value of the same size that still looks valid can go unnoticed.
+QMX verifies each snapshot before publication and never edits it in place.
+**Leave published files unchanged.** With a fixed ID, `snapshot:show`, graph,
+view and metric queries and `snapshot:batch` can open SQLite read-only through
+a private hard link. If linking is unavailable, QMX copies the selected file.
+Removing the original name during cleanup does not change the selected version.
+
+These queries check framing, terminal metadata checksum, project, ID, build,
+exact schema, bounds and the records needed for the answer. They skip the
+full payload checksum and can skip unrelated rows. A damaged index can hide
+sites or change a ranking. An external write to the file can even change
+answers during a batch.
 
 Export, `snapshot:diff`, live reuse and `snapshot:validate` also verify the
 full payload checksum. For an independent check, run `snapshot:validate ID`
 before relying on saved evidence. This command checks database
 integrity, recorded inputs, graph, summaries and numeric relationships,
-recomputes layer assignments and entry point matches and checks alternatives.
+recomputes layer assignments and entry point matches, checks alternatives
+and compares the indexes with the recorded evidence.
 A checksum cannot establish who produced the evidence.
 
 Offline checks are limited to recorded facts. For a standard full analysis
@@ -236,8 +243,8 @@ Ranking by consumer layers took 1.51 s and listing marked sources took
 
 These are medians of three interleaved runs on macOS with PHP 8.6.1,
 512 MiB, default workers and JSON output (`--limit=500` for metrics).
-Allow temporary space for a private copy of each input image, two for
-a comparison. Measure your own project before choosing how often to save.
+Allow temporary space for a private copy when direct opening is unavailable,
+and two copies for a comparison. Measure your own project before choosing how often to save.
 
 ## Freshness
 
@@ -595,12 +602,12 @@ full validation. Entries with unverifiable metadata are skipped.
 The SQLite layout is private. QMX keeps the history metadata and pins of
 older JSONL snapshots without converting their contents. For an incompatible
 ID, use the creating build or rerun `snapshot:create` on the original inputs
-for a new ID. Allow temporary disk space for a private copy of each open
-database, including both sides of a diff.
+for a new ID. Strict reads and the copying fallback need temporary disk
+space for each open database, including both sides of a diff.
 
 Run commands from the same project root: history is keyed by its canonical path. Fixed reads need no PHP inputs,
 project YAML or installed project dependencies. They do not check freshness.
-An unknown ID, incompatible build or damaged snapshot produces an error
+An unknown ID, incompatible build or detected damage produces an error
 (exit 3) without switching to a different analysis.
 Use the same QMX and PHP parser builds, PHP and PCRE versions and
 `short_open_tag` setting. Even a PHP patch update can make a pinned
@@ -658,7 +665,7 @@ iterator can each keep the private copy open. Release all references when
 done; no explicit close is required. For independent validation, call
 `CurrentSnapshot::validate($files, $id, $build, $limits)` for a `ValidationSummary`.
 
-For several questions on one private copy, call
+For several questions on one held snapshot, call
 `CurrentSnapshot::questions($files, $id, $build, $limits, $read)` with a
 `Closure` accepting `Analysis\Snapshot\Contract\Storage\FixedQuestions`.
 Use its public `summary` array and these methods inside the callback only:
@@ -680,6 +687,13 @@ each opener once with the expected build after releasing the catalog lock.
 Keep these openers strict. Add `holdForQuery(string $id): Closure` with the
 same lifetime as `hold()` for ordinary questions only. Only this opener may
 skip the full payload checksum.
+
+Implement `ImageSessionInterface::recordRange($section, $first, $count)` with
+one-based positions and exact positive counts. Return the same tuples as
+`measurements('subjects')` from `subjectByCanonical()`, `subjectById()` and
+`classSubjects()`. The last returns logical classes and declarations in ID
+order. `PendingImageInterface::checkpoint($bytes)` checks the next allocation
+against the current write budget while building indexes.
 
 **See also:**
 

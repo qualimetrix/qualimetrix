@@ -111,7 +111,7 @@ Snapshots:
 
 - Measured on 2,069 files (warm AST, PHP 8.6.1, three-run medians): plain check 18.17 s, saving check 51.90 s, fixed metric lookup 0.55 s, layer joins 1.50–1.51 s, validation 14.45 s. The snapshot used 42.6 MiB; allow temporary space for a copy per operand. See [measured costs](https://qualimetrix.dev/usage/snapshots.md#measured-costs).
 - `check` and `check --no-snapshot` save no snapshot. `check --snapshot` and `snapshot:*` require CLI `ext-sqlite3` (SQLite 3.31.0+). Saving a check needs extra memory and excludes positional paths, Git reports and baselines. Keep the full `Snapshot:` ID.
-- A query without an ID analyzes again when files changed. `--verify` hashes every file, `--no-refresh` refuses instead (exit 3). `--snapshot=ID` reads a saved result as is.
+- A query without an ID analyzes again when files changed. `--verify` hashes every file, `--no-refresh` refuses instead (exit 3). `--snapshot=ID` trusts immutable files and can read just the indexed records it needs. Keep saved files unchanged and run `snapshot:validate ID` to check the full payload and indexes.
 - Every list is cut to `--limit=50`. Check completeness and omitted counts before concluding that something is absent. JSON and DOT exports are never cut; they refuse incomplete evidence (exit 4).
 - History belongs to the project root and `--cache-dir`: use the same ones each time.
 

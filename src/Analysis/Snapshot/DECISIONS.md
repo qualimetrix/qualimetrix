@@ -64,12 +64,11 @@ template expansion, including regular expressions, and must reach the same
 answer. Reading across versions was given up for this. There is no conversion of
 older files; create a new snapshot.
 
-**Ordinary fixed questions trust the published body.** Publication verifies
-the candidate once. Repeating the full checksum for each question makes
-even a summary pay for every byte. Keep the terminal checksum, identity,
-schema and consumed-record checks. A plausible altered value may escape
-detection. Validation, exportable selections, comparison and live reuse
-still verify the body. The checksum cannot authenticate its author.
+**Ordinary fixed questions trust immutable publications.** Scanning every
+subject or assignment defeats indexed access. Check identity, framing,
+terminal checksum, schema and consumed records. An external edit can hide
+sites or change answers during a batch. Validation, exportable selections,
+comparison and live reuse verify the body. Validation also rebuilds indexes.
 
 **A series of questions shares one held version.** Drop the cached graph
 and views when the callback exits: a retained exception can hold the
@@ -82,7 +81,7 @@ much as deep replay. Creation verifies the candidate against the accepted
 attempt. Ordinary reads check the relations they consume. A consistent
 rewrite may require independent validation to detect.
 
-**One selection owns one held copy.** Reopening a filename for another
+**One selection owns one held image.** Reopening a filename for another
 cursor could change the answer after pruning or concurrent publication.
 A failed traversal closes its own cursor. Only failures before handoff may
 turn confirmed damage into a refresh reason.
