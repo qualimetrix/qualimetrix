@@ -6,6 +6,7 @@ namespace Qualimetrix\Tests\Analysis\Snapshot\Integration;
 
 use ArrayObject;
 use Closure;
+use InvalidArgumentException;
 use IteratorIterator;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -63,6 +64,7 @@ use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Format\RecordCursor;
 use Qualimetrix\Analysis\Snapshot\Format\RecordLine;
 use Qualimetrix\Analysis\Snapshot\Format\ScopeRecord;
+use Qualimetrix\Analysis\Snapshot\Format\StoredSnapshot;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
@@ -1073,6 +1075,40 @@ final class ObservationTest extends TestCase
         self::assertInstanceOf(FixedQuestions::class, $escaped);
         $this->expectException(LogicException::class);
         $escaped->ask('assignment', ['class' => 'A'], 1);
+    }
+
+    #[Test]
+    #[TestWith(['0', false])]
+    #[TestWith(['1', false])]
+    #[TestWith(['0', true])]
+    #[TestWith(['1', true])]
+    public function itDetachesTheLoadedImageEvenWhenAnExceptionKeepsItsArguments(string $ignore, bool $readerFailure): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        $previous = ini_set('zend.exception_ignore_args', $ignore);
+        self::assertIsString($previous);
+        $loaded = null;
+        try {
+            $this->current()->questions($files, $id, hash('sha256', 'test-build'), self::limits(), static function (FixedQuestions $questions) use (&$loaded, $readerFailure): void {
+                $questions->ask('assignment', ['class' => 'A'], 1);
+                $stored = (new ReflectionProperty($questions, 'stored'))->getValue($questions);
+                self::assertInstanceOf(StoredSnapshot::class, $stored);
+                $loaded = WeakReference::create($stored->graph());
+                if ($readerFailure) {
+                    $questions->ask('invalid', [], 1);
+                }
+
+                throw new RuntimeException('caller failed');
+            });
+        } catch (RuntimeException|InvalidArgumentException $error) {
+            self::assertSame($readerFailure ? 'Unknown snapshot question.' : 'caller failed', $error->getMessage());
+        } finally {
+            ini_set('zend.exception_ignore_args', $previous);
+        }
+        self::assertInstanceOf(WeakReference::class, $loaded);
+        gc_collect_cycles();
+        self::assertNull($loaded->get(), 'The scope retained the loaded image.');
+        self::assertNotEmpty($error->getTrace());
     }
 
     #[Test]

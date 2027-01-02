@@ -46,6 +46,7 @@ final class FixedQuestions
             return $read($questions);
         } finally {
             $questions->stored = null;
+            $stored->endQuestions();
         }
     }
 

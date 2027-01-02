@@ -71,9 +71,10 @@ schema and consumed-record checks. A plausible altered value may escape
 detection. Validation, exportable selections, comparison and live reuse
 still verify the body. The checksum cannot authenticate its author.
 
-**A series of questions shares one held version.** The callback bounds
-the life of the graph and views even when a caller retains a question
-object or an exception. Keep export cursors on the strict selection path.
+**A series of questions shares one held version.** Drop the cached graph
+and views when the callback exits: a retained exception can hold the
+reader through its trace arguments. PHP can independently retain arguments
+of a failing query. Keep export cursors on the strict selection path.
 
 **Use recorded answers for ordinary questions.** Repeating template expansion
 and evaluating the full assignment matrix on every lookup costs almost as
